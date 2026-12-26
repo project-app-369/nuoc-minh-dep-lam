@@ -209,12 +209,8 @@ const plain = new THREE.MeshToonMaterial({ vertexColors: true, side: THREE.Doubl
 export const GEAR = {}; // what the shop sells, filled in by js/gear.js in the same way
 export const PROPS = {}; // costumes of the rare characters, filled in by js/legends.js: name -> [[bone, maker]]
 const HAIRY = new Set(['mohican', 'xu', 'cutoi', 'haibui', 'duoingua', 'haibim', 'dai', 'nhim']), HEADS = ['taimeo', 'vonghoa', 'tainghe', 'cuop', 'ca', 'dendau', 'vua'], COVER = new Set(['mohican', 'xu', 'cutoi', 'haibui', 'nhim', 'dai', ...HEADS]), NOLID = new Set(['lan', 'longden', 'kem', 'bong', 'cancau', 'mic', 'phaovit', 'duoingua']);
-// what the left hand shows in a selfie: two fingers, or a little heart above finger and thumb
-export function handsign(d, L, id, v) { // v: from the wrist to the knuckles
-  const g = new Geo(), a = v.clone().normalize(), k = L.skin ? rgb(L.skin) : (d.hand || d.skin).slice(0, 3), l = .2126 * k[0] + .7152 * k[1] + .0722 * k[2], c = k.map(v => (l + (v - l) * .6) * 1.15), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), a), o = new THREE.Group();
-  if (id === 'hai') for (const s of [1, -1]) g.add(new THREE.CapsuleGeometry(.0092, .062, 4, 10).translate(0, .035, 0).rotateX(s * .2).translate(0, v.length() * .72, s * .012), at(0, 0, 0), c);
-  else { const h = new THREE.Shape(); h.moveTo(0, -.03); h.bezierCurveTo(-.05, .004, -.03, .04, 0, .018); h.bezierCurveTo(.03, .04, .05, .004, 0, -.03); g.add(new THREE.ExtrudeGeometry(h, { depth: .01, bevelEnabled: true, bevelSize: .003, bevelThickness: .003, bevelSegments: 2 }).translate(0, .19, .02), at(0, 0, 0), rgb('#e2231a')); }
-  const m = new THREE.Mesh(g.build(), plain); if (id === 'hai') m.quaternion.copy(q); m.castShadow = true; o.add(m); return o;
+export function smallHeart() { // floats just above the crossed fingertips
+  const g = new Geo(), h = new THREE.Shape(); h.moveTo(0, -.03); h.bezierCurveTo(-.05, .004, -.03, .04, 0, .018); h.bezierCurveTo(.03, .04, .05, .004, 0, -.03); g.add(new THREE.ExtrudeGeometry(h, { depth: .01, bevelEnabled: true, bevelSize: .003, bevelThickness: .003, bevelSegments: 2 }), at(0, 0, 0), rgb('#e2231a')); const m = new THREE.Mesh(g.build(), plain); m.castShadow = true; return m;
 }
 const hairOf = d => [.012, .009, .008].map((v, i) => Math.min(.08, Math.max(v, (d.mean?.[2] || .01) * [1.1, .95, .85][i])));
 export function wearables(L, d) { // [bone, mesh]

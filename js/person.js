@@ -1,6 +1,7 @@
 // People: real human figures with joints, a face with five moods, and body language.
 import * as THREE from 'three';
-import { SELF, handsign, FOLK, PARENT, PRINTS, INK, OUTFIT, figure, wearables } from './avatar.js';
+import { hand } from './hand.js';
+import { SELF, smallHeart, FOLK, PARENT, PRINTS, INK, OUTFIT, figure, wearables } from './avatar.js';
 export { FOLK, PRINTS, OUTFIT };
 
 export const MOODS = [
@@ -63,16 +64,16 @@ export class Person {
     return this.ready = figure(L, this.tier).then(f => { if (run === this.run) this.wear(f); }).catch(e => { console.warn('person', e); setTimeout(() => { if (run === this.run) this.setLook(this.look); }, 4000); }); // a figure that failed to load is asked for again
   }
   wear({ d, S, mat }) {
-    if (this.mesh) { this.root.remove(this.mesh); this.skeleton.dispose(); } const L = this.look, bones = S.bones.map(p => { const o = new THREE.Bone(); o.position.fromArray(p); return o; }); PARENT.forEach((p, i) => p >= 0 && bones[p].add(bones[i])); this.d = d; this.fresh = true;
+    this.sign?.dispose(); this.sign = null; if (this.mesh) { this.root.remove(this.mesh); this.skeleton.dispose(); } const L = this.look, bones = S.bones.map(p => { const o = new THREE.Bone(); o.position.fromArray(p); return o; }); PARENT.forEach((p, i) => p >= 0 && bones[p].add(bones[i])); this.d = d; this.fresh = true;
     const m = this.mesh = new THREE.SkinnedMesh(S.G, mat); m.add(bones[0]); m.bind(this.skeleton = new THREE.Skeleton(bones, S.inv), new THREE.Matrix4()); m.castShadow = true; m.receiveShadow = this.tier > 0; m.frustumCulled = false; this.bones = bones; this.hip = bones[0].position.y; this.head = bones[4]; bones[4].scale.setScalar(HEAD); for (const i of [7, 10]) bones[i].scale.setScalar(1.08); for (const i of [13, 16]) bones[i].scale.set(1.06, 1.04, 1.06); this.ink = null; if (this.tier) { const o = this.ink = new THREE.SkinnedMesh(S.G, INK); o.bind(this.skeleton, new THREE.Matrix4()); o.frustumCulled = false; o.morphTargetInfluences = m.morphTargetInfluences; m.add(o); } if (S.flaps) for (const q of this.tier ? [mat, INK] : [mat]) { const o = new THREE.SkinnedMesh(S.flaps, q); o.bind(this.skeleton, new THREE.Matrix4()); o.frustumCulled = false; o.castShadow = q === mat; m.add(o); } for (const [i, o] of wearables(L, d)) { bones[i].add(o); if (this.tier) o.add(new THREE.Mesh(o.geometry, INK)); } this.root.add(m);
-    const k = this.k = this.h / d.h; m.scale.setScalar(k); this.hipY = this.hip * k; this.pose();
+    const k = this.k = this.h / d.h; m.scale.setScalar(k); this.hipY = this.hip * k; if (this.snap) this.pose4(this.snap); this.pose();
   }
   upright(side) { this.rot[0][1] -= ROLL * side; this.sqv -= .8; } // one full turn was made on the ground; forget it
   upgrade(tier) { if (tier > this.tier) { this.tier = tier; this.setLook(this.look); } } // sharper face for someone the camera comes close to
   setMood(m) { this.mood = m; }
   emote(id, mood) { const e = EMOTES[id]; if (!e) return; this.em = { id, t: 0, d: e.t, back: this.em?.back ?? this.mood }; this.fg = null; this.sqv += id === 'noi' ? .5 : -1.5; // a little dip before every gesture
     if (mood || e.m) this.setMood(mood || e.m); }
-  dispose() { this.run++; this.root.removeFromParent(); this.skeleton?.dispose(); }
+  dispose() { this.run++; this.sign?.dispose(); this.root.removeFromParent(); this.skeleton?.dispose(); }
   // s: { v: speed, air, mode: 'bike' | 'seat' | undefined, lean }
   update(dt, s = {}) {
     this.t += dt; const body = s.mode === 'fall' || s.mode === 'leap', G = this.goal, t = this.t, v = s.v || 0, L = this.look, kid = L.age === 'be', aged = L.old || L.age === 'gia'; if (!!s.air !== !!this.was) { this.sqv += s.air ? 2.6 : -3.4; this.was = !!s.air; } const set = (b, x = 0, y = 0, z = 0) => { const q = G[B[b]]; q[0] = x; q[1] = y; q[2] = z; }; let lift = 0, sway = 0; const da = dt ? (this.root.rotation.y - (this.a0 ?? this.root.rotation.y)) : 0; this.a0 = this.root.rotation.y; { const e = 1 - Math.exp(-8 * dt), q = Math.atan2(Math.sin(da), Math.cos(da)) / (dt || 1); this.av += (Math.max(-3, Math.min(3, q)) - this.av) * e; this.ac += (Math.max(-7, Math.min(7, (v - this.v0) / (dt || 1))) - this.ac) * e; this.v0 = v; }
@@ -149,7 +150,7 @@ export class Person {
     const G2 = s.mode === 'bike' ? 1.15 : s.mode === 'pill' ? .5 : this.em ? ({ vay: -.05, gian: 1.3, mung: 1.2, dapTay: 0, vo: .05, khoc: .1, khoa: .9 }[this.em.id] ?? .25) : this.mood === 'gian' ? 1.1 : v > 3.6 ? .9 : .22; this.grip += (G2 - this.grip) * (1 - Math.exp(-12 * dt)); this.riding = s.mode === 'bike'; this.pose();
   }
   pose4(id) { // a pose for the selfie, with the fingers or the heart that go with it
-    this.snap = id; this.fist = id === 'hai' ? 2.1 : id === 'tim' ? 2 : id === 'ma' ? .12 : id === 'ngau' ? .9 : null; this.twist = id === 'hai' ? .12 : id === 'tim' ? -.15 : 0; this.sign?.removeFromParent(); this.sign = null; if (!this.bones || (id !== 'hai' && id !== 'tim')) return; this.sign = handsign(this.d, this.look, id, this.bones[18].position); this.bones[7].add(this.sign);
+    this.snap = id; this.fist = id === 'hai' ? 2.1 : id === 'tim' ? 2 : id === 'ma' ? .12 : id === 'ngau' ? .9 : null; this.twist = id === 'hai' ? .12 : id === 'tim' ? .06 : 0; this.sign?.dispose(); this.sign = null; if (!this.bones || (id !== 'hai' && id !== 'tim')) return; this.sign = hand(id, this, INK); if (id === 'tim') { const h = this.sign.heart = smallHeart(), k = V1.copy(this.bones[18].position).normalize(), p = V2.set(-1, 0, 0); p.addScaledVector(k, -p.dot(k)).normalize(); h.position.copy(V3.crossVectors(k, p)).multiplyScalar(-.043 * this.sign.s).addScaledVector(k, .213 * this.sign.s).addScaledVector(p, .05 * this.sign.s); h.scale.setScalar(.8); this.sign.bone.add(h); }
   }
   hold(H) { // hands on the bars and feet on the pegs, whatever the size of the rider
     const b = this.bones, o = this.root.position, K = this.k, m = MA.identity(); H.fork.updateMatrix(); for (const i of [0, 1, 2]) { b[i].updateMatrix(); m.multiply(b[i].matrix); if (i === 0) HM.copy(m); }
@@ -162,9 +163,9 @@ export class Person {
   }
   pose() { // puts the joint angles on the figure, if it has arrived
     const b = this.bones; if (!b) return; const R = this.rot; for (let i = 0; i < 17; i++) { const r = R[i]; b[i].rotation.set(r[0], r[1], r[2]); } if (this.twist) { // fingers up, palm to the lens, however the arm is held
-      const d = V1.copy(b[18].position).normalize(), p = V2.set(-1, 0, 0); p.addScaledVector(d, -p.dot(d)).normalize(); MA.makeBasis(d, p, V3.crossVectors(d, p)); const u = V4.set(this.twist, 1, .1).normalize(), f = V5.set(-.25, 0, 1); f.addScaledVector(u, -f.dot(u)).normalize(); MB.makeBasis(u, f, V6.crossVectors(u, f)); QC.identity(); for (const i of [0, 1, 2, 5, 6]) QC.multiply(b[i].quaternion); b[7].quaternion.copy(QC.invert()).multiply(QB.setFromRotationMatrix(MB.multiply(MA.transpose()))); }
+      const d = V1.copy(b[18].position).normalize(), p = V2.set(-1, 0, 0); p.addScaledVector(d, -p.dot(d)).normalize(); MA.makeBasis(d, p, V3.crossVectors(d, p)); QC.identity(); for (const i of [0, 1, 2, 5, 6]) QC.multiply(b[i].quaternion); const u = V4.set(this.twist, 1, .1).normalize().addScaledVector(V6.copy(b[7].position).normalize().applyQuaternion(QC).multiply(V5.set(1, 1, this.snap === 'tim' ? .1 : .5)), this.snap === 'tim' ? .35 : .9).normalize(), f = V5.set(-.25, 0, 1); f.addScaledVector(u, -f.dot(u)).normalize(); MB.makeBasis(u, f, V6.crossVectors(u, f)); b[7].quaternion.copy(QC.invert()).multiply(QB.setFromRotationMatrix(MB.multiply(MA.transpose()))); }
     b[18].rotation.z = -(this.fist ?? this.grip); b[19].rotation.z = this.grip; if (this.riding && this.root.parent?.userData.hold) { b[0].position.y = this.hip + this.lift; this.hold(this.root.parent.userData.hold); } for (const i of [20, 21]) b[i].rotation.set(-this.gz[1], this.gz[0], 0);
-    if (this.snap === 'tim' && this.sign) { QC.identity(); for (const i of [0, 1, 2, 5, 6, 7]) QC.multiply(b[i].quaternion); this.sign.quaternion.copy(QC.invert()); } // the heart stands upright and faces the lens
+    if (this.sign) this.sign.bone.quaternion.copy(b[7].quaternion); if (this.sign?.heart) { QC.identity(); for (const i of [0, 1, 2, 5, 6, 7]) QC.multiply(b[i].quaternion); this.sign.heart.quaternion.copy(QC.invert()); } // the heart stands upright and faces the lens
     b[0].position.y = this.hip + this.lift; b[0].position.x = this.sway; const K = this.k, q = this.puff || 0; this.mesh.scale.set(K * (1 - q * .5), K * (1 + q), K * (1 - q * .5)); const I = this.mesh.morphTargetInfluences; if (I) for (let i = 0; i < 6; i++) I[i] = this.face[i] - (i === 4 ? .16 * (1 - this.face[4]) * Math.max(0, 1 - this.face[1] * 1.4 - this.face[3] * 3) : 0);
   }
 }
