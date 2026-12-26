@@ -12,6 +12,7 @@ export class Sound {
     } catch { this.ctx = null; }
   }
   set(on) { this.on = on; if (this.ctx) this.master.gain.setTargetAtTime(on ? .5 : 0, this.ctx.currentTime, .05); }
+  hush(h) { if (this.ctx) this.master.gain.setTargetAtTime(h || !this.on ? 0 : .5, this.ctx.currentTime, .05); }
   update(kind, v, gas, shore, t) {
     if (!this.ctx) return; const n = this.ctx.currentTime, S = (p, x, k = .08) => p.setTargetAtTime(x, n, k);
     S(this.sea.g.gain, shore * (.2 + .13 * Math.sin(t * .7)), .4); S(this.wind.g.gain, Math.min(.1, v * v * .00018));
