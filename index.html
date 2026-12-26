@@ -138,6 +138,26 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;align-items
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 @media(max-height:460px){#account{grid-template-columns:1fr 1fr;max-width:620px}#tabs,#signerr,#account .row{grid-column:1/-1}h1{font-size:30px}}
 @media(max-height:460px){.touch[data-ride]:not([data-ride=""]) #act,.touch[data-ride]:not([data-ride=""]) #act2{right:calc(200px + var(--r));bottom:calc(30px + var(--b));left:auto;transform:none}.touch[data-ride]:not([data-ride=""]) #act2{bottom:calc(86px + var(--b))}.touch[data-ride]:not([data-ride=""]) #speed{bottom:auto;top:calc(12px + var(--t,0px))}}
+/* what floats over the city is see-through: a thin dark glass with a pale drawing; it turns solid only while pressed */
+:root{--glass:rgba(16,58,74,.3);--line:rgba(255,246,223,.5)}
+#mini{opacity:.86;border-width:2px;box-shadow:none}
+#act svg{display:none}
+#more,.touch #horn,.pad button,#pedals button{background:var(--glass);color:var(--cream);box-shadow:inset 0 0 0 1.500px var(--line)}
+#more svg,#horn svg,.pad svg,#pedals svg,#act svg{filter:drop-shadow(0 1px 2px rgba(16,58,74,.75));pointer-events:none}
+#more:active,#more[aria-expanded=true],.touch #horn:active,.pad button:active,.pad button.live,#pedals button:active,#pedals button.live{background:rgba(255,246,223,.86);color:var(--ink);transform:none}
+#more:active svg,#more[aria-expanded=true] svg,#horn:active svg,.pad button:active svg,.pad button.live svg,#pedals button.live svg{filter:none}
+.pad button{width:58px;min-width:0;height:58px;padding:0;border-radius:50%;display:grid;place-items:center}
+#pedals button{width:62px;height:62px;padding:0;border-radius:50%;justify-content:center}#pedals [data-foot=gas]{height:96px;border-radius:31px}#pedals svg{width:32px;height:32px}
+#stick b{background:rgba(16,58,74,.16);border:1.500px solid var(--line)}#stick i{background:rgba(255,246,223,.5);box-shadow:none}
+#wheel{background:rgba(16,58,74,.2)!important;border:1.500px solid var(--line)!important;height:84px!important}#wheel i{width:54px;height:54px;margin:-27px;background:rgba(255,246,223,.5);box-shadow:none}#wheel[data-d=l] i,#wheel[data-d=r] i{background:rgba(255,246,223,.8)}
+.touch[data-ride]:not([data-ride=""]) #horn{bottom:calc(126px + var(--b));border-radius:50%;background:var(--glass);box-shadow:inset 0 0 0 1.500px var(--line)}.touch[data-ride]:not([data-ride=""]) #horn:active{background:rgba(255,246,223,.86)}
+#act,#lift,#route,#toast{background:rgba(16,58,74,.62);color:var(--cream);box-shadow:none}#act{box-shadow:inset 0 0 0 1.500px var(--line)}#act2{background:rgba(47,158,98,.74);box-shadow:none}
+.touch #act,.touch #act2{min-height:42px;padding:0 14px;font-size:15px}
+.touch #act[data-i=xuong]{width:58px;height:58px;padding:0;border-radius:50%;background:var(--glass);display:grid;place-items:center}.touch #act[data-i=xuong][hidden]{display:none}.touch #act[data-i=xuong] svg{display:block}.touch #act[data-i=xuong] span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.touch #act{bottom:calc(172px + var(--b))}.touch #act2{bottom:calc(224px + var(--b))}
+.touch[data-ride]:not([data-ride=""]) #act{right:calc(90px + var(--r));bottom:calc(112px + var(--b))}.touch[data-ride]:not([data-ride=""]) #act2{bottom:calc(182px + var(--b))}
+@media(max-height:460px){.touch #act{right:calc(86px + var(--r));bottom:calc(34px + var(--b))}.touch #act2{right:calc(86px + var(--r));bottom:calc(84px + var(--b))}.touch[data-ride]:not([data-ride=""]) #act{right:calc(164px + var(--r));bottom:calc(32px + var(--b))}.touch[data-ride]:not([data-ride=""]) #act2{right:calc(90px + var(--r));bottom:calc(136px + var(--b))}}
+@media(max-width:560px){:root:has(#route:not([hidden])) #toast{top:calc(206px + var(--t))}}
 </style>
 <script type="importmap">{"imports":{"three":"./js/three.js"}}</script>
 </head>
@@ -157,13 +177,13 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;align-items
     </div>
   </div>
   <div id="speed" hidden><span id="kmh">0</span>km/h</div>
-  <button type="button" id="act" data-key="KeyE" hidden><kbd>E</kbd> <span>Lên xe</span></button>
+  <button type="button" id="act" data-key="KeyE" hidden><kbd>E</kbd> <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="4.500" r="2" fill="currentColor"/><path d="M8 9v6l-2.500 6M8 15l3 2.500V21M4.500 12L8 9l3.500 2.500M18 6v11M14.500 13.500L18 17l3.500-3.500"/></svg><span>Lên xe</span></button>
   <button type="button" id="act2" data-key="KeyG" hidden><kbd>G</kbd> <span></span></button>
   <div id="lift" hidden><span></span><button type="button" id="drop">Cho xuống</button></div>
-  <div class="pad"><button type="button" class="onfoot" data-key="Space">Nhảy</button><button type="button" class="onfoot" data-key="ShiftLeft">Chạy</button></div>
+  <div class="pad"><button type="button" class="onfoot" data-key="Space" data-n="Nhảy" aria-label="Nhảy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M6.500 9.500L12 4l5.500 5.500M6 20.500h12"/></svg></button><button type="button" class="onfoot" data-key="ShiftLeft" data-n="Chạy" aria-label="Chạy"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="15.500" cy="4" r="1.900" fill="currentColor"/><path d="M7 10.500l3.500-3 4 1.200-3 5.300 3.500 2.500-1 5M11.500 14l-2.200 3.500H5M14.500 8.700l2 3H20M2.500 7h3M1.500 13.500h3"/></svg></button></div>
   <div id="wheel" class="onride" role="slider" aria-label="Rẽ trái, rẽ phải" aria-valuenow="0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><i></i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></div>
   <button type="button" class="onride" id="horn" data-key="KeyH" aria-label="Bấm còi" title="Bấm còi (H)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4h4l6 5V5L7 10zM17 9a4 4 0 0 1 0 6M20 6a8 8 0 0 1 0 12"/></svg></button>
-  <div id="pedals" class="onride"><button type="button" data-foot="brake"><b></b>Phanh</button><button type="button" data-foot="gas"><b></b>Ga</button></div>
+  <div id="pedals" class="onride"><button type="button" data-foot="brake" data-n="Phanh" aria-label="Phanh, giữ khi đã dừng để lùi"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.200"/><path d="M12 8.800v3.700M12 15.200v.1M4.300 5.500a10.500 10.500 0 0 0 0 13M19.700 5.500a10.500 10.500 0 0 1 0 13"/></svg></button><button type="button" data-foot="gas" data-n="Ga" aria-label="Ga"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.500 12.500L12 6l6.500 6.500M5.500 19L12 12.500 18.500 19"/></svg></button></div>
   <div class="sheet" id="feel" role="dialog" aria-label="Biểu cảm và động tác" hidden><button type="button" class="x" id="feelx" aria-label="Đóng"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2>Bạn đang thấy thế nào?</h2><div id="moods"></div><div class="chips" id="emotes"></div></div>
   <div class="sheet" id="talk" role="dialog" aria-label="Trò chuyện" hidden><canvas id="talkface" width="160" height="160"></canvas><div><h2></h2><span id="role" hidden></span><span id="bond"></span><span class="meter"><i id="bar2"></i></span><p id="said" aria-live="polite"></p></div><div class="chips" id="choices"></div></div>
   <div class="sheet" id="chat" role="dialog" aria-label="Khung trò chuyện" hidden><button type="button" class="x" id="chatx" aria-label="Đóng"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><p id="who">Chơi online với người khác chưa bật.</p><div id="log" aria-live="polite"></div><form id="say"><input type="text" id="msg" maxlength="140" autocomplete="off" aria-label="Tin nhắn" placeholder="Nói gì đó"><button class="go">Gửi</button></form></div>
