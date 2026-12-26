@@ -1,6 +1,6 @@
 // People: real human figures with joints, a face with five moods, and body language.
 import * as THREE from 'three';
-import { FOLK, PARENT, PRINTS, INK, OUTFIT, figure, wearables } from './avatar.js';
+import { SELF, handsign, FOLK, PARENT, PRINTS, INK, OUTFIT, figure, wearables } from './avatar.js';
 export { FOLK, PRINTS, OUTFIT };
 
 export const MOODS = [
@@ -110,7 +110,12 @@ export class Person {
       const e = this.em, q = e.t += dt, S = Math.sin; switch (e.id) {
         case 'vay': lift = Math.abs(S(q * 5.5)) * .035; set('aR', -.45, 0, -1.25); set('fR', -.25, 0, -1.45 + S(q * 11) * .34); set('hR', 0, -1.35, S(q * 11 - .7) * .2); set('head', -.05, 0, .1); break;
         case 'mung': { const k = Math.abs(S(q * 5.2)); lift = k * .22; set('aL', -2.75, 0, .35); set('aR', -2.75, 0, -.35); set('fL', -.35 - (1 - k) * .7); set('fR', -.35 - (1 - k) * .7); set('tL', -(1 - k) * .5); set('tR', -(1 - k) * .5); set('sL', (1 - k) * .9); set('sR', (1 - k) * .9); set('head', -.15); break; }
-        case 'selfie': set('aR', -1.02, 0, -.5); set('fR', -.1, 0, 0); set('aL', -.6, 0, .7); set('fL', -2.05, 0, -.35); set('hL', 0, .3); set('head', -.02, 0, .13 + S(q * .9) * .04); set('chest', -.04, .1); break;
+        case 'selfie': { set('aR', -1.02, 0, -.5); set('fR', -.1, 0, 0); for (const n of ['hips', 'spine', 'neck']) set(n, 0, 0, 0); sway = 0; set('chest', -.04, .1); const w = S(q * .9) * .04; switch (this.snap) { // the right hand holds the phone, the left one poses
+          case 'hai': set('aL', -1.45, 0, .45); set('fL', -1.62, 0, -.85); set('hL', 0, 0, -.45 + w * 2); set('head', 0, -.24, .14 + w); break;
+          case 'tim': set('aL', -1.4, 0, .45); set('fL', -1.6, 0, -.75); set('hL', 0, 0, -.3 + w * 2); set('head', -.02, -.24, .1 + w); break;
+          case 'ma': set('aL', -1.43, 0, .38); set('fL', -2.33, 0, -.58); set('hL', 0, 0, .35); set('head', .02, -.3, -.2 + w); break;
+          case 'ngau': set('aL', -1.2, 0, -.15); set('fL', -1.7, 0, -.84); set('hL', .1, .3, 0); set('head', -.1, -.24, .06 + w); break;
+          default: set('aL', -.6, 0, .7); set('fL', -2.05, 0, -.35); set('hL', 0, .3); set('head', -.02, -.2, .13 + w); } break; }
         case 'goi': set('aR', -.78, 0, -.38); set('fR', -2.2, 0, .62); set('head', .02, S(q * .7) * .25, -.12); set('aL', .1 + S(q * 1.3) * .12, 0, .22); set('fL', -.75 + S(q * 1.7) * .3, 0, -.2); set('spine', S(q * .8) * .04); break;
         case 'an': { const k = Math.abs(S(q * 5)) * .25; set('aR', -.75, 0, .08); set('fR', -2.05 + k, 0, .5); set('head', .1 + k * .3); break; }
         case 'dua': { const k = S(Math.min(1, q / e.d) * Math.PI); set('aR', -1.35 * k, 0, .05); set('fR', -.45 * k); set('aL', -1.2 * k, 0, -.05); set('fL', -.6 * k); set('spine', .14 * k); break; }
@@ -143,6 +148,9 @@ export class Person {
     const g = this.gz; if ((this.dart = (this.dart ?? 1) - dt) < 0) { const y = s.look ? .2 : Math.random(); g[2] = y < .55 ? 0 : (Math.random() - .5) * .62; g[3] = y < .55 ? 0 : (Math.random() - .6) * .2; this.dart = g[2] ? .4 + Math.random() * .9 : .9 + Math.random() * 2.6; } const e2 = 1 - Math.exp(-30 * dt); g[0] += (g[2] - g[0]) * e2; g[1] += (g[3] - g[1]) * e2;
     const G2 = s.mode === 'bike' ? 1.15 : s.mode === 'pill' ? .5 : this.em ? ({ vay: -.05, gian: 1.3, mung: 1.2, dapTay: 0, vo: .05, khoc: .1, khoa: .9 }[this.em.id] ?? .25) : this.mood === 'gian' ? 1.1 : v > 3.6 ? .9 : .22; this.grip += (G2 - this.grip) * (1 - Math.exp(-12 * dt)); this.riding = s.mode === 'bike'; this.pose();
   }
+  pose4(id) { // a pose for the selfie, with the fingers or the heart that go with it
+    this.snap = id; this.fist = id === 'hai' ? 2.1 : id === 'tim' ? 2 : id === 'ma' ? .12 : id === 'ngau' ? .9 : null; this.twist = id === 'hai' ? .12 : id === 'tim' ? -.15 : 0; this.sign?.removeFromParent(); this.sign = null; if (!this.bones || (id !== 'hai' && id !== 'tim')) return; this.sign = handsign(this.d, this.look, id, this.bones[18].position); this.bones[7].add(this.sign);
+  }
   hold(H) { // hands on the bars and feet on the pegs, whatever the size of the rider
     const b = this.bones, o = this.root.position, K = this.k, m = MA.identity(); H.fork.updateMatrix(); for (const i of [0, 1, 2]) { b[i].updateMatrix(); m.multiply(b[i].matrix); if (i === 0) HM.copy(m); }
     const limb = (M, A, F, E, T, pole, x, y) => { // two bones and the joint between them; x and y say how the hand or foot should lie
@@ -153,7 +161,10 @@ export class Person {
       const f = V7.set(s * H.peg[0], H.peg[1] + .085 * K - (H.R ? Math.sin(th) * s * H.R : 0), H.peg[2] - .03 + (H.R ? Math.cos(th) * s * H.R : 0)).sub(o).divideScalar(K); limb(HM, s > 0 ? 11 : 14, s > 0 ? 12 : 15, s > 0 ? 13 : 16, f, V8.set(s * .22, .55, .8), V9.set(1, 0, 0), VA.set(0, 1, 0)); }
   }
   pose() { // puts the joint angles on the figure, if it has arrived
-    const b = this.bones; if (!b) return; const R = this.rot; for (let i = 0; i < 17; i++) { const r = R[i]; b[i].rotation.set(r[0], r[1], r[2]); } b[18].rotation.z = -this.grip; b[19].rotation.z = this.grip; if (this.riding && this.root.parent?.userData.hold) { b[0].position.y = this.hip + this.lift; this.hold(this.root.parent.userData.hold); } for (const i of [20, 21]) b[i].rotation.set(-this.gz[1], this.gz[0], 0);
+    const b = this.bones; if (!b) return; const R = this.rot; for (let i = 0; i < 17; i++) { const r = R[i]; b[i].rotation.set(r[0], r[1], r[2]); } if (this.twist) { // fingers up, palm to the lens, however the arm is held
+      const d = V1.copy(b[18].position).normalize(), p = V2.set(-1, 0, 0); p.addScaledVector(d, -p.dot(d)).normalize(); MA.makeBasis(d, p, V3.crossVectors(d, p)); const u = V4.set(this.twist, 1, .1).normalize(), f = V5.set(-.25, 0, 1); f.addScaledVector(u, -f.dot(u)).normalize(); MB.makeBasis(u, f, V6.crossVectors(u, f)); QC.identity(); for (const i of [0, 1, 2, 5, 6]) QC.multiply(b[i].quaternion); b[7].quaternion.copy(QC.invert()).multiply(QB.setFromRotationMatrix(MB.multiply(MA.transpose()))); }
+    b[18].rotation.z = -(this.fist ?? this.grip); b[19].rotation.z = this.grip; if (this.riding && this.root.parent?.userData.hold) { b[0].position.y = this.hip + this.lift; this.hold(this.root.parent.userData.hold); } for (const i of [20, 21]) b[i].rotation.set(-this.gz[1], this.gz[0], 0);
+    if (this.snap === 'tim' && this.sign) { QC.identity(); for (const i of [0, 1, 2, 5, 6, 7]) QC.multiply(b[i].quaternion); this.sign.quaternion.copy(QC.invert()); } // the heart stands upright and faces the lens
     b[0].position.y = this.hip + this.lift; b[0].position.x = this.sway; const K = this.k, q = this.puff || 0; this.mesh.scale.set(K * (1 - q * .5), K * (1 + q), K * (1 - q * .5)); const I = this.mesh.morphTargetInfluences; if (I) for (let i = 0; i < 6; i++) I[i] = this.face[i] - (i === 4 ? .16 * (1 - this.face[4]) * Math.max(0, 1 - this.face[1] * 1.4 - this.face[3] * 3) : 0);
   }
 }
@@ -162,7 +173,7 @@ export class Person {
 let booth = null; const shots = new Map(), CURVE = Uint8ClampedArray.from({ length: 256 }, (_, i) => 255 * (i / 255) ** (1 / 2.2));
 const HOLD = new Set(['longden', 'kem', 'bong', 'cancau', 'mic']);
 export async function portrait(renderer, L, mood, size = 128, view = '') { // view: the face, or '' | 'toc' (hair from the side) | 'body' | 'back'
-  L = { ...cast(L), scale: 1 }; const key = JSON.stringify(L) + mood + size + view; if (shots.has(key)) return shots.get(key); const p = new Person(L); await p.ready; if (!p.bones) return null; if (shots.has(key)) return shots.get(key);
+  L = { ...cast(L), scale: 1 }; const key = JSON.stringify(L) + mood + size + view + (L.mat ? SELF.v : ''); if (shots.has(key)) return shots.get(key); const p = new Person(L); await p.ready; if (!p.bones) return null; if (shots.has(key)) return shots.get(key);
   booth ??= { s: new THREE.Scene(), c: new THREE.PerspectiveCamera(15.5, 1, .1, 9) }; const { s, c } = booth; if (!s.userData.lit) { s.userData.lit = 1; const a = new THREE.DirectionalLight('#fff3e2', 2.6), b = new THREE.DirectionalLight('#bcd6ff', 1); a.position.set(1.2, 1.4, 2.4); b.position.set(-2, .6, 1); s.add(a, b, new THREE.HemisphereLight('#ffffff', '#c7b7a4', 1.5)); s.background = new THREE.Color('#9cc7cc').convertSRGBToLinear(); }
   if (view === 'body' || view === 'back') for (let i = 0; i < 24; i++) p.update(.05, { v: 0 }); p.face = [...FACE[mood], 0, 0]; p.pose(); s.add(p.root); const y = (p.d.J[4].y + (p.d.eye[1] - p.d.J[4].y) * HEAD) * p.k; c.position.set(.22, y + .03, 1.32); c.lookAt(0, y, .02); if (view === 'toc') { c.position.set(-1.25, y + .12, .75); c.lookAt(0, y - .01, -.03); } if (view === 'body' || view === 'back') { const m = p.h * (view === 'back' ? .68 : .6), a = view === 'back' ? 2.6 : .3; c.position.set(Math.sin(a) * 4.6, m + .5, Math.cos(a) * 4.6); c.lookAt(0, m, 0); } const n = size * 2, T = new THREE.WebGLRenderTarget(n, n), old = renderer.getRenderTarget(), px = new Uint8Array(n * n * 4), sh = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false; renderer.setRenderTarget(T); renderer.clear(); renderer.render(s, c); renderer.readRenderTargetPixels(T, 0, 0, n, n, px); renderer.setRenderTarget(old); renderer.shadowMap.autoUpdate = sh; T.dispose(); p.dispose();
   const out = new ImageData(size, size), o = out.data; for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) { const q = (y * size + x) * 4, a = ((n - 1 - y * 2) * n + x * 2) * 4, b = a - n * 4; for (let k = 0; k < 3; k++) o[q + k] = CURVE[(px[a + k] + px[a + 4 + k] + px[b + k] + px[b + 4 + k]) >> 2]; o[q + 3] = 255; } if (shots.size > 160) shots.clear(); shots.set(key, out); return out;

@@ -10,4 +10,4 @@ Game 3D thế giới mở trên bản đồ thành phố Vũng Tàu. Chạy trê
 - Chiều cao nhà: Google Open Buildings 2.5D Temporal (CC BY 4.0)
 - Nhân vật: Microsoft Rocketbox (MIT), xem `people/LICENSE.txt`
 - Màu mái nhà, cây xanh: Copernicus Sentinel-2
-- three.js (MIT); phông chữ Be Vietnam Pro và Dela Gothic One (OFL), xem `fonts/`
+- three.js (MIT); nhận diện khuôn mặt face-api (MIT), xem `vendor/`; phông chữ Be Vietnam Pro và Dela Gothic One (OFL), xem `fonts/`
