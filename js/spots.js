@@ -6,7 +6,7 @@ import { AT } from './spots-at.js';
 
 // The rocks between the shore and Hòn Bà that come out at low tide: [x, z] along the way across.
 export const REEF = [[1275.7, 2279.1], [1330, 2286], [1400, 2276], [1470, 2269], [1531.4, 2259.1]];
-export const KINDS = [['bien', 'Biển và núi', '#0f7f8c'], ['ditich', 'Di tích', '#a2561b'], ['chua', 'Chùa, đình, nhà thờ', '#8a3a86'], ['choi', 'Vui chơi', '#c8291f'], ['an', 'Ăn và mua sắm', '#3b7a24']];
+export const KINDS = [['bien', 'Biển và núi', '#0f7f8c'], ['ditich', 'Di tích', '#a2561b'], ['chua', 'Chùa, đình, nhà thờ', '#8a3a86'], ['choi', 'Vui chơi', '#c8291f'], ['an', 'Ăn và mua sắm', '#3b7a24'], ['truong', 'Trường học', '#2f5fa8']];
 const S = (id, c, k, n, x, z, t, o) => ({ id, c, k, n, x, z, t, spot: true, ...o });
 export const SPOTS = [
   S('bai-dau', 'bien', 'real', 'Bãi Dâu', -1453, -2661, 'Bãi tắm nhỏ nép dưới chân Núi Lớn, dọc đường Trần Phú, yên hơn Bãi Trước và Bãi Sau.'),
