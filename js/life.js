@@ -28,7 +28,7 @@ export class Life {
   open() { const G = this.A.G; return G.mode === 'play' && !G.room && !G.perch && !G.busy; }
   // ---------- rare visitors ----------
   legend(dt) {
-    const A = this.A, G = A.G, L = this.star; if (L) { const w = L.w; L.t -= dt; if (!G.crowd.list.includes(w)) { this.gone(); return; } L.tag.position.set(w.x, w.y + w.p.h + .75, w.z); L.ring.position.set(w.x, w.y + .06, w.z); L.ring.scale.setScalar(1 + Math.sin(G.t * 3) * .12); if (w.d < 12 && !L.hi) { L.hi = 1; A.bubble(w, w.legend.hi); w.p.emote('vay', 'vui'); } if (L.t < 0 && G.talk !== w && !(A.kit().mode && w.d < 8)) { if (w.d < 40) { A.bubble(A.me, 'Ủa, mới đứng đây mà…'); A.sound.chime(); } w.dead = 1; this.gone(); } return; }
+    const A = this.A, G = A.G, L = this.star; if (L) { const w = L.w; L.t -= dt; if (!G.crowd.list.includes(w)) { this.gone(); return; } L.tag.position.set(w.x, w.y + w.p.h + .75, w.z); L.ring.position.set(w.x, w.y + .06, w.z); L.ring.scale.setScalar(1 + Math.sin(G.t * 3) * .12); if (w.d < 12 && !L.hi) { L.hi = 1; A.bubble(w, w.legend.hi); w.p.emote(w.legend.em || 'vay', 'vui'); } if (L.t < 0 && G.talk !== w && !(A.kit().mode && w.d < 8)) { if (w.d < 40) { A.bubble(A.me, 'Ủa, mới đứng đây mà…'); A.sound.chime(); } w.dead = 1; this.gone(); } return; }
     if (G.room || G.perch || (this.rollT -= dt) > 0) return; this.rollT = 40; const q = roll(); if (q) this.appear(q);
   }
   appear(q) {
