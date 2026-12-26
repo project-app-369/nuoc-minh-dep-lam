@@ -65,12 +65,15 @@ kbd{display:inline-block;min-width:26px;padding:1px 7px;border-radius:5px;backgr
 .touch #speed{bottom:auto;top:calc(214px + var(--t))}.touch #kmh{font-size:38px}
 .touch #act{bottom:calc(178px + var(--b));left:auto;right:calc(14px + var(--r));transform:none;max-width:62vw;overflow:hidden;text-overflow:ellipsis}
 .touch kbd{display:none}
-.nav{display:flex;gap:8px;margin-top:8px;align-items:flex-start}
+.nav{display:flex;gap:8px;align-items:flex-start}
 #mini{pointer-events:auto;width:132px;height:132px;padding:0;border-radius:50%;overflow:hidden;border:3px solid var(--cream);background:#6eb2c0;box-shadow:0 2px 8px rgba(16,58,74,.4)}#mini canvas{display:block;width:100%;height:100%}#mini.off{visibility:hidden;width:0;margin-right:-8px;border:0}
 .side{display:grid;gap:8px}.side button{position:relative;pointer-events:auto;width:48px;height:48px;padding:0;border-radius:12px;background:var(--cream);display:grid;place-items:center;box-shadow:0 2px 8px rgba(16,58,74,.3)}
 #meface{width:42px;height:42px}#dot{position:absolute;right:5px;top:5px;width:11px;height:11px;border-radius:50%;background:#2f9e62;border:2px solid var(--cream)}
-.inside .icons [data-key]{display:none}
-.right{display:grid;gap:8px;justify-items:end}
+.right{display:grid;gap:8px;justify-items:end;position:relative}
+#more{position:relative}#more[aria-expanded=true]{background:var(--ink);color:var(--cream)}#more.new::after{content:"";position:absolute;right:5px;top:5px;width:11px;height:11px;border-radius:50%;background:#2f9e62;border:2px solid var(--cream)}
+#drawer{position:absolute;z-index:3;right:0;top:56px;width:min(282px,calc(100vw - 24px));box-sizing:border-box;max-height:calc(100vh - 84px);overflow:auto;pointer-events:auto;padding:10px;border-radius:16px;background:var(--cream);box-shadow:0 6px 26px rgba(16,58,74,.45)}#drawer[hidden]{display:none}#drawer .t{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;min-width:0}#drawer #street{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;padding:4px 10px;box-shadow:none}#drawer #cash{margin:0;flex:none}
+#drawer .g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#drawer .g button{position:relative;width:auto;height:auto;min-height:70px;margin:0;padding:8px 2px 7px;border-radius:12px;background:#f6e2b9;box-shadow:none;display:grid;place-items:center;align-content:center;gap:4px;font-weight:700;font-size:13px;line-height:1.15;text-align:center}#drawer .g button::after{content:attr(data-n)}#drawer .g button:active{background:var(--ink);color:var(--cream)}#drawer .g #meface{width:28px;height:28px}#drawer .g #huntb{grid-column:span 2;display:flex;justify-content:center;white-space:normal}#top:has(#drawer:not([hidden])){z-index:4}@media(orientation:landscape) and (max-height:520px){#drawer{width:min(452px,calc(100vw - 24px))}#drawer .g{grid-template-columns:repeat(5,1fr)}}#huntb::after{display:none}
+:root:not([data-ride=""]) #drawer .onfoot,.inside #drawer [data-key]{display:none}#horn{display:none}.touch[data-ride]:not([data-ride=""]) #horn{display:grid;place-items:center;position:fixed;left:calc(16px + var(--l));bottom:calc(146px + var(--b));width:48px;height:48px;border-radius:12px;background:var(--cream);box-shadow:0 2px 8px rgba(16,58,74,.3)}
 #route{pointer-events:auto;width:min(250px,calc(100vw - 212px));background:var(--ink);color:var(--cream);border-radius:14px;padding:10px 12px;box-shadow:0 2px 10px rgba(16,58,74,.35)}
 #route .r{display:flex;gap:10px;align-items:center}#route svg{flex:none;width:34px;height:34px;transition:transform .2s}#route b{display:block;font-size:20px;line-height:1.2}#route .say{display:block;line-height:1.3;font-size:15px}#route small{display:block;margin-top:4px;font-size:13px;line-height:1.35}
 #route .b{display:flex;gap:8px;margin-top:8px}#route .b button{flex:1;min-height:40px;padding:0 6px;border-radius:10px;background:rgba(255,246,223,.18);font-weight:700;font-size:14px;white-space:nowrap}#auto.on{background:#2f7fe0!important}
@@ -83,7 +86,7 @@ kbd{display:inline-block;min-width:26px;padding:1px 7px;border-radius:5px;backgr
 .chips{display:flex;flex-wrap:wrap;gap:8px}.chips button,.opts button{min-height:44px;padding:0 14px;border-radius:10px;background:#f6e2b9;font-weight:500}.chips button:hover,.opts button:not([aria-pressed=true]):hover{background:#efd299}
 #talk{left:50%;bottom:calc(20px + var(--b));transform:translateX(-50%);width:min(680px,calc(100vw - 24px));max-height:62vh;overflow:auto;display:grid;grid-template-columns:76px 1fr;gap:4px 14px}#talk .chips{grid-column:1/-1;margin-top:8px}#talk h2{padding:0;display:inline}#role{display:block;font-size:14px;font-style:italic;opacity:.8}#talkface{width:76px;height:76px}#said{margin:4px 0 0;font-size:17px;line-height:1.45}
 #bond{margin-left:10px;font-size:14px}.meter{display:inline-block;width:70px;height:7px;margin-left:8px;border-radius:4px;background:#ead4a4;overflow:hidden;vertical-align:middle}#bar2{display:block;height:100%;width:0;background:var(--red)}
-.talking #act,.talking .pad,.talking #stick,.talking .icons,.talking .nav,.talking #route{display:none!important}
+.talking #act,.talking .pad,.talking #stick,.talking .icons,.talking #drawer,.talking .nav,.talking #route{display:none!important}
 #chat{left:calc(12px + var(--l));bottom:calc(14px + var(--b));width:min(380px,calc(100vw - 24px))}#log{height:min(190px,28vh);overflow:auto;margin:6px 0 10px;font-size:15px;-webkit-user-select:text;user-select:text}#log p{margin:0 0 5px;overflow-wrap:anywhere}#log .sys{color:#2b6a52}#say{display:flex;gap:8px}#who{margin:0;font-size:14px;line-height:1.4;padding-right:44px}
 input[type=text],input[type=email],input[type=password]{flex:1;width:100%;height:46px;padding:0 14px;border-radius:10px;border:2px solid var(--ink);background:#fff;color:var(--ink);font:inherit;font-size:16px;-webkit-user-select:text;user-select:text}
 .go{min-height:46px;padding:0 18px;border-radius:10px;background:var(--red);color:#fff;font-weight:700}.go:hover{background:#bd2820}
@@ -129,7 +132,7 @@ input[type=checkbox]{width:24px;height:24px;accent-color:#1c5fa8}
 #menu :focus-visible{outline-color:#1c5fa8}
 dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;align-items:center}dd{margin:0}
 .touch .keys{display:none}
-@media(max-width:560px){.touch #speed{top:calc(276px + var(--t))}#toast{top:calc(226px + var(--t))}}
+@media(max-width:560px){.touch #speed{top:calc(276px + var(--t))}#toast{top:calc(124px + var(--t))}}
 @media(max-width:560px),(max-height:460px){#mini{width:96px;height:96px}#street{font-size:15px;padding:4px 10px}#route{padding:8px 10px}#route b{font-size:18px}#route .say{font-size:14px}#talk{grid-template-columns:56px 1fr}#talkface{width:56px;height:56px}#said{font-size:16px}}
 @media(max-height:460px){.touch #speed{top:auto;right:auto;left:50%;transform:translateX(-50%);bottom:calc(30px + var(--b))}#talk{max-height:78vh}#title p{display:none}#title{padding-bottom:36px}.touch #act{bottom:calc(112px + var(--b));right:calc(112px + var(--r))}.pad{gap:8px}}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
@@ -145,14 +148,11 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;align-items
   <div id="bubbles"></div><div id="tip" hidden></div>
   <div id="stick"><b><i></i></b></div>
   <div id="top">
-    <div><div id="street">Vũng Tàu</div>
+    <div>
       <div class="nav"><button type="button" id="mini" aria-label="Mở bản đồ" title="Bản đồ (M)"><canvas></canvas></button>
-        <div class="side"><button type="button" id="meb" aria-label="Biểu cảm và động tác" title="Biểu cảm (B)"><canvas id="meface" width="96" height="96"></canvas></button><button type="button" id="chatb" aria-label="Trò chuyện" title="Trò chuyện (T)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4zM8 9h8M8 12h5"/></svg><i id="dot" hidden></i></button></div></div></div>
-    <div class="right"><div class="icons">
-      <button type="button" class="onfoot" data-key="Digit1" aria-label="Gọi xe máy" title="Gọi xe máy (1)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="17" r="3"/><circle cx="19" cy="17" r="3"/><path d="M8 17h5l3-6M14 6h3l2 8M4 11h6l3 3"/></svg></button>
-      <button type="button" class="onfoot" data-key="Digit2" aria-label="Gọi ô tô" title="Gọi ô tô (2)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16v-4l3-1 3-4h6l3 4 3 1v4M9 16h6M8 11h9"/><circle cx="6.500" cy="16.500" r="2"/><circle cx="17.5" cy="16.500" r="2"/></svg></button>
-      <button type="button" class="onride" data-key="KeyH" aria-label="Bấm còi" title="Bấm còi (H)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4h4l6 5V5L7 10zM17 9a4 4 0 0 1 0 6M20 6a8 8 0 0 1 0 12"/></svg></button>
-      <button type="button" id="open" aria-label="Mở bảng chọn" title="Bảng chọn (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button></div>
+        <div class="side"><button type="button" id="meb" data-n="Biểu cảm" aria-label="Biểu cảm và động tác" title="Biểu cảm (B)"><canvas id="meface" width="96" height="96"></canvas></button><button type="button" id="chatb" data-n="Trò chuyện" aria-label="Trò chuyện" title="Trò chuyện (T)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4zM8 9h8M8 12h5"/></svg><i id="dot" hidden></i></button></div></div></div>
+    <div class="right"><div class="icons"><button type="button" id="more" aria-label="Mở các mục khác" aria-expanded="false" aria-controls="drawer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z"/></svg></button></div>
+      <div id="drawer" role="group" aria-label="Các mục khác" hidden><div class="t"><div id="street">Vũng Tàu</div></div><div class="g"><button type="button" class="onfoot" data-key="Digit1" data-n="Gọi xe máy" aria-label="Gọi xe máy" title="Gọi xe máy (1)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="17" r="3"/><circle cx="19" cy="17" r="3"/><path d="M8 17h5l3-6M14 6h3l2 8M4 11h6l3 3"/></svg></button><button type="button" class="onfoot" data-key="Digit2" data-n="Gọi ô tô" aria-label="Gọi ô tô" title="Gọi ô tô (2)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16v-4l3-1 3-4h6l3 4 3 1v4M9 16h6M8 11h9"/><circle cx="6.500" cy="16.500" r="2"/><circle cx="17.5" cy="16.500" r="2"/></svg></button><button type="button" id="open" data-n="Cài đặt" aria-label="Mở bảng chọn" title="Bảng chọn (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button></div></div>
       <div id="route" hidden><div class="r"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V5M5 12l7-7 7 7"/></svg><div><b></b><span class="say"></span></div></div><small></small><div class="b"><button type="button" id="auto">Tự lái</button><button type="button" id="stop">Dừng</button></div></div>
     </div>
   </div>
@@ -162,6 +162,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;align-items
   <div id="lift" hidden><span></span><button type="button" id="drop">Cho xuống</button></div>
   <div class="pad"><button type="button" class="onfoot" data-key="Space">Nhảy</button><button type="button" class="onfoot" data-key="ShiftLeft">Chạy</button></div>
   <div id="wheel" class="onride" role="slider" aria-label="Rẽ trái, rẽ phải" aria-valuenow="0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><i></i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></div>
+  <button type="button" class="onride" id="horn" data-key="KeyH" aria-label="Bấm còi" title="Bấm còi (H)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4h4l6 5V5L7 10zM17 9a4 4 0 0 1 0 6M20 6a8 8 0 0 1 0 12"/></svg></button>
   <div id="pedals" class="onride"><button type="button" data-foot="brake"><b></b>Phanh</button><button type="button" data-foot="gas"><b></b>Ga</button></div>
   <div class="sheet" id="feel" role="dialog" aria-label="Biểu cảm và động tác" hidden><button type="button" class="x" id="feelx" aria-label="Đóng"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2>Bạn đang thấy thế nào?</h2><div id="moods"></div><div class="chips" id="emotes"></div></div>
   <div class="sheet" id="talk" role="dialog" aria-label="Trò chuyện" hidden><canvas id="talkface" width="160" height="160"></canvas><div><h2></h2><span id="role" hidden></span><span id="bond"></span><span class="meter"><i id="bar2"></i></span><p id="said" aria-live="polite"></p></div><div class="chips" id="choices"></div></div>
