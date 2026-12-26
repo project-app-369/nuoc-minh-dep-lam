@@ -10,7 +10,7 @@ import * as T from './talk.js';
 const pick = a => a[Math.random() * a.length | 0], wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 // a fixed cast, so body shapes and faces are built once and shared
 const CAST = { be: 12, thieu: 10, lon: 34, gia: 14 }; for (const a in CAST) CAST[a] = Array.from({ length: CAST[a] }, (_, i) => randomLook(Math.random, a, i % 2));
-const RIDERS = [...CAST.thieu.slice(0, 5), ...CAST.lon.slice(0, 11), ...CAST.gia.slice(0, 3)].map(l => ({ ...l, hat: 'baohiem', cane: 0 })), DRIVERS = CAST.lon.concat(CAST.gia).filter(l => !l.f).map(l => ({ ...l, hat: Math.random() < .6 ? 'nonla' : 'luoitrai', khan: '#23262b', cane: 0, bag: '' })), ages = () => { const q = Math.random(); return q < .22 ? 'thieu' : q < .76 ? 'lon' : 'gia'; };
+const RIDERS = [...CAST.thieu.slice(0, 5), ...CAST.lon.slice(0, 11), ...CAST.gia.slice(0, 3)].map(l => ({ ...l, hat: 'baohiem', cane: 0 })), DRIVERS = CAST.lon.concat(CAST.gia).filter(l => !l.f).map(l => ({ ...l, hat: Math.random() < .6 ? 'nonla' : 'luoitrai', cane: 0, bag: '' })), ages = () => { const q = Math.random(); return q < .22 ? 'thieu' : q < .76 ? 'lon' : 'gia'; };
 // sets a person down on a seat, whatever their height
 export const sit = (p, seat) => { p.root.position.set(seat[0], seat[1] + .9 - p.hipY, seat[2]); p.root.rotation.set(0, 0, 0); };
 const NAM = ['Tâm', 'Hùng', 'Phúc', 'Khoa', 'Minh', 'Bình', 'Tài', 'Dũng', 'Sơn', 'Quân'], NU = ['Lan', 'Hoa', 'Mai', 'Hạnh', 'Thảo', 'Vy', 'Ngọc', 'Yến', 'Trang', 'Nhung'];

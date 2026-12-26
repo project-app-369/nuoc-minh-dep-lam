@@ -31,7 +31,7 @@ export class Shop {
     const A = this.A, K = A.kit(), S = TABS[this.tab][1], C = this.cart(), sum = C.reduce((a, q) => a + q.p, 0), E = s => this.box.querySelector(s); this.cash.textContent = vnd(K.money);
     E('#stabs').innerHTML = TABS.map(([n], i) => `<button type="button" data-t="${i}" aria-pressed="${i === this.tab}">${n}</button>`).join('');
     E('#shelf').innerHTML = STOCK.filter(q => S.includes(q.slot)).map(q => `<button type="button" data-id="${q.id}" class="${this.has(q) ? 'mine' : ''}" aria-pressed="${isOn(this.L, q)}">${q.slot === 'dye' ? `<i class="dye" style="background:${q.set.hairC}"></i>` : '<canvas width="108" height="108"></canvas>'}${q.n}<small>${this.has(q) ? 'Đã có' : vnd(q.p)}</small></button>`).join('');
-    for (const c of E('#shelf').querySelectorAll('canvas')) { const q = item(c.parentNode.dataset.id), base = { ...this.kept, gear: [], hat: '', glasses: 0, khan: '', bag: '' }; A.still(c, putOn(base, q), CLOSE.has(q.slot) ? (q.slot === 'toc' ? 'toc' : '') : q.slot === 'lung' ? 'back' : 'body'); }
+    for (const c of E('#shelf').querySelectorAll('canvas')) { const q = item(c.parentNode.dataset.id), base = { ...this.kept, gear: [], hat: '', glasses: 0, bag: '' }; A.still(c, putOn(base, q), CLOSE.has(q.slot) ? (q.slot === 'toc' ? 'toc' : '') : q.slot === 'lung' ? 'back' : 'body'); }
     const b = E('#sbar button'); b.hidden = !C.length; b.textContent = sum > K.money ? 'Kiếm thêm tiền' : `Mua ${vnd(sum)}`; E('#sbar span').textContent = !C.length ? `Bấm vào món để mặc thử. Bạn có ${this.own.size}/${STOCK.length} món.` : sum > K.money ? `Đang thử ${C.length} món, thiếu ${vnd(sum - K.money)}` : C.length > 1 ? `Đang thử ${C.length} món` : `Đang thử: ${C[0].n}`;
   }
 }
