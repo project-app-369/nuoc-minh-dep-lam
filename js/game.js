@@ -1,4 +1,5 @@
 // Game loop: walking, riding, driving, camera, people, map and on-screen text.
+import { onArc, keepOn } from './thangtam.js';
 import * as THREE from 'three';
 import { World, SUN, HAZE } from './world.js';
 import { PLACES } from './landmarks.js';
@@ -87,7 +88,7 @@ function falling(dt) { // rolls over, lies for a moment, scrambles up on hands a
   D.position.set(me.x, me.y, me.z); D.rotation.set(0, me.a, 0); if (F.t > 1.7 && !F.sad) { F.sad = 1; me.doll.setMood('buon'); } if (F.t > TUMBLE_T) { G.fall = null; me.doll.upright(F.dir); me.doll.setMood(mood); me.doll.fg = { id: 'phui', t: 0 }; } }
 // ---------- on foot ----------
 const place = () => G.room || G.world;
-function ground(x, z) { if (G.room) return G.room.height(x, z, me.y); if (G.perch) return G.perch.y; return G.world.top(x, z); }
+function ground(x, z) { if (G.room) return G.room.height(x, z, me.y); if (G.perch) return G.perch.y; const b = onArc(G.world, { x, z, y: me.y }); return b ? b.y : G.world.top(x, z); }
 function walk(dt, bot) {
   const W = place(); let mx = input.mx, my = input.my, l = Math.hypot(mx, my), want = null; if (l > 1) { mx /= l; my /= l; l = 1; } if (bot) { want = bot.a; l = bot.go; }
   const top = (bot ? bot.pace : input.run ? 6.4 : 2.9) * l * (G.room?.tight ? .72 : G.kit?.pep > 0 ? 1.2 : 1), s = Math.sin(cam.yaw), c = Math.cos(cam.yaw); if (want === null) want = Math.atan2(s * my - c * mx, c * my + s * mx);
@@ -95,7 +96,7 @@ function walk(dt, bot) {
   const n = Math.max(1, Math.ceil(me.v * dt / .2));
   for (let q = 0; q < n; q++) {
     const ox = me.x, oz = me.z; me.x += Math.sin(me.a) * me.v * dt / n; me.z += Math.cos(me.a) * me.v * dt / n;
-    if (G.perch) { const P = G.perch, d = Math.hypot(me.x - P.x, me.z - P.z); if (d > P.r) { me.x = P.x + (me.x - P.x) / d * P.r; me.z = P.z + (me.z - P.z) / d * P.r; } else if (P.r0 && d < P.r0) { const k = d > .01 ? P.r0 / d : 0; me.x = P.x + (k ? (me.x - P.x) * k : P.r0); me.z = P.z + (me.z - P.z) * k; } continue; } W.resolve(me, .32);
+    if (G.perch) { const P = G.perch, d = Math.hypot(me.x - P.x, me.z - P.z); if (d > P.r) { me.x = P.x + (me.x - P.x) / d * P.r; me.z = P.z + (me.z - P.z) / d * P.r; } else if (P.r0 && d < P.r0) { const k = d > .01 ? P.r0 / d : 0; me.x = P.x + (k ? (me.x - P.x) * k : P.r0); me.z = P.z + (me.z - P.z) * k; } continue; } { const b = !G.room && onArc(W, me); if (b) { keepOn(b, me); continue; } } W.resolve(me, .32);
     if (!G.room) for (const o of solid()) { const s = Math.sin(o.a), c = Math.cos(o.a), ex = me.x - o.x, ez = me.z - o.z, f = clamp(ex * s + ez * c, -o.spec.half, o.spec.half), qx = ex - s * f, qz = ez - c * f, d = Math.hypot(qx, qz), R = .3 + (o.kind === 'car' ? .85 : .3); if (d < R && d > .01) { me.x += qx / d * (R - d); me.z += qz / d * (R - d); } }
     for (const o of G.room ? G.folk : G.crowd.list) { const d = Math.hypot(me.x - o.x, me.z - o.z); if (d < .5 && d > .01 && Math.abs((o.y || 0) - me.y) < 2) { me.x += (me.x - o.x) / d * (.5 - d); me.z += (me.z - o.z) / d * (.5 - d); } }
     if (!W.within(me.x, me.z) || (!G.room && W.height(me.x, me.z) < -.75)) { me.x = ox; me.z = oz; me.v *= .5; }

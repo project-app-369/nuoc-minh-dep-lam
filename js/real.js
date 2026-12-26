@@ -24,7 +24,7 @@ export function rise(x, z) { // how much of the ground here belongs to the mound
 
 // ---------- footprints we draw ourselves, so the plain block there is left out ----------
 const DRAWN = ['den', 'tt_mieu', 'tt_voca', 'langong', 'linhson', 'dtt', 'dtt2', 'haivan', 'phuoclam', 'thangnhat', 'thangnhi', 'quanam', 'ntbd', 'ntbd0', 'ntbden', 'nhung', 'honba', 'dilac', 'vusua', 'cotdien', 'caduoi', 'ganhhao', 'caybang', 'upnguoc', 'hophap', 'thienlam', 'minhphuoc', 'dauTemple', 'taylor'].map(k => FOOT[k]).filter(Boolean).concat(Object.values(EAT));
-const ALSO = [[1234, -456.8], [308.5, 1173.8], [1908.7, -365.4], [1869.8, -336.6], [1910.7, -321.3], [1820.1, -252], [923.9, 471.3], [202.8, -2993], [-328.4, -1510.9], [-339.8, -1485.7], [-389.6, -1387], [-44, -2848.3], [-285, -610.3], [720.6, 54.6], [114.9, 429.6]]; // smaller houses standing where these models are
+const ALSO = [[931.3, 477.1], [916.4, 459.6], [905.3, 472.6], [894.1, 485.9], [1234, -456.8], [308.5, 1173.8], [1908.7, -365.4], [1869.8, -336.6], [1910.7, -321.3], [1820.1, -252], [923.9, 471.3], [202.8, -2993], [-328.4, -1510.9], [-339.8, -1485.7], [-389.6, -1387], [-44, -2848.3], [-285, -610.3], [720.6, 54.6], [114.9, 429.6]]; // smaller houses standing where these models are
 export const drawn = (x, z) => ALSO.some(f => Math.abs(f[0] - x) < 1 && Math.abs(f[1] - z) < 1) || DRAWN.some(f => Math.abs(f[5] - x) < 1.5 && Math.abs(f[6] - z) < 1.5);
 export const inRing = (x, z) => Math.hypot(x - 1970, z + 493) < 82;
 

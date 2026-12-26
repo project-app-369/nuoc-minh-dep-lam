@@ -1,5 +1,6 @@
 // Hand-built landmarks. They are always loaded, so the skyline looks right from far away.
 import { buildSeafront } from './seafront.js';
+import { buildThangTam } from './thangtam.js';
 import { buildYards } from './yards.js';
 import * as THREE from 'three';
 import { Geo, View, rgb, at } from './geo.js';
@@ -62,8 +63,8 @@ export function buildLandmarks(W) {
   W.keep.push({ x: 277, z: 231, r: 32 }, { x: -683, z: -705, r: 48 });
   for (const k of W.keep) W.sites.push({ x: k.x, z: k.z, clear: k.r });
   // doors of the big buildings: the first free ground in front of the facade, seen from its middle
-  const inside = () => { const T = RT.top, b = T['bach-dinh'], hd = T['hai-dang'], L = [['bachdinh', 'Bạch Dinh', b[0], b[2], -.8, 8], ['langong', 'Lăng Ông Nam Hải', 920.5, 475.5, 1.12, 2], ['nietban', 'Niết Bàn Tịnh Xá', 219, 1533, -.72, 6], ['haidang', 'hải đăng', hd[0], hd[2], .3, 4]]; for (const [go, n, x, z, a, r0] of L) { let r = r0; while (r < 34 && W.resolve({ x: x + Math.sin(a) * r, z: z + Math.cos(a) * r }, .5)) r += .5; for (let q = r; q < 34; q += .5) if (W.resolve({ x: x + Math.sin(a) * q, z: z + Math.cos(a) * q }, .5)) r = q + .5; r += .9; portal(go, n, x + Math.sin(a) * r, z + Math.cos(a) * r, x, z); } W.lookouts.haidang = { room: 'haidang', n: 'Ban công hải đăng', x: hd[0], z: hd[2], y: hd[1] - 23 + 17.35, r: 2.3, r0: 1.4, a: -2.2 }; };
-  const RT = buildReal(W, PLACES); buildCity(W, RT, site); buildSights(W, RT, { portal }); buildEats(W, RT, { portal }); buildYards(W, RT); buildSeafront(W, RT, { portal }); inside(); W.real = RT; finishReal(W, RT); Object.assign(top, RT.top);
+  const inside = () => { const T = RT.top, b = T['bach-dinh'], hd = T['hai-dang'], L = [['bachdinh', 'Bạch Dinh', b[0], b[2], -.8, 8], ['langong', 'Lăng Ông Nam Hải', 931.3, 477.1, .905, 2], ['nietban', 'Niết Bàn Tịnh Xá', 219, 1533, -.72, 6], ['haidang', 'hải đăng', hd[0], hd[2], .3, 4]]; for (const [go, n, x, z, a, r0] of L) { let r = r0; while (r < 34 && W.resolve({ x: x + Math.sin(a) * r, z: z + Math.cos(a) * r }, .5)) r += .5; for (let q = r; q < 34; q += .5) if (W.resolve({ x: x + Math.sin(a) * q, z: z + Math.cos(a) * q }, .5)) r = q + .5; r += .9; portal(go, n, x + Math.sin(a) * r, z + Math.cos(a) * r, x, z); } W.lookouts.haidang = { room: 'haidang', n: 'Ban công hải đăng', x: hd[0], z: hd[2], y: hd[1] - 23 + 17.35, r: 2.3, r0: 1.4, a: -2.2 }; };
+  const RT = buildReal(W, PLACES); buildCity(W, RT, site); buildSights(W, RT, { portal }); buildEats(W, RT, { portal }); buildYards(W, RT); buildSeafront(W, RT, { portal }); buildThangTam(W, RT); inside(); W.real = RT; finishReal(W, RT); Object.assign(top, RT.top);
   buildSpots(W); for (const p of SCHOOL_PLACES) W.boards.push({ x: p.at[3], z: p.at[4], o: p });
   for (const p of PLACES) { if (p.spot) continue; const t = top[p.id] || [p.x, W.height(p.x, p.z) + 13, p.z]; W.label(p.n, t[0], t[1], t[2], 620); }
   const rg = new THREE.TorusGeometry(1.1, .07, 8, 36).rotateX(Math.PI / 2), rm = new THREE.MeshBasicMaterial({ color: '#ffd24a', transparent: true, opacity: .95 }), cg = new THREE.CylinderGeometry(1.1, 1.1, 2.2, 28, 1, true), cm = new THREE.MeshBasicMaterial({ color: '#ffd24a', transparent: true, opacity: .16, side: THREE.DoubleSide, depthWrite: false });
