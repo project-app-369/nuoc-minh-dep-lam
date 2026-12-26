@@ -109,7 +109,7 @@ export function spiral(W, id, name, o) {
   R.spots.push({ x: 0, z: 0, y: 0, r: 3, n: '', hint: `Cầu thang ${STEPS} ${o.hint}` }); R.people = []; return R.done();
 }
 const christ = W => spiral(W, 'christ', 'Bên trong tượng Chúa Kitô', { steps: STEPS, wall: ['#d6ccb7', '#cec3ac'], out: 'Cửa ra vai tượng', hint: 'bậc lên tới vai tượng' });
-const MAKE = { church, market, museum, christ, bachdinh: MORE.bachdinh, langong: MORE.langong, nietban: MORE.nietban, haidang: MORE.haidang }, made = {};
-export const ROOMS = { church: 'Nhà thờ Vũng Tàu', market: 'Chợ Vũng Tàu', museum: 'Bảo tàng Bà Rịa - Vũng Tàu', christ: 'Bên trong tượng Chúa Kitô', bachdinh: 'Bên trong Bạch Dinh', langong: 'Lăng Ông Nam Hải', nietban: 'Niết Bàn Tịnh Xá', haidang: 'Bên trong hải đăng' };
+const MAKE = { church, market, museum, christ, bachdinh: MORE.bachdinh, langong: MORE.langong, nietban: MORE.nietban, haidang: MORE.haidang, tram: MORE.tram, ham: MORE.ham }, made = {};
+export const ROOMS = { church: 'Nhà thờ Vũng Tàu', market: 'Chợ Vũng Tàu', museum: 'Bảo tàng Bà Rịa - Vũng Tàu', christ: 'Bên trong tượng Chúa Kitô', bachdinh: 'Bên trong Bạch Dinh', langong: 'Lăng Ông Nam Hải', nietban: 'Niết Bàn Tịnh Xá', haidang: 'Bên trong hải đăng', tram: 'Tầng hầm trạm dịch vụ', ham: 'Hầm đi bộ qua đường Thùy Vân' };
 for (const k in CAFE) ROOMS['cf-' + k] = CAFE[k].n;
 export function getRoom(id, W) { return made[id] ??= id.startsWith('cf-') ? MORE.cafe(W, id.slice(3)) : MAKE[id](W); }
