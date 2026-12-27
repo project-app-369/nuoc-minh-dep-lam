@@ -1,5 +1,8 @@
 // Hand-built landmarks. They are always loaded, so the skyline looks right from far away.
 import { buildSeafront } from './seafront.js';
+import { buildMuseum } from './baotang.js';
+import { buildParks } from './congvien.js';
+import { buildCape } from './nghinhphong.js';
 import { buildThangTam } from './thangtam.js';
 import { buildYards } from './yards.js';
 import * as THREE from 'three';
@@ -51,7 +54,7 @@ export function buildLandmarks(W) {
   const door = (go, name, o) => { const r = W.nearestRoad(o.x, o.z, true), dx = o.x - r.x, dz = o.z - r.z, d = Math.hypot(dx, dz) || 1, q = Math.min(d * .5, r.r.w / 2 + 2); portal(go, name, r.x + dx / d * q, r.z + dz / d * q, o.x, o.z); };
 
   let o; o = site('museum'); if (o) {
-    const g = new Geo(), G = new View(g, 0), S = new View(g, 4), I = rgb('#f7efdc'), T = rgb('#9c4a30'), y = o.y, s = Math.sin(o.a), c = Math.cos(o.a), w = o.w * .9, d = o.d * .9; G.box(o.x, y - 4, o.z, o.w, 5, o.d, o.a, rgb('#cfc2a8')); faces(S, o, w, d, y + 1, y + 10.5, I, 4, 2); G.box(o.x, y + 10.5, o.z, w + 2.4, .7, d + 2.4, o.a, I); G.roof(o.x, y + 11.2, o.z, w, 4, d, o.a, T, 1, 1.2); for (let q = -d / 2; q <= d / 2 + .1; q += Math.max(4, d / 8)) for (const e of [-1, 1]) G.add(Cy(.38, .42, 9.6, 12), at(o.x + s * q + c * (w / 2 + .9) * e, y + 5.8, o.z + c * q - s * (w / 2 + .9) * e), rgb('#fffaf0')); add(g); wall(o.P, y + 11); top['bao-tang'] = [o.x, y + 18, o.z]; door('museum', 'Bảo tàng', o);
+    wall(o.P, o.y + 14); door('museum', 'Bảo tàng', o);
   }
   W.keep ??= [];
   { // Christ the King, 32 m tall with open arms, looking out to sea
@@ -65,7 +68,7 @@ export function buildLandmarks(W) {
   for (const k of W.keep) W.sites.push({ x: k.x, z: k.z, clear: k.r });
   // doors of the big buildings: the first free ground in front of the facade, seen from its middle
   const inside = () => { const T = RT.top, b = T['bach-dinh'], hd = T['hai-dang'], L = [['bachdinh', 'Bạch Dinh', b[0], b[2], -.8, 8], ['langong', 'Lăng Ông Nam Hải', 931.3, 477.1, .905, 2], ['nietban', 'Niết Bàn Tịnh Xá', 219, 1533, -.72, 6], ['haidang', 'hải đăng', hd[0], hd[2], .3, 4]]; for (const [go, n, x, z, a, r0] of L) { let r = r0; while (r < 34 && W.resolve({ x: x + Math.sin(a) * r, z: z + Math.cos(a) * r }, .5)) r += .5; for (let q = r; q < 34; q += .5) if (W.resolve({ x: x + Math.sin(a) * q, z: z + Math.cos(a) * q }, .5)) r = q + .5; r += .9; portal(go, n, x + Math.sin(a) * r, z + Math.cos(a) * r, x, z); } W.lookouts.haidang = { room: 'haidang', n: 'Ban công hải đăng', x: hd[0], z: hd[2], y: hd[1] - 23 + 17.35, r: 2.3, r0: 1.4, a: -2.2 }; };
-  const RT = buildReal(W, PLACES); buildCity(W, RT, site); buildSights(W, RT, { portal }); buildEats(W, RT, { portal }); buildShops(W, RT, { portal }); buildYards(W, RT); buildSeafront(W, RT, { portal }); buildThangTam(W, RT); inside(); W.real = RT; finishReal(W, RT); for (const m of L0) W.lod.own(m); Object.assign(top, RT.top);
+  const RT = buildReal(W, PLACES); buildCity(W, RT, site); buildSights(W, RT, { portal }); buildEats(W, RT, { portal }); buildShops(W, RT, { portal }); buildYards(W, RT); buildSeafront(W, RT, { portal }); buildThangTam(W, RT); buildParks(W, RT); buildCape(W, RT); buildMuseum(W, RT); inside(); W.real = RT; finishReal(W, RT); for (const m of L0) W.lod.own(m); Object.assign(top, RT.top);
   buildSpots(W); REG.open = false; for (const p of SCHOOL_PLACES) W.boards.push({ x: p.at[3], z: p.at[4], o: p });
   for (const p of PLACES) { if (p.spot) continue; const t = top[p.id] || [p.x, W.height(p.x, p.z) + 13, p.z]; W.label(p.n, t[0], t[1], t[2], 620); }
   const rg = new THREE.TorusGeometry(1.1, .07, 8, 36).rotateX(Math.PI / 2), rm = new THREE.MeshBasicMaterial({ color: '#ffd24a', transparent: true, opacity: .95 }), cg = new THREE.CylinderGeometry(1.1, 1.1, 2.2, 28, 1, true), cm = new THREE.MeshBasicMaterial({ color: '#ffd24a', transparent: true, opacity: .16, side: THREE.DoubleSide, depthWrite: false });

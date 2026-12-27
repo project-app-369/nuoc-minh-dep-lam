@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { Geo, View, rgb, at, rng, shape, DRY } from './geo.js';
 import { LINE } from './seafront-at.js';
 import { KE } from './ke.js';
+import { parkThings } from './congvien.js';
 
 const Cy = shape((a, b, h, n = 12) => new THREE.CylinderGeometry(a, b, h, n)), Sp = shape((r, w = 12, h = 8) => new THREE.SphereGeometry(r, w, h)), Co = shape((r, h, n = 10) => new THREE.ConeGeometry(r, h, n)), To = shape((R, r, n = 18, a = 6.2832, m = 6) => new THREE.TorusGeometry(R, r, m, n, a)), Bx = shape((w, h, d) => new THREE.BoxGeometry(w, h, d)), PI = Math.PI;
 const N = LINE.length, FROM = 34; // where the open park begins, north of Quảng trường Bãi Sau
@@ -94,7 +95,7 @@ export function shoreThings(W, ch) {
     for (let q = 0; q < 7; q++) { const o = d - 7 + R() * 11, t = (R() - .5) * 13, X = x + (a * o) * s - b * t, Z = z + (b * o) * s + a * t, h = W.land(X, Z); if (h < -1.2 || h > 2.6 || W.lane(X, Z, 2) || beach.some(P => has(P, X, Z)) || W.sites.some(q => q.clear && Math.hypot(q.x - X, q.z - Z) < q.clear + 5)) continue; const f = W.nearestRoad(X, Z, true); if (f.d < f.r.w / 2 + 2) continue; const e = .45 + R() ** 2 * 1.5; put('rock', [X, Math.max(h, -.5) + e * .1, Z, R() * 6.28, e, ['#8d8378', '#a39685', '#776f68', '#9a8d7c'][R() * 4 | 0]]); if (h > 0 && e > .8) W.addPost(X, Z, e); } }
   (ch.shades ||= []).push(...[...Q.umb || [], ...Q.net || [], ...Q.hut || [], ...Q.thung || []].map(q => [q[0], q[2]]));
   for (const [k, g, d, m] of [['light', G.light, 260], ['bench', K.bench, 150], ['bin', G.bin, 110], ['palm', K.palm, 520, 1], ['umb', K.umb, 260], ['hut', G.hut, 420], ['net', G.net, 220], ['thung', G.thung, 240], ['rock', G.rock, 460], ['shower', G.shower, 180]]) if (Q[k]) W.instance(ch, g, Q[k], d, k !== 'light', m ? W.leaf : undefined);
-  foam(W, ch);
+  parkThings(W, ch); foam(W, ch);
 }
 
 // ---------- foam where the sea meets the land: follows the zero line of the ground ----------
@@ -149,7 +150,7 @@ export function buildSeafront(W, T, { portal }) {
       P.add(Sp(1, 14, 8), at(4.4, 1.2, 3.6, 0, 0, 0, 1.6, .34, 1.6), toy[4]); P.add(Sp(.75, 12, 8), at(4.4, 1.5, 3.6, 0, 0, 0, 1, .8, 1), glass); for (let k = 0; k < 3; k++) bar(P, [4.4, 1.1, 3.6], [4.4 + Math.sin(k * 2.09) * 1.2, 0, 3.6 + Math.cos(k * 2.09) * 1.2], .06, steel); post(P, 4.4, 3.6, 1.3); // the flying saucer
       { const u = 8, v = 1.4; P.add(new THREE.CapsuleGeometry(.6, 1.7, 4, 10), at(u, 1, v, PI / 2, 0, 0), toy[2]); P.add(Bx(.4, .3, 1.9), at(u, 1.15, v - 1.9), toy[1]); P.add(Bx(4, .05, .18), at(u, 1.85, v, 0, .5), steel); P.add(Cy(.06, .06, .4, 6), at(u, 1.7, v), steel); post(P, u, v, .9); } for (const [u, v, k] of [[-7, -2.4, 1], [-8, .6, 3], [-6.4, 4.6, 0]]) { P.add(To(.14, .035, 24, 6.28, 5), at(u, .2, v, PI / 2, 0, 0, 1, 1, 3), steel); P.add(Sp(.34, 10, 7), at(u, .66, v, 0, 0, 0, .7, .7, 1.4), toy[k]); P.add(Sp(.2, 8, 6), at(u, 1, v + .42), toy[k]); post(P, u, v, .4); } }, 420);
   const gym = (x, z, a) => frame(x, z, a, 14, 7, P => { clear(P, 8); P.y = W.height(x, z) + .1; P.box(0, -.06, 0, 14, .12, 7, col('#5f8f86')); P.box(0, .061, 0, 13.4, .01, 6.4, col('#73a69b')); const b = col('#2464a0'), y = toy[1]; for (let k = 0; k < 5; k++) { const u = -5.6 + k * 2.8; if (k % 2) { for (const s of [-1, 1]) { P.add(Cy(.06, .06, 2.4, 7), at(u + s * .7, 1.2, 1.4), b); post(P, u + s * .7, 1.4, .15); } bar(P, [u - .7, 2.35, 1.4], [u + .7, 2.35, 1.4], .05, y); } else { P.add(Cy(.08, .08, 1.5, 8), at(u, .75, 1.2), b); P.box(u, .06, 1.2, 1, .1, .7, b); for (const s of [-1, 1]) { bar(P, [u, 1.2, 1.2], [u + s * .32, .3, 1.2 + s * .5], .05, y); P.box(u + s * .32, .24, 1.2 + s * .5, .18, .06, .42, dk); } bar(P, [u - .3, 1.55, 1.2], [u + .3, 1.55, 1.2], .045, y); post(P, u, 1.2, .5); } } for (const u of [-4, 0, 4]) { P.box(u, 0, -2, 1.7, .42, .5, b); P.box(u, .42, -2, 1.8, .06, .55, y); solid(P, u, -2, 1.8, .55, .5); } }, 300);
-  for (const [i, o] of [[123, 38], [253, 58]]) { const p = P0(i, o); play(p[0], p[1], p[2]); } play(-78, -41, 1.5); for (const [i, o] of [[178, 52], [298, 32]]) { const p = P0(i, o); gym(p[0], p[1], p[2]); } gym(-57, 23, 1.4);
+  for (const [i, o] of [[123, 38], [253, 58]]) { const p = P0(i, o); play(p[0], p[1], p[2]); } play(-29, 119, 1.55); for (const [i, o] of [[178, 52], [298, 32]]) { const p = P0(i, o); gym(p[0], p[1], p[2]); } gym(-57, 23, 1.4);
 
   // ---------- arches of bougainvillea over the promenade ----------
   const pinks = [col('#d63f86'), col('#e86aa6'), col('#b82f74'), col('#f08cbc')], R = rng(88); for (const i of [170, 241, 105]) { const p = P0(i, LINE[i][4] - 3.6); frame(p[0], p[1], p[2], 5, 14, P => { for (let k = 0; k < 6; k++) { const v = -5 + k * 2; P.add(To(2.9, .06, 16, PI), at(v, .4, 0, 0, PI / 2), wh); for (const s of [-1, 1]) { P.box(v, 0, s * 2.9, .1, .5, .1, wh); post(P, v, s * 2.9, .16); } } for (let k = 0; k < 120; k++) { const a = R() * PI, v = -5.3 + R() * 10.6, r = 2.95 + R() * .25; P.add(new THREE.IcosahedronGeometry(.3 + R() * .26, 0), at(v, .4 + Math.sin(a) * r, Math.cos(a) * r, R() * 3, R() * 3), k % 4 ? pinks[k % 4] : col('#4f8a3a')); } }, 480); }

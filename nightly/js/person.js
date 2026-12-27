@@ -96,6 +96,7 @@ export class Person {
       const q = s.q || 0, c = 1 - q, f = 2.1 + v * 1.5, k = (Math.sin(t * f) + 1) / 2, r = (Math.sin(t * f - 1.1) + 1) / 2, w = Math.sin(t * 2.6);
       if (s.back) { set('hips', -1.36 * q + Math.sin(t * .9) * .03); set('aL', -.25, 0, 1.25 * q + .1); set('aR', -.25, 0, -1.25 * q - .1); set('fL', -.2); set('fR', -.2); set('tL', .05 + w * .05, 0, .16); set('tR', .05 - w * .05, 0, -.16); set('head', -.05); }
       else { set('hips', 1.36 * q + .06); set('aL', (-2.75 + k * 1.5) * q - .75 * c, 0, (.12 + k * .95) * q + (.75 + w * .32) * c); set('aR', (-2.75 + k * 1.5) * q - .75 * c, 0, -(.12 + k * .95) * q - (.75 + w * .32) * c); set('fL', -k * r * 1.1 * q - .55 * c, 0, -(.35 + w * .25) * c); set('fR', -k * r * 1.1 * q - .55 * c, 0, (.35 + w * .25) * c); set('tL', -r * .95 * q - (.45 + w * .35) * c, 0, .1 + r * .55 * q); set('tR', -r * .95 * q - (.45 - w * .35) * c, 0, -.1 - r * .55 * q); set('sL', r * 1.5 * q + (.7 + w * .3) * c); set('sR', r * 1.5 * q + (.7 - w * .3) * c); }
+    } else if (typeof s.mode === 'function') { lift = (s.mode(set, this) || 0) * this.hip; // a pose worked out elsewhere (js/tapthe.js)
     } else if (s.mode === 'quy') { // down on the right knee, both hands held out
       lift = -this.hip * .47; set('tL', -1.5, 0, .1); set('sL', 1.52); set('tR', .12, 0, -.06); set('sR', 1.5); set('oR', .7); set('spine', .04 + br); set('aL', -.95, 0, -.12); set('aR', -.95, 0, .12); set('fL', -.75, 0, -.35); set('fR', -.75, 0, .35); set('head', -.3);
     } else if (s.mode === 'cao') { // bent over a rake, drawing it in
