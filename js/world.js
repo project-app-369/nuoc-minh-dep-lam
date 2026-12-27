@@ -398,36 +398,44 @@ export class World {
   fleet() { const B = M.boatGeometry(), R = rng(21); this.boats = []; for (const [X, Z, r, n] of [[-430, 40, 260, 30], [-650, 0, 420, 12], [-1700, -3700, 500, 10], [600, -4300, 500, 14], [-900, 1900, 500, 6], [3400, 500, 700, 8], [2200, -5900, 500, 10], [6600, -2600, 700, 6]]) for (let i = 0; i < n; i++) { const x = X + (R() - .5) * 2 * r, z = Z + (R() - .5) * 2 * r; if (this.height(x, z) > -2.4) continue; const m = new THREE.Mesh(B, M.sharedMaterial); m.position.set(x, 0, z); m.rotation.y = R() * 6.28; m.scale.setScalar(.7 + R() * .6); m.userData.p = R() * 6; this.root.add(m); this.boats.push(m); } }
 
   sky() {
-    const dome = new THREE.Mesh(new THREE.SphereGeometry(3800, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { s: { value: SUN }, t: { value: 0 }, m: AIR.moon, ni: AIR.night, du: AIR.dusk, cl: AIR.cloud, fl: AIR.flash, hz: AIR.haze },
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(3800, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { s: { value: SUN }, t: { value: 0 }, m: AIR.moon, ni: AIR.night, du: AIR.dusk, cl: AIR.cloud, fl: AIR.flash, hz: AIR.haze, pa: AIR.pa, pb: AIR.pb, pc: AIR.pc, pg: AIR.pg, pk: AIR.pk, ve: AIR.veil, sh: AIR.show },
       vertexShader: 'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader: `varying vec3 d;uniform vec3 s,m,hz;uniform float t,ni,du,cl,fl;
+      fragmentShader: `varying vec3 d;uniform vec3 s,m,hz,pa,pb,pc,pg,pk,sh;uniform float t,ni,du,cl,fl,ve;
       float h(vec2 p){return fract(sin(dot(p,vec2(12.98,78.23)))*43758.5);}
       float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
       void main(){vec3 v=normalize(d);float y=max(v.y,0.),a=max(dot(v,s),0.);
       vec3 c=mix(mix(vec3(.66,.83,.87),vec3(1.,.84,.58),pow(a,3.)),vec3(.26,.60,.86),smoothstep(0.,.32,y));c=mix(c,vec3(.05,.27,.66),smoothstep(.2,.95,y));
       c+=vec3(1.,.55,.22)*pow(a,7.)*.32;
-      vec3 E=mix(mix(vec3(.93,.52,.34),vec3(.42,.36,.55),smoothstep(0.,.34,y)),vec3(.10,.17,.40),smoothstep(.25,.9,y))+vec3(1.,.42,.12)*pow(a,4.)*.55;c=mix(c,E,du*.85);
-      vec3 K=mix(vec3(.030,.052,.125),vec3(.006,.012,.045),smoothstep(0.,.6,y));c=mix(c,K,ni);
+      if(du>.003){vec2 hv=normalize(v.xz+1e-5),hs=normalize(s.xz+1e-5);float f=dot(hv,hs)*.5+.5,f2=f*f; /* f: 1 towards the sun, 0 at its back */
+      vec3 E=mix(mix(mix(pb*.8+vec3(.16,.08,.10),pa,f2),pb,smoothstep(0.,.2+.2*f2,y)),pc,smoothstep(.16,.8,y));
+      E=mix(E,mix(vec3(.93,.55,.60),pa,.3),(1.-f2)*exp(-pow((y-.17)*9.,2.))*.42);E=mix(E,vec3(.24,.28,.44),(1.-f2)*smoothstep(.13,.0,y)*.55);
+      E+=pg*(pow(a,5.)*.5+pow(a,24.)*.5)+vec3(1.,.8,.5)*pow(a,90.)*.35;
+      vec3 r=normalize(cross(vec3(0.,1.,0.),s)),u=cross(s,r);float q=atan(dot(v,u),dot(v,r)),ry=n(vec2(q*5.+3.,t*.02))*.6+n(vec2(q*13.,t*.03+7.))*.4;E+=pg*smoothstep(.42,.85,ry)*pow(a,7.)*(1.-pow(a,60.))*smoothstep(-.02,.12,s.y+.07)*.42;
+      c=mix(c,E,du*.95*(1.-cl*cl*.7));}
+      vec3 K=mix(vec3(.030,.052,.125),vec3(.006,.012,.045),smoothstep(0.,.6,y));c=mix(c,K,ni*(1.-du*.45*(1.-y)));
       if(ni>.05&&y>.01){vec3 q=v*210.;vec3 i=floor(q);float r=fract(sin(dot(i,vec3(12.98,78.23,37.71)))*43758.5);c+=step(.9962,r)*smoothstep(.75,.1,length(fract(q)-.5))*(.35+.65*fract(r*913.))*(.75+.25*sin(t*2.+r*900.))*ni*smoothstep(.02,.25,y)*1.1;
         float mo=dot(v,m);c+=vec3(.9,.92,1.)*(smoothstep(.99945,.99965,mo)*(.75+.25*n(v.xy*90.))+pow(max(mo,0.),420.)*.16)*ni;}
-      if(v.y>.02){vec2 p=v.xz/(v.y+.12)*1.7+t*.006;float q=n(p)*.5+n(p*2.1)*.28+n(p*4.3)*.15+n(p*8.7)*.07;q=smoothstep(.5-cl*.55,.78-cl*.35,q)*smoothstep(.02-cl*.1,.2-cl*.14,v.y);vec3 W=mix(vec3(.90,.93,.98),vec3(1.,.96,.86),.3+.7*a);W=mix(W,vec3(1.,.62,.42),du*.75);W=mix(W,mix(vec3(.52,.57,.62),vec3(.30,.34,.39),n(p*1.6)*.7+cl*.3),cl*cl);W=mix(W,vec3(.045,.06,.11),ni*.93);c=mix(c,W+fl*vec3(.55,.6,.8)*(.4+n(p*2.)),q*(.9+.1*cl));}
-      c=mix(c,hz,smoothstep(.16,.0,y)*(.35+.6*max(cl*cl,ni)));
-      c+=vec3(1.,mix(.9,.55,du),mix(.65,.25,du))*(smoothstep(.9990,.9994,a)+pow(a,220.)*.45)*(1.-ni)*(1.-cl*cl);
+      if(v.y>.02){vec2 p=v.xz/(v.y+.12)*1.7+t*.006;float q=n(p)*.5+n(p*2.1)*.28+n(p*4.3)*.15+n(p*8.7)*.07;float hi=0.;if(du>.003){vec2 z=v.xz/(v.y+.2)*vec2(1.,1.);z=vec2(dot(z,vec2(.8,.6)),dot(z,vec2(-.6,.8)));z=z*vec2(.9,5.)+n(z*2.)*1.3;hi=smoothstep(.45,.95,n(z*1.4)*.6+n(z*3.3)*.4)*du*ve*(1.-smoothstep(.45,.85,v.y));}q=max(smoothstep(.5-cl*.55-du*ve*.16,.78-cl*.35,q),hi*.85)*smoothstep(.02-cl*.1,.2-cl*.14,v.y);vec3 W=mix(vec3(.90,.93,.98),vec3(1.,.96,.86),.3+.7*a);if(du>.003){float o=n(p*2.1+s.xz*.16)*.5+n(p*4.3+s.xz*.2)*.3+n(p*1.0+s.xz*.1)*.35,under=clamp((n(p*2.1)*.5+n(p*4.3)*.3+n(p)*.35-o)*3.4+.42,0.,1.);W=mix(W,mix(mix(pb,pc,.35)*.8,mix(pk,vec3(1.,.93,.74),pow(a,14.)*.8)*(1.+.35*pow(a,5.)),under*(.45+.55*smoothstep(-.4,.7,dot(v,s)))),du*.92);}W=mix(W,mix(vec3(.52,.57,.62),vec3(.30,.34,.39),n(p*1.6)*.7+cl*.3),cl*cl);W=mix(W,vec3(.045,.06,.11),ni*.93);c=mix(c,W+fl*vec3(.55,.6,.8)*(.4+n(p*2.)),q*(.9+.1*cl));}
+      c=mix(c,hz,smoothstep(.16,.0,y)*(.35+.6*max(cl*cl,ni))*(1.-du*.7*(1.-cl*cl)));c+=sh*(.10+.5*pow(1.-y,4.));
+      {vec3 w=v;w.y=s.y+(v.y-s.y)*(1.+du*.12);float b=dot(normalize(w),s),k=mix(.9991,.99785,du),dk=smoothstep(k,k+.0002,b);vec3 S=mix(vec3(1.,.9,.65),mix(vec3(1.,.42,.16),vec3(1.,.86,.5),clamp((v.y-s.y)*22.+.5,0.,1.)),du);c=mix(c,S*1.25,dk*(1.-ni*.45)*(1.-cl*cl)*step(0.,v.y+.004));c+=S*pow(a,mix(220.,420.,du))*.45*(1.-ni)*(1.-cl*cl);}
       gl_FragColor=vec4(c,1.);
       #include <colorspace_fragment>
       }` }));
     dome.renderOrder = -10; this.dome = dome; this.root.add(dome);
-    const sea = new THREE.Mesh(new THREE.PlaneGeometry(7600, 7600, 1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, uniforms: { t: { value: 0 }, s: { value: SUN }, f: { value: HAZE }, d: { value: .0006 }, ni: AIR.night, du: AIR.dusk, cl: AIR.cloud, wi: AIR.wind, m: AIR.moon },
+    const sea = new THREE.Mesh(new THREE.PlaneGeometry(7600, 7600, 1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, uniforms: { t: { value: 0 }, s: { value: SUN }, f: { value: HAZE }, d: { value: .0006 }, ni: AIR.night, du: AIR.dusk, cl: AIR.cloud, wi: AIR.wind, m: AIR.moon, pa: AIR.pa, pb: AIR.pb, pc: AIR.pc, pg: AIR.pg, sh: AIR.show },
       vertexShader: 'varying vec3 w;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}',
-      fragmentShader: `varying vec3 w;uniform float t,d,ni,du,cl,wi;uniform vec3 s,f,m;
+      fragmentShader: `varying vec3 w;uniform float t,d,ni,du,cl,wi;uniform vec3 s,f,m,pa,pb,pc,pg,sh;
+      float h(vec2 p){return fract(sin(dot(p,vec2(12.98,78.23)))*43758.5);}
       float fp;vec2 g(vec2 p,vec2 d,float k,float v){float a=dot(p,d)*k+t*v;return d*cos(a)*(1.-smoothstep(.5,2.2,k*fp));}
       void main(){vec3 V=cameraPosition-w;float L=length(V);V/=L;vec2 p=w.xz;fp=length(fwidth(p));p+=vec2(sin(p.y*.05),cos(p.x*.045))*3.;
       vec2 q=g(p,vec2(.8,.6),.21,1.1)*.9+g(p,vec2(-.5,.86),.37,1.5)*.7+g(p,vec2(.96,-.28),.83,2.1)*.5+g(p,vec2(.2,.98),1.7,2.9)*.4+g(p,vec2(-.77,.64),3.1,3.6)*.3;
       q*=.8+wi*1.6;vec3 N=normalize(vec3(q.x*.075,1.,q.y*.075));float F=pow(1.-max(dot(N,V),0.),4.);
       vec3 c=mix(vec3(.0,.22,.34),vec3(.02,.44,.50),N.x*2.+.5);c=mix(c,mix(vec3(.45,.74,.86),vec3(1.,.82,.55),pow(max(dot(-V,s),0.),3.)),clamp(F,0.,.8));
-      c=mix(c,mix(vec3(.10,.17,.20),vec3(.40,.46,.50),clamp(F,0.,.8)),cl*cl*.8);c=mix(c,c*vec3(1.05,.62,.55)+vec3(.12,.04,.03),du*.7);c=mix(c,vec3(.006,.020,.042)+vec3(.03,.045,.08)*clamp(F,0.,1.),ni);
+      c=mix(c,mix(vec3(.10,.17,.20),vec3(.40,.46,.50),clamp(F,0.,.8)),cl*cl*.8);if(du>.003){vec3 R=reflect(-V,N);float y=abs(R.y),k=max(dot(R,s),0.),g=dot(normalize(R.xz+1e-5),normalize(s.xz+1e-5))*.5+.5;vec3 E=mix(mix(mix(pb*.8+vec3(.16,.08,.10),pa,g*g),pb,smoothstep(0.,.2+.2*g*g,y)),pc,smoothstep(.16,.8,y))+pg*pow(k,6.)*.5;c=mix(c,mix(pc*.5+vec3(.0,.03,.05),E*.92,clamp(F*1.15+.12,0.,1.)),du*.9*(1.-cl*cl*.7));}c=mix(c,vec3(.006,.020,.042)+vec3(.03,.045,.08)*clamp(F,0.,1.),ni);
       c+=mix(.75,.12,ni)*smoothstep(.62,.95,wi)*smoothstep(.55,1.1,q.x*.35+g(p,vec2(.5,.86),.53,1.9).y*.5+.35);
-      vec3 H=normalize(V+s);c+=vec3(1.,.74,.42)*pow(max(dot(N,H),0.),240.)*1.6*(1.-ni)*(1.-cl*cl);H=normalize(V+m);c+=vec3(.7,.8,1.)*pow(max(dot(N,H),0.),160.)*.55*ni*(1.-cl);
+      vec3 H=normalize(V+s);c+=vec3(1.,.74,.42)*pow(max(dot(N,H),0.),240.)*1.6*(1.-ni)*(1.-cl*cl);if(du>.003&&cl<.98){vec2 e=normalize(-V.xz),z=normalize(s.xz+1e-5);float az=e.x*z.y-e.y*z.x,fw=max(0.,dot(e,z)),wd=mix(.10,.028,smoothstep(20.,900.,L)),b=exp(-az*az/(wd*wd))*fw,b2=exp(-az*az/(wd*wd*9.))*fw; /* the road of light on the water */
+      float sc=clamp(L*.02,.5,16.);vec2 q2=vec2(dot(w.xz,vec2(-z.y,z.x))*.35,dot(w.xz,z)*1.1)/sc;vec2 i=floor(q2+vec2(sin(t*.7),t*.55)),r=fract(q2+vec2(sin(t*.7),t*.55));float sp=smoothstep(.45,1.,h(i)+.35*sin(t*3.+h(i+3.)*40.))*smoothstep(.5,.1,abs(r.y-.5));vec3 G=mix(pg,vec3(1.,.86,.58),.55);c+=G*(b*(.34+.95*sp)+b2*.16*sp+b2*.07)*du*smoothstep(-.09,.03,s.y)*(1.-cl*cl);}
+      c+=sh*(.25+.5*F);H=normalize(V+m);c+=vec3(.7,.8,1.)*pow(max(dot(N,H),0.),160.)*.55*ni*(1.-cl);
       c=mix(c,f,min(.88,1.-exp(-L*L*d*d)));gl_FragColor=vec4(c,mix(.72,.97,smoothstep(4.,60.,L)));
       #include <colorspace_fragment>
       }` })); sea.renderOrder = 1; this.sea = sea; this.root.add(sea);

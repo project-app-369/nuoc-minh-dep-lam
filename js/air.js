@@ -7,3 +7,5 @@ export const AIR = {
   haze: U(HAZE), sheen: U(new THREE.Color('#9fc4d8')), // sheen: the sky as wet asphalt shows it
   lamps: 0, glow: [] // lamps: 0 off, 1 on; glow: sign materials that shine at night
 };
+// The colours of today's sunrise or sunset: low band, middle, top, glow round the sun, lit cloud; veil = how much high cloud catches them.
+Object.assign(AIR, { pa: { value: new THREE.Color('#ed8557') }, pb: { value: new THREE.Color('#6b5c8c') }, pc: { value: new THREE.Color('#1a2b66') }, pg: { value: new THREE.Color('#ff6b1f') }, pk: { value: new THREE.Color('#ff9e6b') }, veil: { value: .4 }, show: { value: new THREE.Color(0, 0, 0) } });

@@ -135,9 +135,12 @@ export class Crowd {
   put(look, name, x, z, o) { // somebody particular, at a given place
     const w = { npc: true, p: new Person(look, true), look, name, path: null, get side() { return this.path?.side || 1; }, x, z, y: this.W.top(x, z), a: 0, v: 0, pace: 1.2, t: 5, state: 'look', k: 0, like: 0, push: 0, d: 20, ...o }; w.p.root.position.set(x, w.y, z); this.scene.add(w.p.root); this.list.push(w); return w;
   }
+  thin(x, z, cam, n, nc) { // late at night people go home, one after another, when nobody is looking
+    const out = (o, r) => { const d = Math.hypot(o.x - x, o.z - z); return d > r && (d > 70 || (o.x - cam.x) * cam.dx + (o.z - cam.z) * cam.dz < 0); }; if (this.list.length - this.locals.size > n) { const w = this.list.find(w => !w.local && !w.keep && !w.legend && w.state !== 'follow' && w.state !== 'talk' && out(w, 24)); if (w) w.dead = 1; } if (this.traffic.length > nc) { const i = this.traffic.findIndex(v => !v.keep && out(v, 45)); if (i >= 0) { this.freeCar(this.traffic[i]); this.traffic.splice(i, 1); } }
+  }
   clear() { for (const w of this.list) w.p.dispose(); for (const v of this.traffic) this.freeCar(v); this.list = []; this.traffic = []; this.locals.clear(); this.first = true; }
   update(dt, me, cam, ride, hooks) {
-    const W = this.W, x = me.x, z = me.z; this.hooks = hooks; this.gossip(dt, x, z); this.tk = (this.tk || 0) - dt; if (this.tk <= 0) { this.tk = .25; this.local(x, z); let k = this.first ? this.n : 2; while (k-- && this.list.length - this.locals.size < this.n) this.addWalker(x, z, cam, this.first); k = this.first ? this.cars : 1; while (k-- && this.traffic.length < this.cars) this.addTraffic(x, z, cam); this.first = false; }
+    const W = this.W, x = me.x, z = me.z; this.hooks = hooks; this.gossip(dt, x, z); this.tk = (this.tk || 0) - dt; if (this.tk <= 0) { this.tk = .25; this.local(x, z); const b = this.busy ?? 1, n = Math.ceil(this.n * b), nc = Math.round(this.cars * b); if (b < .95) this.thin(x, z, cam, n, nc); let k = this.first ? n : 2; while (k-- && this.list.length - this.locals.size < n) this.addWalker(x, z, cam, this.first); k = this.first ? nc : 1; while (k-- && this.traffic.length < nc) this.addTraffic(x, z, cam); this.first = false; }
     this.part(dt, me, ride, x, z);
     for (let i = this.list.length - 1; i >= 0; i--) {
       const w = this.list[i], dx = x - w.x, dz = z - w.z, d = Math.hypot(dx, dz); if (!w.local && d > 135) { w.p.dispose(); this.list.splice(i, 1); continue; } w.d = d; w.t -= dt; w.hush = (w.hush || 0) - dt; let go = 0, face = null; const ox = w.x, oz = w.z;

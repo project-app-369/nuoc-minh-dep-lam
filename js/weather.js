@@ -8,6 +8,12 @@ const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), smooth = (a, b, 
 // Long-term averages for Vũng Tàu, month by month (weather2travel.com): warmest and coolest of the day, wet days in the month.
 const MONTH = [[29, 22, 7], [29, 23, 5], [30, 24, 5], [32, 26, 8], [32, 25, 15], [31, 25, 16], [31, 25, 18], [30, 24, 18], [30, 24, 20], [30, 24, 19], [29, 24, 14], [29, 22, 11]];
 export const KIND = { nang: { n: 'Nắng', cloud: .05, rain: 0, wind: .15 }, may: { n: 'Nhiều mây', cloud: .62, rain: 0, wind: .3 }, mua: { n: 'Mưa', cloud: .86, rain: .55, wind: .4 }, bao: { n: 'Bão', cloud: 1, rain: 1, wind: 1 } };
+// Skies of dawn and dusk. n: name, w: how often, then low band, middle, top, glow, lit cloud, veil of high cloud.
+export const DAWN = [
+  { id: 'vang', n: 'Vàng mật', w: 30, c: ['#ffb255', '#c98a86', '#3b5a98', '#ff9a2e', '#ffd08a'], v: .35 }, { id: 'cam', n: 'Hồng cam', w: 26, c: ['#ff8658', '#b0648c', '#2c3f83', '#ff6a2a', '#ff9f7c'], v: .6 },
+  { id: 'sen', n: 'Hồng sen', w: 18, c: ['#ff9c9c', '#cf6fa6', '#4c4f9e', '#ff7a6a', '#ffb0b8'], v: .75 }, { id: 'tim', n: 'Tím than', w: 13, c: ['#f0776a', '#7c4a9c', '#201f5c', '#ff5a4a', '#e88ac0'], v: .7 },
+  { id: 'ngoc', n: 'Xanh ngọc', w: 8, c: ['#ffc56e', '#6fb0a8', '#12466f', '#ffa23c', '#ffe0a0'], v: .5 }, { id: 'lua', n: 'Đỏ lửa', w: 5, c: ['#ff5226', '#c22f3a', '#3a1c4e', '#ff3a10', '#ff6a3a'], v: 1 }];
+export const dawnOf = (day, am) => { let r = Math.abs(Math.sin(day * 12.9898 + (am ? 4.1 : 78.2)) * 43758.5453) % 1 * 100; return DAWN.find(q => (r -= q.w) < 0) || DAWN[0]; };
 const TIMES = { sang: ['Sáng sớm', 6.4], trua: ['Trưa', 11.5], chieu: ['Chiều', 15.75], hoang: ['Hoàng hôn', 17.55], dem: ['Đêm', 20.5] };
 const DAY = 120, NIGHT = 60; // seconds of play for one hour of daylight, and for one hour of darkness
 export const SAY = { mua: ['Mưa rồi, ai phơi đồ chạy vô lẹ!', 'Mưa Vũng Tàu á, ào cái rồi tạnh, đứng trú chút đi.', 'Áo mưa mười ngàn, mặc một lần nhớ một đời.', 'Trời mưa vầy là thèm bánh khọt nóng dữ thần.', 'Mưa cho mát, chứ hôm qua nóng muốn xỉu.'], bao: ['Gió vầy đi xe máy là bay luôn đó, vô nhà đi!', 'Biển động rồi, ghe vô bờ hết chưa ta?', 'Cột cái bảng hiệu lại coi chừng nó bay!', 'Bão vầy mà còn đi dạo, gan dữ ta.'], dem: ['Đêm xuống gió biển mát rượi ha.', 'Giờ này hải sản nướng mới đúng bài.', 'Đi dạo đêm mà không ăn kem là thiếu.', 'Đèn đường lên cái thấy thành phố lãng mạn liền.'], nang: ['Nắng muốn bể đầu, đội nón vô con ơi.', 'Trưa nắng vầy chỉ có mèo mới ra đường.', 'Nắng kiểu này phơi khô cá một buổi là xong.'] };
@@ -22,12 +28,14 @@ const glowPicture = (w, h, f) => { const c = Object.assign(document.createElemen
 export class Weather extends Out {
   constructor(A, { sun, hemi, scene, world, paint, coarse, contact }) {
     super(A, 'troi', 'Thời tiết và giờ'); Object.assign(this, { sun, hemi, scene, W: world, paint, coarse });
-    const s = A.store.get('troi', {}) || {}; this.h = Number.isFinite(s.h) ? ((s.h % 24) + 24) % 24 : 15.75; this.set = KIND[s.set] ? s.set : ''; this.stay = !!s.stay; this.kind = KIND[s.kind] ? s.kind : 'nang'; if (this.set) this.kind = this.set; this.left = Number.isFinite(s.left) ? s.left : 9; this.saveT = 0; this.bolt = 8; this.fl = 0; this.month = new Date().getMonth();
+    const s = A.store.get('troi', {}) || {}; this.h = Number.isFinite(s.h) ? ((s.h % 24) + 24) % 24 : 15.75; this.day = s.day | 0; this.set = KIND[s.set] ? s.set : ''; this.stay = !!s.stay; this.kind = KIND[s.kind] ? s.kind : 'nang'; if (this.set) this.kind = this.set; this.left = Number.isFinite(s.left) ? s.left : 9; this.saveT = 0; this.bolt = 8; this.fl = 0; this.month = new Date().getMonth();
     this.now = { ...KIND[this.kind] }; this.wet = this.now.rain; this.calm = matchMedia('(prefers-reduced-motion: reduce)').matches; this.x = new THREE.Vector3(); this.y = new THREE.Vector3(); this.z = new THREE.Vector3(); this.old = new THREE.Vector3();
     this.lights = Array.from({ length: coarse ? 1 : 2 }, () => { const l = new THREE.PointLight('#ffcf87', 0, 22, 1.4); scene.add(l); return l; });
     this.pools(); this.drops(); this.gear(); this.chip(); this.light(true); addEventListener('pagehide', () => this.save());
   }
-  save() { this.A.store.set('troi', { h: +this.h.toFixed(3), set: this.set, stay: this.stay, kind: this.kind, left: +this.left.toFixed(2) }); }
+  save() { this.A.store.set('troi', { h: +this.h.toFixed(3), day: this.day, set: this.set, stay: this.stay, kind: this.kind, left: +this.left.toFixed(2) }); }
+  get dawn() { return this.pal || dawnOf(this.day, this.h < 12); } // today's sky at sunrise or sunset
+  tint() { const q = this.dawn; if (this.tinted === q) return; this.tinted = q; ['pa', 'pb', 'pc', 'pg', 'pk'].forEach((k, i) => AIR[k].value.set(q.c[i])); AIR.veil.value = q.v; }
   get dark() { return AIR.night.value; }
   get storm() { return smooth(.6, 1, this.now.rain); }
   get degrees() { // coolest a little before sunrise, warmest at one in the afternoon
@@ -47,8 +55,9 @@ export class Weather extends Out {
     let i = 0; while (i < SKY.length - 2 && e > SKY[i + 1][0]) i++; const A = SKY[i], B = SKY[i + 1], k = clamp((e - A[0]) / (B[0] - A[0])), day = smooth(-.1, .2, e), grey = n.cloud * n.cloud;
     this.hemi.color.copy(A[1]).lerp(B[1], k).lerp(T1.copy(GREY).multiplyScalar(.45 + .65 * day), grey * .75); this.hemi.groundColor.copy(A[2]).lerp(B[2], k).lerp(T1.copy(GREY).multiplyScalar(.3 + .4 * day), grey * .7); this.hemi.intensity = mix(A[3], B[3], k) * (1 + grey * .55 * day - this.storm * .35 * day) + this.fl * 3;
     this.sun.color.copy(A[4]).lerp(B[4], k); this.sun.intensity = Math.max(.0001, mix(A[5], B[5], k) * (1 - grey * .93) * smooth(0, .035, Math.abs(e + .015)));
-    HAZE.copy(A[6]).lerp(B[6], k).lerp(T1.copy(GREY).lerp(DARK, this.storm * .6).lerp(INK, (1 - day) * .86), grey * .85); if (this.fl) HAZE.lerp(T1.set('#c8d4f0'), this.fl * .5); this.scene.fog.color.copy(HAZE); AIR.sheen.value.copy(HAZE).lerp(this.hemi.color, .4);
-    AIR.night.value = 1 - smooth(-.16, .07, e); AIR.dusk.value = smooth(-.2, 0, e) * (1 - smooth(.05, .34, e)); AIR.cloud.value = n.cloud; AIR.wet.value = this.wet; AIR.wind.value = n.wind; AIR.flash.value = this.fl; AIR.lamps = smooth(.35, .7, Math.max(AIR.night.value, this.storm * .8)); AIR.lit.value = this.h > 5 && this.h < 16 ? .45 : this.h > 16 && this.h < 22.5 ? .72 : this.h >= 22.5 ? .38 : .16;
+    this.tint(); { const du = smooth(-.2, 0, e) * (1 - smooth(.05, .34, e)) * (1 - grey); this.hemi.color.lerp(AIR.pb.value, du * .3); this.sun.color.lerp(AIR.pg.value, du * .35); }
+    HAZE.copy(A[6]).lerp(B[6], k).lerp(T1.copy(GREY).lerp(DARK, this.storm * .6).lerp(INK, (1 - day) * .86), grey * .85); if (this.fl) HAZE.lerp(T1.set('#c8d4f0'), this.fl * .5); { const du = smooth(-.2, 0, e) * (1 - smooth(.05, .34, e)) * (1 - grey); HAZE.lerp(T1.copy(AIR.pa.value).lerp(AIR.pb.value, .45).multiplyScalar(.35 + .65 * smooth(-.16, .02, e)), du * .55); } HAZE.add(T1.copy(AIR.show.value).multiplyScalar(.12)); this.scene.fog.color.copy(HAZE); AIR.sheen.value.copy(HAZE).lerp(this.hemi.color, .4);
+    AIR.night.value = 1 - smooth(-.16, .07, e); AIR.dusk.value = smooth(-.2, 0, e) * (1 - smooth(.05, .34, e)); AIR.cloud.value = n.cloud; AIR.wet.value = this.wet; AIR.wind.value = n.wind; AIR.flash.value = this.fl; AIR.lamps = smooth(.35, .7, Math.max(AIR.night.value, this.storm * .8)); AIR.lit.value = this.h > 5 && this.h < 16 ? .45 : this.h >= 16 && this.h < 22 ? .72 : this.h >= 22 ? .72 - .6 * smooth(22, 23.6, this.h) : .1;
     LIT.copy(up ? SUN : m); if (LIT.y < .17) { LIT.y = .17; LIT.normalize(); } this.paint.envMapIntensity = .75 * (.12 + .88 * day) * (1 - grey * .45); for (const g of AIR.glow) g.emissiveIntensity = (g.userData.dim ??= g.emissiveIntensity) + AIR.lamps * .55; this.lampMat.uniforms.on.value = AIR.lamps; this.poolMat.color.copy(WARM).multiplyScalar(.2 * AIR.lamps); this.beamMat.color.set('#fff1cf').multiplyScalar(.34 * AIR.lamps);
     if (first || this.old.dot(LIT) < .99996) { this.old.copy(LIT); new THREE.Matrix4().lookAt(LIT, new THREE.Vector3(), new THREE.Vector3(0, 1, 0)).extractBasis(this.x, this.y, this.z); }
   }
@@ -106,7 +115,7 @@ export class Weather extends Out {
 
   // ---------- every frame ----------
   tick(dt, camera) {
-    const { G, me, sound } = this.A, play = G.mode !== 'title' && G.mode !== 'menu', K = KIND[this.set || this.kind], n = this.now; if (play && !this.stay) { const day = this.h > 6 && this.h < 18; this.h = (this.h + dt / (day ? DAY : NIGHT)) % 24; } if (play && !this.set) { this.left -= dt / 90; if (this.left < 0) this.next(); } if ((this.saveT += dt) > 10) { this.saveT = 0; if (play) this.save(); }
+    const { G, me, sound } = this.A, play = G.mode !== 'title' && G.mode !== 'menu', K = KIND[this.set || this.kind], n = this.now; if (play && (!this.stay || this.watch)) { const day = this.h > 6 && this.h < 18; this.h += dt * (this.rate ?? 1) / (day ? DAY : NIGHT); if (this.h >= 24) { this.h -= 24; this.day++; } } if (play && !this.set) { this.left -= dt / 90; if (this.left < 0) this.next(); } if ((this.saveT += dt) > 10) { this.saveT = 0; if (play) this.save(); }
     const e = 1 - Math.exp(-dt / 5); for (const k of ['cloud', 'rain', 'wind']) n[k] += (K[k] - n[k]) * e; this.wet = clamp(this.wet + (n.rain > .12 ? dt * n.rain / 14 : -dt / 60)); AIR.t.value += dt * (1 + n.wind * 1.5);
     this.fl *= Math.exp(-dt * 5); if (this.storm > .5 && (this.bolt -= dt) < 0) { this.bolt = 9 + Math.random() * 15; if (!this.calm) this.fl = .55 + Math.random() * .35; const far = .5 + Math.random() * 3; sound.thunder?.(far, 1.2 - far * .25); }
     this.light(); const c = camera.position; this.lampMat.uniforms.h.value = this.A.renderer.domElement.height * .8; const lamp = AIR.lamps > .01; this.dots.visible = this.pool.visible = this.cars.visible = this.beam.visible = lamp && !G.room; if (lamp) { if ((this.lampT -= dt) < 0) { this.lampT = .5; this.lampsNear(me.x, me.z); } if (play || G.crowd.traffic.length) this.traffic(); }
