@@ -176,7 +176,7 @@ export class Person {
 
 // ---------- small round portraits for the menus ----------
 let booth = null; const shots = new Map(), CURVE = Uint8ClampedArray.from({ length: 256 }, (_, i) => 255 * (i / 255) ** (1 / 2.2));
-const HOLD = new Set(['longden', 'kem', 'bong', 'cancau', 'mic', 'moc-oc']);
+const HOLD = new Set(['longden', 'kem', 'bong', 'cancau', 'mic', 'moc-oc', 'hoi-que']);
 export async function portrait(renderer, L, mood, size = 128, view = '') { // view: the face, or '' | 'toc' (hair from the side) | 'body' | 'back'
   L = { ...cast(L), scale: 1 }; const key = JSON.stringify(L) + mood + size + view + (L.mat ? SELF.v : ''); if (shots.has(key)) return shots.get(key); const p = new Person(L); await p.ready; if (!p.bones) return null; if (shots.has(key)) return shots.get(key);
   booth ??= { s: new THREE.Scene(), c: new THREE.PerspectiveCamera(15.5, 1, .1, 9) }; const { s, c } = booth; if (!s.userData.lit) { s.userData.lit = 1; const a = new THREE.DirectionalLight('#fff3e2', 2.6), b = new THREE.DirectionalLight('#bcd6ff', 1); a.position.set(1.2, 1.4, 2.4); b.position.set(-2, .6, 1); s.add(a, b, new THREE.HemisphereLight('#ffffff', '#c7b7a4', 1.5)); s.background = new THREE.Color('#9cc7cc').convertSRGBToLinear(); }

@@ -143,10 +143,10 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;align-items
 :root{--glass:rgba(16,58,74,.3);--line:rgba(255,246,223,.5)}
 #mini{opacity:.86;border-width:2px;box-shadow:none}
 #act svg{display:none}
-#more,.touch #horn,.pad button,#pedals button{background:var(--glass);color:var(--cream);box-shadow:inset 0 0 0 1.500px var(--line)}
-#more svg,#horn svg,.pad svg,#pedals svg,#act svg{filter:drop-shadow(0 1px 2px rgba(16,58,74,.75));pointer-events:none}
-#more:active,#more[aria-expanded=true],.touch #horn:active,.pad button:active,.pad button.live,#pedals button:active,#pedals button.live{background:rgba(255,246,223,.86);color:var(--ink);transform:none}
-#more:active svg,#more[aria-expanded=true] svg,#horn:active svg,.pad button:active svg,.pad button.live svg,#pedals button.live svg{filter:none}
+#eyeb,#more,.touch #horn,.pad button,#pedals button{background:var(--glass);color:var(--cream);box-shadow:inset 0 0 0 1.500px var(--line)}
+#eyeb svg,#more svg,#horn svg,.pad svg,#pedals svg,#act svg{filter:drop-shadow(0 1px 2px rgba(16,58,74,.75));pointer-events:none}
+#eyeb:active,#eyeb[aria-pressed=true],#more:active,#more[aria-expanded=true],.touch #horn:active,.pad button:active,.pad button.live,#pedals button:active,#pedals button.live{background:rgba(255,246,223,.86);color:var(--ink);transform:none}
+#eyeb:active svg,#eyeb[aria-pressed=true] svg,#more:active svg,#more[aria-expanded=true] svg,#horn:active svg,.pad button:active svg,.pad button.live svg,#pedals button.live svg{filter:none}
 .pad button{width:58px;min-width:0;height:58px;padding:0;border-radius:50%;display:grid;place-items:center}
 #pedals button{width:62px;height:62px;padding:0;border-radius:50%;justify-content:center}#pedals [data-foot=gas]{height:96px;border-radius:31px}#pedals .go2{display:flex;flex-direction:column;align-items:center;gap:10px}#pedals [data-foot=boost]{width:52px;height:52px}#pedals [data-foot=boost] svg{width:26px;height:26px}#pedals svg{width:32px;height:32px}
 #stick b{background:rgba(16,58,74,.16);border:1.500px solid var(--line)}#stick i{background:rgba(255,246,223,.5);box-shadow:none}
