@@ -20,6 +20,7 @@ import { REEF } from './spots.js';
 import { layShore, coastWalls, seaSide, shoreWalls, shoreThings, cleared, sand, deck } from './seafront.js';
 import { dressWard, yardGround, oldTown } from './phuong.js';
 import { inGate, aside } from './truong.js';
+import { evenStreets, square, inSquare, ground } from './even.js';
 import { onFlight } from './chua.js';
 import { rise as tamThang, pale, gone } from './thangtam.js';
 import { inSchool, schoolsOf, schoolHouse, schoolYard, schoolGround, schoolPlans } from './schools.js';
@@ -43,24 +44,28 @@ export class World {
     this.mat = wallMaterial(); this.roadMat = roadMaterial();
     const { names, kinds } = roads[0]; this.roads = roads.slice(1).map((r, id) => { let x = r[5], z = r[6]; const pts = [[x / 10, z / 10]]; for (let i = 7; i < r.length; i += 2) { x += r[i]; z += r[i + 1]; pts.push([x / 10, z / 10]); } return { id, k: kinds[r[0]], w: r[1] / 10, o: r[2] & 1, br: r[2] >> 1, sw: r[3] / 10, n: names[r[4]], pts }; });
     this.roads.push({ id: this.roads.length, k: 'path', w: 2.2, o: 0, br: 0, sw: 0, n: 'Lối đá ra Hòn Bà', pts: REEF }); layShore(this);
-    this.indexRoads(); coastWalls(this);
+    this.indexRoads(); evenStreets(this, FOOT); coastWalls(this);
   }
 
   // Same triangles as the drawn ground, so wheels and feet touch what you see.
   height(x, z) { if (this.pads && x < -640 && x > -970 && z < -730) { const l = this.land(x, z), p = padAt(this, x, z, l); if (p !== null) return p; } if (this.flight && x < -399 && x > -455 && z < -3283 && z > -3304) return onFlight(this.flight, x, z, this.land(x, z)); const h = this.floor(x, z), l = this.land(x, z); return h + deck(x, z) + tamThang(x, z, l); }
   floor(x, z) { let h = this.land(x, z); if (x > 1905 && x < 2042 && z > -550 && z < -440) { const f = rise(x, z); if (f) h += ((this.dai ??= this.land(DAI.x, DAI.z) + DAI.H) - h) * f; return h; } return x > 1275 && x < 1533 && z > 2255 && z < 2291 && h < .5 ? Math.max(h, reef(x, z)) : h; } // the ground without footbridges and terraces
-  land(x, z) {
+  land(x, z) { // with the streets cut in level, see even.js
+    if (this.even) { const g = this.g, u = Math.min(Math.max((x - g.x) / g.s, 0), g.nx - 1.001), v = Math.min(Math.max((z - g.z) / g.s, 0), g.nz - 1.001), i = u | 0, j = v | 0, c = square(this, i, j); if (c) return inSquare(c, u - i, v - j); } return this.raw(x, z);
+  }
+  raw(x, z) {
     const g = this.g, u = Math.min(Math.max((x - g.x) / g.s, 0), g.nx - 1.001), v = Math.min(Math.max((z - g.z) / g.s, 0), g.nz - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * g.nx + i, H = this.H;
     return a + b < 1 ? H[k] + (H[k + 1] - H[k]) * a + (H[k + g.nx] - H[k]) * b : H[k + g.nx + 1] + (H[k + g.nx] - H[k + g.nx + 1]) * (1 - a) + (H[k + 1] - H[k + g.nx + 1]) * (1 - b);
   }
   slope(x, z) { return Math.hypot(this.floor(x + 4, z) - this.floor(x - 4, z), this.floor(x, z + 4) - this.floor(x, z - 4)) / 8; }
-  lift(x, z) { return .13 + Math.min(.5, this.slope(x, z) * .9); }
+  up(x, z) { const g = this.g; return x > g.x && z > g.z && square(this, Math.min(g.nx - 2, (x - g.x) / g.s | 0), Math.min(g.nz - 2, (z - g.z) / g.s | 0)) ? .02 : Math.min(.5, this.slope(x, z) * .9); } // how far a street is drawn above the land
+  lift(x, z) { return .13 + this.up(x, z); }
   // Land cover seen from above, 20 m apart: kind 0 built-up, 1 sand, 2 bare, 3 grass, 4 scrub, 5 trees, 6 dry grass or mud; level 0-7 of greenness.
   cover(i, j) { const c = this.green[j]?.charCodeAt(i) || 48, v = c < 58 ? c - 48 : c < 91 ? c - 55 : c - 61; return [v >> 3, v & 7]; }
   coverAt(x, z) { return this.cover(Math.round((x - this.g.x) / this.g.s), Math.round((z - this.g.z) / this.g.s)); }
   // What is underfoot, half a metre fine: 0 open ground, 1 street, 2 pavement, 3 planted median. Known only near the player.
   code(x, z) { const ch = this.chunks.get(this.ck(x, z)); return ch?.surf ? ch.surf[((z - ch.z0) * 2 | 0) * 440 + ((x - ch.x0) * 2 | 0)] : 1; }
-  top(x, z) { if (this.pads && x < -640 && x > -970 && z < -730) { const p = padAt(this, x, z, this.land(x, z)); if (p !== null) return p + .015; } const ch = this.chunks.get(this.ck(x, z)), i = ch?.surf ? ((z - ch.z0) * 2 | 0) * 440 + ((x - ch.x0) * 2 | 0) : -1, c = i < 0 ? 1 : ch.surf[i], h = this.height(x, z); if (c === 0 && !ch.foot[i]) return h + .015; return h + Math.min(.5, this.slope(x, z) * .9) + (c === 1 ? .12 : c === 2 ? .27 : c === 3 ? .3 : .075); } // streets are drawn a little above the land, more so on slopes; open ground is not
+  top(x, z) { if (this.pads && x < -640 && x > -970 && z < -730) { const p = padAt(this, x, z, this.land(x, z)); if (p !== null) return p + .015; } const ch = this.chunks.get(this.ck(x, z)), i = ch?.surf ? ((z - ch.z0) * 2 | 0) * 440 + ((x - ch.x0) * 2 | 0) : -1, c = i < 0 ? 1 : ch.surf[i], h = this.height(x, z); if (c === 0 && !ch.foot[i]) return h + .015; return h + this.up(x, z) + (c === 1 ? .12 : c === 2 ? .27 : c === 3 ? .3 : .075); } // streets are drawn a little above the land, more so on slopes; open ground is not
   within(x, z) { return x > this.x0 + 60 && x < this.x1 - 60 && z > this.z0 + 60 && z < this.z1 - 60; }
 
   // ---------- collision grid ----------
@@ -120,12 +125,12 @@ export class World {
     return best || reach > 6 ? best : this.nearestRoad(x, z, foot, reach * 2 + 1);
   }
   streets(ch) { // what is seen from afar: flat strips
-    const C = this.tone ??= { main: rgb('#59595c'), lane: rgb('#6b6966'), foot: rgb('#b9a68a'), walk: rgb('#a9a196'), white: rgb('#efece2'), yellow: rgb('#e9b93c'), kerb: rgb('#c2bdb2'), pave: rgb('#b8a897'), pave2: rgb('#a89a90'), bed: rgb('#6d8a46'), plaza: rgb('#cbbfae'), gran: rgb('#d6d1c6'), cube: rgb('#d3cfc6') }, G = ch.road, H = (x, z, o) => this.height(x, z) + o + Math.min(.5, this.slope(x, z) * .9);
+    const C = this.tone ??= { main: rgb('#59595c'), lane: rgb('#6b6966'), foot: rgb('#b9a68a'), walk: rgb('#a9a196'), white: rgb('#efece2'), yellow: rgb('#e9b93c'), kerb: rgb('#c2bdb2'), pave: rgb('#b8a897'), pave2: rgb('#a89a90'), bed: rgb('#6d8a46'), plaza: rgb('#cbbfae'), gran: rgb('#d6d1c6'), cube: rgb('#d3cfc6') }, G = ch.road, H = (x, z, o) => this.height(x, z) + o + this.up(x, z);
     const list = this.roadAt.get(ch.k) || []; ch.lamps = []; ch.poles = []; ch.lit = [];
     for (const [r, i] of list) {
       const P = r.fine, a = P[i], b = P[i + 1], ea = r.nor[i], eb = r.nor[i + 1], f = FOOT.has(r.k), main = MAIN.has(r.k), col = f ? r.g ? C.gran : C.foot : main ? C.main : C.lane, o = f ? .07 : main ? .13 : .1; if (f && this.flight && a[0] < -399 && a[0] > -455 && a[1] < -3283 && a[1] > -3304 && this.flight.some(t => Math.hypot(t[0] - (a[0] + b[0]) / 2, t[1] - (a[1] + b[1]) / 2) < 2.4)) continue;
       const strip = (w, off, c) => { const W = w / 2, V = (p, e, q) => { const x = p[0] + e[0] * q, z = p[1] + e[1] * q; return [x, H(x, z, off), z]; }; for (const [l, q] of w > 5 ? [[-W, 0], [0, W]] : [[-W, W]]) G.quad(V(a, ea, q), V(b, eb, q), V(b, eb, l), V(a, ea, l), c); };
-      const cube = main && r.n === 'Lê Hồng Phong' && pale(a[0], a[1]); G.L = cube ? 6 : f ? r.g ? 6 : 1 : main ? 3 : 2; const own = G.L; strip(r.w, o, cube ? C.cube : col); if (cube) { const m = this.middle(r, i); if (m) { const V = (p, e, q) => { const x = p[0] + e[0] * q * m[0], z = p[1] + e[1] * q * m[0]; return [x, H(x, z, o - .004), z]; }, A = V(a, ea, r.w / 2), B = V(b, eb, r.w / 2), D = V(b, eb, r.w / 2 + m[1]), E = V(a, ea, r.w / 2 + m[1]); m[0] > 0 ? G.quad(E, D, B, A, C.cube) : G.quad(A, B, D, E, C.cube); } } if (r.sw) { G.L = 4; const w0 = r.w / 2 - .3, w1 = r.w / 2 + r.sw, low = .04 - Math.min(.3, this.slope(a[0], a[1]) * .7), V = (p, e, q) => { const x = p[0] + e[0] * q, z = p[1] + e[1] * q; return [x, H(x, z, low), z]; }; for (const [l, q] of [[-w1, -w0], [w0, w1]]) G.quad(V(a, ea, q), V(b, eb, q), V(b, eb, l), V(a, ea, l), C.walk); G.L = own; }
+      const cube = main && r.n === 'Lê Hồng Phong' && pale(a[0], a[1]); G.L = cube ? 6 : f ? r.g ? 6 : 1 : main ? 3 : 2; const own = G.L; strip(r.w, o, cube ? C.cube : col); if (cube) { const m = this.middle(r, i); if (m) { const V = (p, e, q) => { const x = p[0] + e[0] * q * m[0], z = p[1] + e[1] * q * m[0]; return [x, H(x, z, o - .004), z]; }, A = V(a, ea, r.w / 2), B = V(b, eb, r.w / 2), D = V(b, eb, r.w / 2 + m[1]), E = V(a, ea, r.w / 2 + m[1]); m[0] > 0 ? G.quad(E, D, B, A, C.cube) : G.quad(A, B, D, E, C.cube); } } if (r.sw) { G.L = 4; const w0 = r.w / 2 - .3, w1 = r.w / 2 + r.sw, low = .04 - this.up(a[0], a[1]) * .7, V = (p, e, q) => { const x = p[0] + e[0] * q, z = p[1] + e[1] * q; return [x, H(x, z, low), z]; }; for (const [l, q] of [[-w1, -w0], [w0, w1]]) G.quad(V(a, ea, q), V(b, eb, q), V(b, eb, l), V(a, ea, l), C.walk); G.L = own; }
       if (!f) for (const [p, v] of [[a, r.vert[i]], ...(i === P.length - 2 ? [[b, true]] : [])]) if (v) { const c = [p[0], H(p[0], p[1], o), p[1]], Q = t => { const x = p[0] + Math.cos(t) * r.w / 2, z = p[1] + Math.sin(t) * r.w / 2; return [x, H(x, z, o), z]; }; for (let q = 0; q < 8; q++) G.tri(c, Q((q + 1) * .7854), Q(q * .7854), cube ? C.cube : col); }
       const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l, x = (a[0] + b[0]) / 2, z = (a[1] + b[1]) / 2;
       if (!f && r.k !== 'service' && r.k !== 'trunk' && r.w > 3.5 && i % 5 === 2 && !BURIED.test(r.n)) { const e = this.poleSide(r), q = this.kerbside(r, i, e), n = Math.min(P.length - 1, i + 5); if (q) ch.poles.push([q[0], q[1], Math.atan2(ux, uz), n - i > 3 && n % 5 === 2 ? this.kerbside(r, n, e) : null]); }
@@ -150,7 +155,7 @@ export class World {
     ch.foot = new Uint8Array(n * n); if (seg.some(q => FOOT.has(q[0].k))) { g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#000'; g.fillRect(0, 0, n, n); g.setTransform(2, 0, 0, 2, -ch.x0 * 2, -ch.z0 * 2); draw(r => FOOT.has(r.k), '#fff', r => r.w, 'butt'); const e = g.getImageData(0, 0, n, n).data; for (let i = 0; i < o.length; i++) ch.foot[i] = e[i * 4] > 127 ? 1 : 0; }
   }
   kerbs(ch) { // raised pavements, kerbs, planted medians, crossings: only near the player
-    const C = this.tone, G = ch.walk, Y = (x, z, o) => this.floor(x, z) + o + Math.min(.5, this.slope(x, z) * .9), U = .27, D = .1, inn = (x, z) => x >= ch.x0 && z >= ch.z0 && x < ch.x0 + CHUNK && z < ch.z0 + CHUNK, open = (x, z) => { const c = inn(x, z) ? ch.surf[((z - ch.z0) * 2 | 0) * 440 + ((x - ch.x0) * 2 | 0)] : this.chunks.get(this.ck(x, z))?.surf ? this.code(x, z) : 2; return c === 2 || c === 0; };
+    const C = this.tone, G = ch.walk, Y = (x, z, o) => this.floor(x, z) + o + this.up(x, z), U = .27, D = .1, inn = (x, z) => x >= ch.x0 && z >= ch.z0 && x < ch.x0 + CHUNK && z < ch.z0 + CHUNK, open = (x, z) => { const c = inn(x, z) ? ch.surf[((z - ch.z0) * 2 | 0) * 440 + ((x - ch.x0) * 2 | 0)] : this.chunks.get(this.ck(x, z))?.surf ? this.code(x, z) : 2; return c === 2 || c === 0; };
     for (const [r, i] of this.roadAt.get(ch.k) || []) {
       if (!r.sw) continue; const a = r.fine[i], b = r.fine[i + 1], ea = r.nor[i], eb = r.nor[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(l / 1.2)), col = r.id % 3 ? C.pave : C.pave2;
       for (const s of [-1, 1]) {
@@ -316,6 +321,7 @@ export class World {
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const m = this.groundMesh(i, j, 1, groundMaterial(t), true); m.receiveShadow = true; e.mesh = m; this.root.add(m); const f = this.farGround.get(e.k); if (f) f.visible = false;
   }
   groundMesh(i, j, step, mat, own) {
+    if (own) { const o = new THREE.Group(); o.patches = ground(this, i, j).map(q => { const m = new THREE.Mesh(q.G, mat); m.receiveShadow = true; o.add(m); return { ...q, m }; }); return o; }
     const g = this.g, n = g.r / g.s / step, P = [], U = [], I = [], X = i * g.r / g.s, Z = j * g.r / g.s; for (let b = 0; b <= n; b++) for (let a = 0; a <= n; a++) { const u = X + a * step, v = Z + b * step; P.push(g.x + u * g.s, this.H[v * g.nx + u] - (own ? 0 : .6), g.z + v * g.s); own ? U.push(a / n, 1 - b / n) : U.push((u + .5) / g.nx, 1 - (v + .5) / g.nz); if (a < n && b < n) { const k = b * (n + 1) + a; I.push(k, k + n + 1, k + 1, k + n + 2, k + 1, k + n + 1); } }
     const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); G.setIndex(I); G.computeVertexNormals(); return new THREE.Mesh(G, mat);
   }
@@ -341,7 +347,7 @@ export class World {
   }
   // The sea wall of Trần Phú: a continuous concrete parapet with a sloping apron and boulders, open only at a few stairs and jetties.
   seawall(ch) { ch.shut = this.built(ch);
-    const N = new View(ch.far, 0), con = rgb('#d3cec2'), cap = rgb('#efebe0'), face = rgb('#a9a396'), dark = rgb('#8d8a82'), R = rng(ch.k + 91), top = (x, z) => this.height(x, z) + Math.min(.5, this.slope(x, z) * .9) + .27;
+    const N = new View(ch.far, 0), con = rgb('#d3cec2'), cap = rgb('#efebe0'), face = rgb('#a9a396'), dark = rgb('#8d8a82'), R = rng(ch.k + 91), top = (x, z) => this.height(x, z) + this.up(x, z) + .27;
     for (const L of KE.walls) for (let i = 0; i < L.length - 1; i++) { const [ax, az] = L[i], [bx, bz] = L[i + 1]; if (this.ck((ax + bx) / 2, (az + bz) / 2) !== ch.k) continue; const l = Math.hypot(bx - ax, bz - az); if (l < .05) continue; if (L.soft !== 0 && [-1.5, 1.5, 5].some(o => ch.shut((ax + bx) / 2 - (bz - az) / l * o, (az + bz) / 2 + (bx - ax) / l * o))) continue; const dx = (bx - ax) / l, dz = (bz - az) / l, nx = -dz * KE.sea, nz = dx * KE.sea, P = (t, o, y) => [ax + dx * t + nx * o, y, az + dz * t + nz * o];
       const ya = top(ax, az) + .9, yb = top(bx, bz) + .9, q = (A, B, C, D, c) => { N.quad(A, B, C, D, c); N.quad(B, A, D, C, c); }, la = Math.min(ya - 1.1, this.height(ax + nx * 3, az + nz * 3) - .3), lb = Math.min(yb - 1.1, this.height(bx + nx * 3, bz + nz * 3) - .3);
       q(P(0, -.16, ya - 1.3), P(l, -.16, yb - 1.3), P(l, -.16, yb), P(0, -.16, ya), con); q(P(0, .16, ya - 1.6), P(l, .16, yb - 1.6), P(l, .16, yb), P(0, .16, ya), face); for (const [o, h] of [[-.24, .02], [.24, .02]]) q(P(0, o, ya - .1), P(l, o, yb - .1), P(l, o, yb + h), P(0, o, ya + h), cap); q(P(0, -.24, ya + .02), P(l, -.24, yb + .02), P(l, .24, yb + .02), P(0, .24, ya + .02), cap);
@@ -380,7 +386,7 @@ export class World {
     want.sort((a, b) => a[0] - b[0]); const t0 = performance.now(), left = () => performance.now() - t0 < budget; let done = 0; this.work(left); if (this.job) return false; if (this.lod && !this.lod.build(x, z, left)) waiting = true;
     for (const [, k, s] of want) { const rk = Math.floor(Math.floor(k / 1000) * CHUNK / R) + '_' + Math.floor(k % 1000 * CHUNK / R); if (!this.regs.has(rk)) continue; if (done && performance.now() - t0 > budget) { waiting = true; break; } const c = this.chunks.get(k) || this.chunk(k); if (!c) { waiting = true; continue; } if (c.stage < 1) { this.stage1(c); done++; } if (s === 2 && c.stage < 2) { this.job = { ch: c, it: this.stage2(c) }; this.work(left); done++; if (this.job) { waiting = true; break; } } }
     for (const [k, c] of this.chunks) { const d = Math.hypot(c.x - x, c.z - z); if (c.stage === 2 && d > near + 160) this.strip2(c); if (d > far + 330) { for (const q of c.inst) this.free(q.o); this.free(c.mLod); this.free(c.mRoad); this.chunks.delete(k); } }
-    for (const [k, r] of this.regions) if (r.state === 'ready') { const [i, j] = k.split('_').map(Number); if (Math.hypot(this.x0 + (i + .5) * R - x, this.z0 + (j + .5) * R - z) > far + 1500) { r.mesh.material.map.dispose(); r.mesh.material.dispose(); this.free(r.mesh); this.farGround.get(k).visible = true; this.regions.delete(k); } }
+    for (const [k, r] of this.regions) if (r.state === 'ready') { const [i, j] = k.split('_').map(Number); if (Math.hypot(this.x0 + (i + .5) * R - x, this.z0 + (j + .5) * R - z) > far + 1500) { const m = r.mesh.patches[0].m.material; m.map.dispose(); m.dispose(); for (const q of r.mesh.patches) q.G.dispose(); r.mesh.removeFromParent(); this.farGround.get(k).visible = true; this.regions.delete(k); } }
     return !waiting;
   }
 
@@ -432,7 +438,8 @@ export class World {
     this.sea.material.uniforms.t.value = t; this.dome.material.uniforms.t.value = t; this.dome.position.set(cam.x, 0, cam.z); this.sea.position.set(cam.x, 0, cam.z);
     for (const b of this.boats) { b.visible = Math.hypot(b.position.x - cam.x, b.position.z - cam.z) < 1500; if (!b.visible) continue; b.position.y = Math.sin(t * .9 + b.userData.p) * (.16 + AIR.wind.value * .3); b.rotation.z = Math.sin(t * .7 + b.userData.p) * (.05 + AIR.wind.value ** 2 * .12); b.rotation.x = Math.sin(t * .6 + b.userData.p * 2) * .03; }
     for (const r of this.spin) r.rotation.y = t * .5; for (const f of this.anim) f(t);
-    const fine = cam.y > 70 ? 260 : view.near; for (const c of this.chunks.values()) { const d = Math.hypot(c.x - cam.x, c.z - cam.z), on = (was, r) => d < r + (was ? 14 : 0), f = c.fine = c.stage === 2 && on(c.fine, fine + 120); if (c.mFar) c.mFar.visible = f; if (c.mWalk) c.mWalk.visible = f; if (c.mSign) c.mSign.visible = f && on(c.mSign.visible, 250); if (c.mNear) c.mNear.visible = f && on(c.mNear.visible, 270); if (c.mThin) c.mThin.visible = f && on(c.mThin.visible, 190); if (c.mLod) c.mLod.visible = !f; if (c.mRoad) c.mRoad.visible = f || on(c.mRoad.visible, 470 * Math.max(1, view.k)); /* further off the ground picture shows the streets */ c.inst.forEach((q, i) => { q.o.visible = i >= c.i1 ? f && on(q.o.visible, q.d * view.k + 110) : true; if (!(i >= c.i1)) { const K = this.K, close = d < (q.o.geometry === K.bush ? 250 : 225) * Math.max(.7, view.k); q.o.geometry = close ? K.bush : K.bushFar; q.o.castShadow = close; q.o.count = Math.ceil(q.n * (d < 330 ? 1 : d < 560 ? .6 : .34)); } }); } // a little slack, so a swaying camera never flips a block back and forth
+    const fine = cam.y > 70 ? 260 : view.near; for (const e of this.regions.values()) for (const q of e.mesh?.patches || []) { const n = Math.hypot(q.x - cam.x, q.z - cam.z) < 600 * Math.max(1, view.k), [a, l] = n ? q.near : q.far; q.G.setDrawRange(a, l); }
+    for (const c of this.chunks.values()) { const d = Math.hypot(c.x - cam.x, c.z - cam.z), on = (was, r) => d < r + (was ? 14 : 0), f = c.fine = c.stage === 2 && on(c.fine, fine + 120); if (c.mFar) c.mFar.visible = f; if (c.mWalk) c.mWalk.visible = f; if (c.mSign) c.mSign.visible = f && on(c.mSign.visible, 250); if (c.mNear) c.mNear.visible = f && on(c.mNear.visible, 270); if (c.mThin) c.mThin.visible = f && on(c.mThin.visible, 190); if (c.mLod) c.mLod.visible = !f; if (c.mRoad) c.mRoad.visible = f || on(c.mRoad.visible, 470 * Math.max(1, view.k)); /* further off the ground picture shows the streets */ c.inst.forEach((q, i) => { q.o.visible = i >= c.i1 ? f && on(q.o.visible, q.d * view.k + 110) : true; if (!(i >= c.i1)) { const K = this.K, close = d < (q.o.geometry === K.bush ? 250 : 225) * Math.max(.7, view.k); q.o.geometry = close ? K.bush : K.bushFar; q.o.castShadow = close; q.o.count = Math.ceil(q.n * (d < 330 ? 1 : d < 560 ? .6 : .34)); } }); } // a little slack, so a swaying camera never flips a block back and forth
     for (const l of this.labels) { const d = l.position.distanceTo(cam); const near = l.reach > 200 ? (d - 12) / 8 : d > 1 ? 1 : 0; l.material.opacity = Math.max(0, Math.min(1, (l.reach - d) / (l.reach * .25), near)); l.visible = view.labels && l.material.opacity > 0; }
   }
 }
