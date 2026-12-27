@@ -27,6 +27,7 @@ const C = s => new THREE.Color(s), SKY = [ // height of the sun, then: sky light
 const GREY = C('#8d99a6'), DARK = C('#4b5663'), INK = C('#0b1224'), T1 = new THREE.Color(), WARM = C('#ffcf87');
 const glowPicture = (w, h, f) => { const c = Object.assign(document.createElement('canvas'), { width: w, height: h }), g = c.getContext('2d'); f(g); return new THREE.CanvasTexture(c); };
 
+const T3 = new THREE.Vector3();
 export class Weather extends Out {
   constructor(A, { sun, hemi, scene, world, paint, coarse, contact }) {
     super(A, 'troi', 'Thời tiết và giờ'); Object.assign(this, { sun, hemi, scene, W: world, paint, coarse });
@@ -66,8 +67,8 @@ export class Weather extends Out {
     this.tint(); { const du = smooth(-.2, 0, e) * (1 - smooth(.05, .34, e)) * (1 - grey); this.hemi.color.lerp(AIR.pb.value, du * .3); this.sun.color.lerp(AIR.pg.value, du * .35); }
     HAZE.copy(A[6]).lerp(B[6], k).lerp(T1.copy(GREY).lerp(DARK, this.storm * .6).lerp(INK, (1 - day) * .86), grey * .85); if (this.fl) HAZE.lerp(T1.set('#c8d4f0'), this.fl * .5); { const du = smooth(-.2, 0, e) * (1 - smooth(.05, .34, e)) * (1 - grey); HAZE.lerp(T1.copy(AIR.pa.value).lerp(AIR.pb.value, .45).multiplyScalar(.35 + .65 * smooth(-.16, .02, e)), du * .55); } HAZE.add(T1.copy(AIR.show.value).multiplyScalar(.12)); this.scene.fog.color.copy(HAZE); AIR.sheen.value.copy(HAZE).lerp(this.hemi.color, .4);
     AIR.night.value = 1 - smooth(-.16, .07, e); AIR.dusk.value = smooth(-.2, 0, e) * (1 - smooth(.05, .34, e)); AIR.cloud.value = n.cloud; AIR.wet.value = this.wet; AIR.wind.value = n.wind; AIR.flash.value = this.fl; AIR.lamps = smooth(.35, .7, Math.max(AIR.night.value, this.storm * .8)); AIR.lit.value = this.h > 5 && this.h < 16 ? .45 : this.h >= 16 && this.h < 22 ? .72 : this.h >= 22 ? .72 - .6 * smooth(22, 23.6, this.h) : .1;
-    LIT.copy(up ? SUN : m); if (LIT.y < .17) { LIT.y = .17; LIT.normalize(); } this.paint.envMapIntensity = .75 * (.12 + .88 * day) * (1 - grey * .45); for (const g of AIR.glow) g.emissiveIntensity = (g.userData.dim ??= g.emissiveIntensity) + AIR.lamps * .55; this.lampMat.uniforms.on.value = AIR.lamps; this.poolMat.color.copy(WARM).multiplyScalar(.2 * AIR.lamps); this.beamMat.color.set('#fff1cf').multiplyScalar(.34 * AIR.lamps);
-    if (first || this.old.dot(LIT) < .99996) { this.old.copy(LIT); new THREE.Matrix4().lookAt(LIT, new THREE.Vector3(), new THREE.Vector3(0, 1, 0)).extractBasis(this.x, this.y, this.z); }
+    T3.copy(up ? SUN : m); if (T3.y < .17) { T3.y = .17; T3.normalize(); } this.paint.envMapIntensity = .75 * (.12 + .88 * day) * (1 - grey * .45); for (const g of AIR.glow) g.emissiveIntensity = (g.userData.dim ??= g.emissiveIntensity) + AIR.lamps * .55; this.lampMat.uniforms.on.value = AIR.lamps; this.poolMat.color.copy(WARM).multiplyScalar(.2 * AIR.lamps); this.beamMat.color.set('#fff1cf').multiplyScalar(.34 * AIR.lamps);
+    if (first || this.old.dot(T3) < .999986) { LIT.copy(T3); this.old.copy(T3); /* the light moves in small steps (0.3 degrees): moving it every frame made all shadow edges crawl */ new THREE.Matrix4().lookAt(LIT, new THREE.Vector3(), new THREE.Vector3(0, 1, 0)).extractBasis(this.x, this.y, this.z); }
   }
 
   // ---------- lamps, their light on the ground, headlights ----------

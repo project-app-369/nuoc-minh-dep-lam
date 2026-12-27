@@ -27,7 +27,7 @@ export function drive(v, { gas = 0, brake = 0, turn = 0, hand = false }, dt, env
   const S = v.spec, W = env.W, car = v.kind === 'car'; v.vy ??= 0; v.r ??= 0; v.phi ??= 0; v.dphi ??= 0; v.up ??= 0;
   const code = W.code(v.x, v.z), ground = code === 0 || code === 3 ? { grip: .62, roll: 1.1, pull: .75 } : { grip: 1 - .2 * (W.wet || 0), roll: 0, pull: 1 }; v.dirt = ground.roll > 0 && Math.abs(v.v) > 3;
   const lim = S.steer / (1 + Math.abs(v.v) * (car ? .075 : .16)), rate = (car ? 3.2 : 4.2) / (1 + Math.abs(v.v) * .03), want = -turn * lim; v.st += clamp(want - v.st, -rate * dt * lim / S.steer * 1.6 - .001, rate * dt * lim / S.steer * 1.6 + .001);
-  if (brake > .02) { if (v.v > .4) v.halt = .45; else if (v.halt > 0) { v.halt -= dt; if (v.v < .2) { v.v = 0; brake = 0; } } } else v.halt = 0; // the brake first stops, and only then reverses
+  if (brake > .02) { if (v.v > .4) v.brk = .45; else if (v.brk > 0) { v.brk -= dt; if (v.v < .2) { v.v = 0; brake = 0; } } } else v.brk = 0; // the brake first stops, and only then reverses
   const s0 = Math.sin(v.a), c0 = Math.cos(v.a), hill = v.air ? 0 : clamp((W.height(v.x + s0 * 2, v.z + c0 * 2) - W.height(v.x - s0 * 2, v.z - c0 * 2)) / 4, -.45, .45), n = Math.max(1, Math.ceil(dt * 120)), h = dt / n, L = S.base, x0 = v.v; let hard = 0, slide = 0;
   for (let q = 0; q < n; q++) {
     const { a, cap } = v.air ? { a: 0, cap: 0 } : push(v, gas, brake, hand, ground, hill); v.pull = a;
@@ -41,7 +41,7 @@ export function drive(v, { gas = 0, brake = 0, turn = 0, hand = false }, dt, env
       const x = v.v, ax = Math.abs(x), yk = x / L * Math.tan(v.st), most = cap * Math.sqrt(1 - Math.min(.8, (a / (cap || 1)) ** 2)) * .92, lat = clamp(yk * x, -most, most), goal = Math.atan(lat / G9), w = 7.5 / (1 + ax * .035);
       v.dphi += (w * w * (goal - v.phi) - 1.7 * w * v.dphi) * h; v.phi += v.dphi * h; const t = smooth(2, 5, ax), lean = ax > .5 ? G9 * Math.tan(v.phi) / (x || 1) : 0; v.r = yk + (lean - yk) * t; v.v += a * h; const skid = hand && ax > 5 ? -v.r * 1.4 : 0; v.vy += (skid - v.vy) * Math.min(1, 6 * h); if (hand && ax > 5) slide = .3;
     }
-    if (!gas && !v.air && Math.abs(v.v) < .16 && (brake < .02 || hand || v.halt > 0)) v.v = 0; if (hand && Math.abs(v.v) < .3) v.v = 0;
+    if (!gas && !v.air && Math.abs(v.v) < .16 && (brake < .02 || hand || v.brk > 0)) v.v = 0; if (hand && Math.abs(v.v) < .3) v.v = 0;
     v.a = wrap(v.a + v.r * h); const s = Math.sin(v.a), c = Math.cos(v.a), ox = v.x, oz = v.z; let vx = s * v.v + c * v.vy, vz = c * v.v - s * v.vy; v.x += vx * h; v.z += vz * h; let hitAny = false;
     const bounce = (nx, nz, e, f, share = 1) => { const into = vx * nx + vz * nz; if (into >= 0) return 0; const tx = vx - into * nx, tz = vz - into * nz, rub = Math.max(0, 1 - .35 * -into / (Math.hypot(tx, tz) + 1)); vx = tx * rub - into * e * nx * share + into * nx * (1 - share); vz = tz * rub - into * e * nz * share + into * nz * (1 - share); if (f) { const arm = (nx * c - nz * s) * f; v.r += clamp(arm * -into * .55, -2.5, 2.5) * share; } hitAny = true; return -into; };
     for (const f of S.hit) { const p = { x: v.x + s * f, z: v.z + c * f }, px = p.x, pz = p.z, w = W.resolve(p, S.r); if (w) { v.x += p.x - px; v.z += p.z - pz; hard = Math.max(hard, bounce(w[0], w[1], .18, f)); } }

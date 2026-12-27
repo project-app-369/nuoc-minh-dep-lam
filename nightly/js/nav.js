@@ -7,8 +7,9 @@ export class Nav {
     const n = X.length; this.comp = new Int32Array(n).fill(-1); const size = []; // pieces of the network; routes stay on the big one
     for (let s = 0; s < n; s++) if (this.comp[s] < 0) { const q = [s]; this.comp[s] = size.length; let c = 0; while (q.length) { const a = q.pop(); c++; for (const [b] of E[a]) if (this.comp[b] < 0) { this.comp[b] = size.length; q.push(b); } } size.push(c); }
     this.big = size.indexOf(Math.max(...size)); this.main = size[this.big] / n;
-    this.g = new Float32Array(n); this.from = new Int32Array(n); this.via = new Array(n); this.seen = new Int32Array(n); this.run = 0;
+    this.g = new Float32Array(n); this.from = new Int32Array(n); this.via = new Array(n); this.seen = new Int32Array(n); this.run = 0; this.shut = [new Map(), new Map()]; // pieces of street found closed, on foot and by vehicle
   }
+  close(x, z, drive) { const q = this.snap(x, z, drive); if (!q) return false; const M = this.shut[+!!drive], k = q.r.id + ':' + q.i; if (M.has(k)) return false; M.set(k, 1); return true; }
   ok(r, dir, drive) { return !(drive && (FOOT.has(r.k) || (r.o && dir < 0))); }
   snap(x, z, drive) { // nearest point on a street that belongs to the main network
     const W = this.W; let best = null, bd = 1e9; const i0 = Math.floor((x - W.x0) / 220), j0 = Math.floor((z - W.z0) / 220);
@@ -17,18 +18,18 @@ export class Nav {
     }
     if (best) { let i = -1; for (let q = 0; q <= best.s; q++) if (best.r.vert[q]) i++; best.i = i; } return best;
   }
-  route(ax, az, bx, bz, drive) {
+  route(ax, az, bx, bz, drive, head) { // head: which way the vehicle points; turning round in the street costs time
     const A = this.snap(ax, az, drive), B = this.snap(bx, bz, drive); if (!A || !B) return null; const { X, Z, E, g, from, via, seen } = this, run = ++this.run, tx = B.x, tz = B.z, H = [], best = drive ? 15 : 3, cost = (l, r) => l / (drive ? PACE[r.k] : 3), push = (f, n) => { let i = H.length; H.push([f, n]); while (i) { const p = (i - 1) >> 1; if (H[p][0] <= f) break; H[i] = H[p]; i = p; } H[i] = [f, n]; }, pop = () => { const t = H[0], v = H.pop(); if (H.length) { let i = 0; for (; ;) { let c = i * 2 + 1; if (c >= H.length) break; if (c + 1 < H.length && H[c + 1][0] < H[c][0]) c++; if (H[c][0] >= v[0]) break; H[i] = H[c]; i = c; } H[i] = v; } return t; };
-    const seed = (n, l, r) => { const c = cost(l, r); if (seen[n] === run && g[n] <= c) return; seen[n] = run; g[n] = c; from[n] = -1; via[n] = r; push(c + Math.hypot(X[n] - tx, Z[n] - tz) / best, n); };
+    const shut = this.shut[+!!drive], seed = (n, l, r) => { const c = cost(l, r); if (seen[n] === run && g[n] <= c) return; seen[n] = run; g[n] = c; from[n] = -1; via[n] = r; push(c + Math.hypot(X[n] - tx, Z[n] - tz) / best, n); };
     const a0 = A.r.nodes[A.i], a1 = A.r.nodes[A.i + 1], b0 = B.r.nodes[B.i], b1 = B.r.nodes[B.i + 1], len = (n, p) => Math.hypot(X[n] - p.x, Z[n] - p.z); let done = -1, total = 1e9, end = -1;
     if (A.r === B.r && A.i === B.i) { const fwd = len(a0, B) >= len(a0, A); if (this.ok(A.r, fwd ? 1 : -1, drive)) return this.pack([[A.x, A.z, A.r], [B.x, B.z, A.r]], bx, bz); }
-    if (this.ok(A.r, 1, drive)) seed(a1, len(a1, A), A.r); if (this.ok(A.r, -1, drive)) seed(a0, len(a0, A), A.r); if (!H.length) return null;
+    const back = head === undefined ? 0 : Math.sin(head) * (X[a1] - X[a0]) + Math.cos(head) * (Z[a1] - Z[a0]), late = 22 * PACE[A.r.k]; if (this.ok(A.r, 1, drive)) seed(a1, len(a1, A) + (back < 0 ? late : 0), A.r); if (this.ok(A.r, -1, drive)) seed(a0, len(a0, A) + (back > 0 ? late : 0), A.r); if (!H.length) return null;
     while (H.length) {
       const [f, n] = pop(); if (f >= total) break; const gn = g[n]; if (f > gn + Math.hypot(X[n] - tx, Z[n] - tz) / best + 1e-3) continue;
       if (n === b0 && this.ok(B.r, 1, drive)) { const c = gn + cost(len(b0, B), B.r); if (c < total) { total = c; end = n; } } if (n === b1 && this.ok(B.r, -1, drive)) { const c = gn + cost(len(b1, B), B.r); if (c < total) { total = c; end = n; } }
-      for (const [m, l, r, dir] of E[n]) { if (!this.ok(r, dir, drive)) continue; const c = gn + cost(l, r); if (seen[m] === run && g[m] <= c) continue; seen[m] = run; g[m] = c; from[m] = n; via[m] = r; push(c + Math.hypot(X[m] - tx, Z[m] - tz) / best, m); }
+      for (const [m, l, r, dir, i] of E[n]) { if (!this.ok(r, dir, drive)) continue; const c = gn + cost(l, r) + (shut.size && shut.has(r.id + ':' + i) ? 900 : 0); if (seen[m] === run && g[m] <= c) continue; seen[m] = run; g[m] = c; from[m] = n; via[m] = r; push(c + Math.hypot(X[m] - tx, Z[m] - tz) / best, m); }
     }
-    if (end < 0) return null; const P = [[B.x, B.z, B.r]]; for (let n = end; n >= 0; n = from[n]) P.push([X[n], Z[n], via[n]]); P.push([A.x, A.z, A.r]); P.reverse(); return this.pack(P, bx, bz);
+    if (end < 0) return null; const P = [[B.x, B.z, B.r]]; for (let n = end; n >= 0; n = from[n]) P.push([X[n], Z[n], via[n]]); P.push([A.x, A.z, A.r]); P.reverse(); { const is = (p, n) => p && p[0] === X[n] && p[1] === Z[n]; if (head !== undefined && (is(P[1], a0) && is(P[2], a1) || is(P[1], a1) && is(P[2], a0))) return this.route(ax, az, bx, bz, drive); } /* there and back on the same piece: then turn at once */ return this.pack(P, bx, bz);
   }
   pack(P, bx, bz) { // drop doubled points, measure, and find the turns
     const Q = P.filter((p, i) => !i || Math.hypot(p[0] - P[i - 1][0], p[1] - P[i - 1][1]) > .3); if (Q.length < 2) Q.push([Q[0][0] + .5, Q[0][1], Q[0][2]]); const at = [0]; for (let i = 1; i < Q.length; i++) at.push(at[i - 1] + Math.hypot(Q[i][0] - Q[i - 1][0], Q[i][1] - Q[i - 1][1]));

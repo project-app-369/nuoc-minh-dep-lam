@@ -16,13 +16,13 @@ export class Home {
   spot(p) { // a doorstep on the edge of the nearest street or alley, on the side one pointed at
     const r = this.A.G.world.nearestRoad(p.x, p.z, true); if (!r) return null; const ux = Math.sin(r.a), uz = Math.cos(r.a), e = (p.x - r.x) * -uz + (p.z - r.z) * ux > 0 ? 1 : -1, q = r.r.w / 2 + Math.min(1.1, .5 + (r.r.sw || 0) * .5), n = r.r.n; return { kind: 'nha', x: r.x - uz * q * e, z: r.z + ux * q * e, a: Math.atan2(uz * e, -ux * e), n: n ? /^(Hẻm|Đường|Quốc)/.test(n) ? n : `Đường ${n}` : 'Một con hẻm nhỏ' };
   }
-  set(s) { this.at = { x: +s.x.toFixed(1), z: +s.z.toFixed(1), a: +s.a.toFixed(2), n: s.n }; this.A.store.set('home', this.at); this.hide(); }
-  pick(done) { // the map opens; one tap moves the house, the button settles it
+  set(s) { this.at = { x: +s.x.toFixed(1), z: +s.z.toFixed(1), a: +s.a.toFixed(2), n: s.n, c: s.c ?? 1 }; this.A.store.set('home', this.at); this.hide(); }
+  pick(done, must, sub) { // the map opens; one tap moves the house, the button settles it. must: there is no way round choosing
     const A = this.A, now = this.at || this.spot(A.G.room || A.G.perch ? A.G.back || A.me : A.me); let last = now;
-    A.pickMap({ title: this.at ? 'Dời nhà tới đâu?' : 'Nhà của bạn ở đâu?', sub: 'Bấm vào một chỗ trên bản đồ', btn: 'Ở đây', now, snap: p => last = this.spot(p) || last, text: s => s === now && this.at ? 'Nhà bạn đang ở đây' : 'Chỉ mình bạn thấy vị trí này', ok: s => { this.set(s); A.toast(`Nhà của bạn: ${s.n}`); A.sound.chime(); done?.(true); }, no: () => { if (!this.at && now) this.set(now); done?.(false); } });
+    A.pickMap({ title: this.at?.c ? 'Dời nhà tới đâu?' : 'Nhà của bạn ở đâu?', sub: sub || 'Bấm vào một chỗ trên bản đồ', btn: 'Ở đây', now, snap: p => last = this.spot(p) || last, text: s => s === now && this.at ? 'Nhà bạn đang ở đây' : 'Ngủ dậy là ở đây. Chỉ mình bạn thấy vị trí này', ok: s => { this.set({ ...s, c: 1 }); A.toast(`Nhà của bạn: ${s.n}`); A.sound.chime(); done?.(true); }, no: () => { if (must && !this.at?.c) { setTimeout(() => { A.toast('Chọn một chỗ làm nhà đã nhé'); this.pick(done, must, sub); }, 60); return; } done?.(false); } });
   }
   first() { // right after the character is made
-    const A = this.A; this.asked = 1; this.pick(() => { A.toast(`Chào ${A.mine.name}! Nhà của bạn: ${this.at?.n || ''}`); A.me.doll.emote('mung'); A.life().ask('Bắt đầu từ đâu?', 'Xe của bạn sẽ đậu ngay bên cạnh. Lúc nào cũng về nhà được bằng nút Nhà.', [['Ở Bãi Trước, ngắm biển', null], [`Ở nhà mình, ${this.at.n}`, () => this.go(true)]]); });
+    const A = this.A; this.asked = 1; this.pick(() => { A.toast(`Chào ${A.mine.name}! Nhà của bạn: ${this.at?.n || ''}`); A.me.doll.emote('mung'); A.life().ask('Bắt đầu từ đâu?', 'Xe của bạn sẽ đậu ngay bên cạnh. Lúc nào cũng về nhà được bằng nút Nhà.', [['Ở Bãi Trước, ngắm biển', null], [`Ở nhà mình, ${this.at.n}`, () => this.go(true)]]); }, true, 'Bấm vào một chỗ trên bản đồ. Đi ngủ rồi là thức dậy ở đây');
   }
   go(cars) { const A = this.A, h = this.at; return A.goTo('Nhà của bạn', h.x, h.z, h.a, async () => { if (cars) this.fetch(true); }); }
   fetch(both, kind = 'bike') { // your own vehicles wait outside the door
@@ -50,7 +50,8 @@ export class Home {
   }
   hide() { const g = this.g; if (!g) return; this.g = null; g.removeFromParent(); g.traverse(m => { if (m.isMesh) { m.geometry.dispose(); if (m.material.map) { m.material.map.dispose(); m.material.dispose(); } } }); for (const [x, z] of this.posts) this.A.G.world.unpost(x, z); }
   tick(dt) {
-    const A = this.A, G = A.G, h = this.at; if ((this.t -= dt) > 0) return; this.t = .4; if (!h) { if (!this.asked && G.t > 4 && A.night().free && A.life().card.hidden) { this.asked = 1; this.set(this.spot(A.me)); A.life().ask('Bạn có nhà rồi đó', `Tạm thời nhà ở ${this.at.n}. Bạn muốn chọn chỗ khác không?`, [['Chọn trên bản đồ', () => setTimeout(() => this.pick())], ['Ở đây được rồi', null]]); } return; }
+    const A = this.A, G = A.G, h = this.at; if ((this.t -= dt) > 0) return; this.t = .4; if (!h?.c && !this.asked && G.t > 4 && A.night().free && A.life().card.hidden && (Y => Y < 22.8 && Y > 5)(A.sky.h)) { // a player from before there were homes, or one whose home was only put somewhere
+      this.asked = 1; if (!h) this.set({ ...this.spot(A.me), c: 0 }); A.life().ask('Nhà của bạn ở đâu?', `Đang tạm để ở ${this.at.n}. Ngủ nướng là thức dậy ở nhà, nên bạn chọn cho đúng chỗ nhé.`, [['Chọn trên bản đồ', () => setTimeout(() => this.pick(null, true))], ['Đúng chỗ này rồi', () => this.set({ ...this.at, c: 1 })]]); } if (!h) return;
     if (G.room) return; const o = G.ride || A.me, d = D(h, o); if (this.g && (d > 170 || this.name !== A.mine.name)) this.hide(); if (!this.g && d < 120 && G.world.chunks.get(G.world.ck(h.x, h.z))?.stage === 2) this.build();
   }
 }

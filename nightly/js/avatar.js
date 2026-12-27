@@ -1,6 +1,7 @@
 // Real human figures: loads them, dresses them in the chosen colours, and adds hats, glasses and bags.
 // Figures: Microsoft Rocketbox avatar library, MIT licence (see people/LICENSE.txt). Each file holds shape, bones, five expressions and pictures.
 import { soften, jointed } from './joints.js';
+import { roundHands } from './bantay.js';
 import * as THREE from 'three';
 import { Geo, rgb, at } from './geo.js';
 
@@ -48,7 +49,7 @@ function decode(d) {
   const g = d.g, n = g.n, G = new THREE.BufferGeometry(), P = raw(g.p, Int16Array), O = raw(g.o, Int8Array), pos = new Float32Array(n * 3), nor = new Float32Array(n * 3); for (let i = 0; i < n * 3; i++) { pos[i] = P[i] / 14000; nor[i] = O[i] / 127; }
   G.setAttribute('position', new THREE.BufferAttribute(pos, 3)); G.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); G.setAttribute('uv', new THREE.BufferAttribute(raw(g.u, Uint16Array), 2, true)); G.setAttribute('skinIndex', new THREE.BufferAttribute(raw(g.s, Uint8Array), 4)); G.setAttribute('skinWeight', new THREE.BufferAttribute(raw(g.w, Uint8Array), 4, true)); G.setAttribute('part', new THREE.BufferAttribute(Float32Array.from(raw(g.t, Uint8Array)), 1)); G.setIndex(new THREE.BufferAttribute(raw(g.i, Uint16Array), 1));
   G.morphTargetsRelative = true; G.morphAttributes.position = g.m.map(([I, D]) => { const A = new Float32Array(n * 3), q = raw(I, Uint16Array), e = raw(D, Int16Array); for (let i = 0; i < q.length; i++) for (let k = 0; k < 3; k++) A[q[i] * 3 + k] = e[i * 3 + k] / 4e5; return new THREE.BufferAttribute(A, 3); });
-  tailor(d, pos, G.attributes, G.morphAttributes.position.map(a => a.array)); soften(G); delete d.g; d.G = G; d.J = d.inv.map(m => new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().fromArray(m).invert())); d.B = {}; return d;
+  tailor(d, pos, G.attributes, G.morphAttributes.position.map(a => a.array)); roundHands(G, d.inv.map(m => new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().fromArray(m).invert())), d.h / 1.8); soften(G); delete d.g; d.G = G; d.J = d.inv.map(m => new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().fromArray(m).invert())); d.B = {}; return d;
 }
 // one body per person and build: every point moves away from the bone it hangs on
 export function shaped(d, build) {
