@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { Geo, at, rgb } from './geo.js';
 import { GEAR } from './avatar.js';
+import { CUTS } from './toc.js';
 const C = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, rgb(v)])), c = C({ gold: '#ffc93c', goldD: '#d99a1c', red: '#d8231c', wood: '#8a5a34', woodD: '#5f3a1f', white: '#fbf7ec', ink: '#1d222b', pink: '#f0567d', pinkL: '#ffc2d2', blue: '#1c7fd0', sky: '#8fd8ee', green: '#3fae6b', greenD: '#1f7a48', orange: '#f2692b', violet: '#7b4a9e', grey: '#aab4ba' });
 const ball = (r, w = 12, h = 9) => new THREE.SphereGeometry(r, w, h), rod = (r, l, n = 8, r2 = r) => new THREE.CylinderGeometry(r2, r, l, n), ring = (r, t, n = 24, a) => new THREE.TorusGeometry(r, t, 6, n, a), cone = (r, l, n = 10) => new THREE.ConeGeometry(r, l, n), cap = (r, a = 1.57) => new THREE.SphereGeometry(r, 22, 10, 0, 6.2832, 0, a), shape = (pts, depth = .012) => { const s = new THREE.Shape(pts.map(p => new THREE.Vector2(...p))); return new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: false }); };
 const heart = r => { const p = []; for (let i = 0; i < 28; i++) { const t = i / 28 * 6.2832; p.push([r * .062 * 16 * Math.sin(t) ** 3, r * .062 * (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t))]); } return p; }, star = (R, r, n = 5) => Array.from({ length: n * 2 }, (_, i) => { const a = i * Math.PI / n, q = i % 2 ? r : R; return [Math.sin(a) * q, Math.cos(a) * q]; });
@@ -81,11 +82,22 @@ export const STOCK = [
   ...[['moc-den', 'dau', 'Mũ hải đăng'], ['moc-khot', 'dau', 'Mũ bánh khọt'], ['moc-vuong', 'dau', 'Vương miện sò'], ['moc-phao', 'nguoi', 'Phao cứu hộ'], ['moc-may', 'lung', 'Cánh mây'], ['moc-oc', 'tay', 'Ốc biển']].map(([id, s, n]) => ({ ...G(id, s, n, 0), real: 1 })),
   ...[['hoi-mat', 'dau', 'Vương miện mặt trời', 'Chụp trời đẹp ở 5 chỗ ngắm để có'], ['hoi-canh', 'lung', 'Cánh pháo hoa', 'Xem trọn 3 đêm pháo hoa để có'], ['hoi-que', 'tay', 'Que sáng', 'Xem trọn một đêm nhạc để có']].map(([id, s, n, how]) => ({ ...G(id, s, n, 0), real: 1, how })),
 ];
+// everyday things: the same choices as at the start of the game, now bought in a shop. slot says which field of the look they set
+const B = (id, slot, n, p, set, o) => ({ id, slot, n, p, set, ...o }), PLAIN = { cut: { toc: '' }, ao: { ao: '', topC: '', botC: '', print: '' }, mau: { topC: '' }, quan: { botC: '' }, in: { print: '' }, mu: { hat: '' }, kinh: { glasses: 0 }, balo: { bag: '' } };
+export const plain = s => !!PLAIN[s];
+STOCK.push(
+  ...CUTS.map(c => B('cut-' + c.id, 'cut', c.n, c.f ? 60000 : 50000, { toc: c.id }, { f: c.f })),
+  ...[['bolo', 'Ba lỗ, quần đùi', 60000], ['sot', 'Áo phông, quần sọt', 90000], ['jean', 'Áo thun, jean', 140000], ['somi', 'Sơ mi, quần tây', 160000], ['hiphop', 'Hoodie hip hop', 190000], ['hocsinh', 'Đồng phục', 120000], ['lung', 'Áo phông, quần lửng', 100000], ['bo', 'Đồ bộ', 80000], ['aodai', 'Áo dài', 280000], ['baba', 'Bà ba', 130000], ['codo', 'Áo cờ đỏ', 90000]].map(([id, n, p]) => B('ao-' + id, 'ao', n, p, { ao: id })),
+  ...[['#0b8f9c', 'Xanh ngọc'], ['#e8442e', 'Đỏ cam'], ['#1685c9', 'Xanh trời'], ['#f7b118', 'Vàng nghệ'], ['#1f9d63', 'Xanh lá'], ['#fff3da', 'Kem'], ['#9447a8', 'Tím'], ['#f0567d', 'Hồng'], ['#25399a', 'Xanh đậm'], ['#262a33', 'Đen']].map(([c, n], i) => B('mau-' + i, 'mau', 'Áo ' + n.toLowerCase(), 40000, { topC: c })),
+  ...[['#f0dfbd', 'Kem'], ['#2b5c9c', 'Xanh jean'], ['#262a33', 'Đen'], ['#8a6a45', 'Nâu'], ['#4f7040', 'Rêu'], ['#8b95a3', 'Xám'], ['#c4543a', 'Gạch']].map(([c, n], i) => B('quan-' + i, 'quan', 'Quần ' + n.toLowerCase(), 40000, { botC: c })),
+  ...[['song', 'Sóng biển'], ['hoa', 'Hoa'], ['soc', 'Sọc'], ['caro', 'Ca rô'], ['bi', 'Chấm bi']].map(([k, n]) => B('in-' + k, 'in', 'In ' + n.toLowerCase(), 30000, { print: k })),
+  ...[['nonla', 'Nón lá', 35000], ['luoitrai', 'Mũ lưỡi trai', 60000], ['baohiem', 'Mũ bảo hiểm', 120000], ['taibeo', 'Mũ tai bèo', 50000], ['coi', 'Mũ cối', 70000]].map(([k, n, p]) => B('mu-' + k, 'mu', n, p, { hat: k })), B('kinh', 'kinh', 'Kính mát', 60000, { glasses: 1 }), B('balo', 'balo', 'Ba lô', 150000, { bag: '#f2692b' }));
 const by = new Map(STOCK.map(q => [q.id, q]));
 export const item = id => by.get(id), SLOTS = ['toc', 'dau', 'mat', 'nguoi', 'lung', 'tay'];
 export function cleanGear(L) { const out = []; for (const s of SLOTS) { const id = Array.isArray(L) && L.find(id => typeof id === 'string' && by.get(id)?.slot === s); if (id) out.push(id); } return out; }
 export function putOn(L, q) { // the same look with this thing on, or off when it is already worn
+  if (PLAIN[q.slot]) { const off = { ...L, ...PLAIN[q.slot] }; if (isOn(L, q)) return off; const N = { ...(q.slot === 'ao' ? off : L), ...q.set }, S = { cut: ['toc'], mu: ['dau'], balo: ['lung'] }[q.slot] || []; if (q.slot === 'cut') N.hat = ''; N.gear = (L.gear || []).filter(i => !S.includes(by.get(i)?.slot) && !(q.slot === 'kinh' && /^kinh/.test(i))); return N; }
   if (q.set) { const on = isOn(L, q); if (q.slot === 'dye') return { ...L, hairC: on ? '' : q.set.hairC }; return on ? { ...L, ao: '', print: '', topC: '', botC: '' } : { ...L, ...q.set }; }
-  const g = L.gear || [], on = g.includes(q.id); return { ...L, gear: cleanGear(on ? g.filter(i => i !== q.id) : [q.id, ...g.filter(i => by.get(i)?.slot !== q.slot)]), ...(!on && (q.slot === 'dau' || q.slot === 'toc') ? { hat: '' } : {}), ...(!on && q.slot === 'mat' ? { glasses: 0 } : {}), ...(!on && q.slot === 'lung' ? { bag: '' } : {}) };
+  const g = L.gear || [], on = g.includes(q.id); return { ...L, gear: cleanGear(on ? g.filter(i => i !== q.id) : [q.id, ...g.filter(i => by.get(i)?.slot !== q.slot)]), ...(!on && (q.slot === 'dau' || q.slot === 'toc') ? { hat: '', ...(q.slot === 'toc' ? { toc: '' } : {}) } : {}), ...(!on && q.slot === 'mat' ? { glasses: 0 } : {}), ...(!on && q.slot === 'lung' ? { bag: '' } : {}) };
 }
 export const isOn = (L, q) => q.set ? Object.entries(q.set).every(([k, v]) => (L[k] || '') === v) : (L.gear || []).includes(q.id);

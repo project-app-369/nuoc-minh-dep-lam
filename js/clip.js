@@ -5,8 +5,8 @@ import { Out, esc, wrap, fit, TAG, INK, CREAM, RED, GOLD, HEAD, BODY } from './o
 const W = 720, H = 1280, BPM = 128, BEAT = 60 / BPM, BAR = BEAT * 4, BARS = 8, END = 7 * BAR, TOTAL = BARS * BAR, MAX = 6; // 8 bars at 128 beats a minute are 15 seconds sharp
 const PRE = 1.9, POST = 3.6, CUTS = { 1: [7], 2: [3, 4], 3: [2, 2, 3] };
 const WORDS = {
-  nga: ['Tay lái lụa mà rách', 'Ôm đường cho đỡ nhớ', 'Té có nghệ thuật', 'Mặt đường: ủa quen quen', 'Hạ cánh hơi gấp'], cop: ['Tuýt! Mời tấp vô lề', 'Ra đường quên coi ngày', 'Xe ngon mà gặp chú', 'Hết hồn chưa'], hiem: ['Ủa ai kìa?!', 'Hên hết phần năm sau', 'Nói không ai tin luôn', 'Gặp ngoài đường nha']
-}, NAME = { nga: 'Té xe', cop: 'Bị tuýt còi', hiem: 'Gặp nhân vật hiếm' };
+  nga: ['Tay lái lụa mà rách', 'Ôm đường cho đỡ nhớ', 'Té có nghệ thuật', 'Mặt đường: ủa quen quen', 'Hạ cánh hơi gấp'], hiem: ['Ủa ai kìa?!', 'Hên hết phần năm sau', 'Nói không ai tin luôn', 'Gặp ngoài đường nha']
+}, NAME = { nga: 'Té xe', hiem: 'Gặp nhân vật hiếm' };
 const pick = a => a[Math.random() * a.length | 0], ease = t => 1 - (1 - t) ** 3;
 export const kindOf = () => typeof MediaRecorder === 'undefined' || !HTMLCanvasElement.prototype.captureStream ? '' : ['video/mp4;codecs=avc1.42E01F,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t)) || '';
 
@@ -92,6 +92,6 @@ function music(c, to, t0, P) {
     const f = N[BASS[b]]; if (!last) for (const k of [2, 3, 6, 7, 10, 11, 14, 15]) { osc(T + k * s16, 'sawtooth', f * (k % 4 === 3 ? 2 : 1), .12, .11); osc(T + k * s16, 'sine', f, .28, .13); } else { osc(T, 'sine', f, .5, 1.5); for (const x of ['A4', 'C5', 'E5', 'A5']) osc(T, 'triangle', N[x], .1, 1.6); }
     TUNE[b].split(' ').forEach((n, k) => { if (n === '.') return; const t = T + k * s16, h = N[n], o = osc(t, 'triangle', h * 1.03, .3, .42); o.frequency.exponentialRampToValueAtTime(h, t + .035); osc(t, 'square', h * 2, .035, .12); if (b > 3) osc(t + s16 * 1.5, 'triangle', h, .08, .3); });
   }
-  for (const p of P) { if (p.hit < 0 || p.a + p.hit > p.z) continue; const t = t0 + p.a + p.hit, k = p.m.kind; if (k === 'nga') { noise(t, 300, .5, .9, .4, 'lowpass'); osc(t, 'sine', 190, .7, .35).frequency.exponentialRampToValueAtTime(36, t + .3); noise(t + .05, 3200, 1.5, .4, .25); } if (k === 'cop') for (const e of [0, .22]) { const o = osc(t + e, 'square', 2350, .17, .19, .01), l = keep(c.createOscillator()), g = c.createGain(); l.frequency.value = 34; g.gain.value = 190; l.connect(g).connect(o.frequency); l.start(t + e); l.stop(t + e + .2); } if (k === 'hiem') ['E5', 'A5', 'C6'].forEach((n, i) => osc(t + i * .07, 'triangle', N[n] * 2, .22, .5)); }
+  for (const p of P) { if (p.hit < 0 || p.a + p.hit > p.z) continue; const t = t0 + p.a + p.hit, k = p.m.kind; if (k === 'nga') { noise(t, 300, .5, .9, .4, 'lowpass'); osc(t, 'sine', 190, .7, .35).frequency.exponentialRampToValueAtTime(36, t + .3); noise(t + .05, 3200, 1.5, .4, .25); } if (k === 'hiem') ['E5', 'A5', 'C6'].forEach((n, i) => osc(t + i * .07, 'triangle', N[n] * 2, .22, .5)); }
   return all;
 }

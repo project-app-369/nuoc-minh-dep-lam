@@ -5,6 +5,8 @@ import { World } from './world.js';
 import * as M from './models.js';
 import * as MORE from './rooms2.js';
 import { CAFE } from './eats.js';
+import { SHOP } from './tiem.js';
+import { tiem } from './tiem2.js';
 
 export const Cy = (a, b, h, n = 14) => new THREE.CylinderGeometry(a, b, h, n), Sp = (r, w = 12, h = 9) => new THREE.SphereGeometry(r, w, h), Bx = (x, y, z) => new THREE.BoxGeometry(x, y, z), lathe = (p, n = 20) => new THREE.LatheGeometry(p.map(q => new THREE.Vector2(q[0], q[1])), n);
 export const canvas = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
@@ -111,5 +113,5 @@ export function spiral(W, id, name, o) {
 const christ = W => spiral(W, 'christ', 'Bên trong tượng Chúa Kitô', { steps: STEPS, wall: ['#d6ccb7', '#cec3ac'], out: 'Cửa ra vai tượng', hint: 'bậc lên tới vai tượng' });
 const MAKE = { church, market, museum, christ, bachdinh: MORE.bachdinh, langong: MORE.langong, nietban: MORE.nietban, haidang: MORE.haidang, tram: MORE.tram, ham: MORE.ham }, made = {};
 export const ROOMS = { church: 'Nhà thờ Vũng Tàu', market: 'Chợ Vũng Tàu', museum: 'Bảo tàng Bà Rịa - Vũng Tàu', christ: 'Bên trong tượng Chúa Kitô', bachdinh: 'Bên trong Bạch Dinh', langong: 'Lăng Ông Nam Hải', nietban: 'Niết Bàn Tịnh Xá', haidang: 'Bên trong hải đăng', tram: 'Tầng hầm trạm dịch vụ', ham: 'Hầm đi bộ qua đường Thùy Vân' };
-for (const k in CAFE) ROOMS['cf-' + k] = CAFE[k].n;
-export function getRoom(id, W) { return made[id] ??= id.startsWith('cf-') ? MORE.cafe(W, id.slice(3)) : MAKE[id](W); }
+for (const k in CAFE) ROOMS['cf-' + k] = CAFE[k].n; for (const k in SHOP) ROOMS['sh-' + k] = SHOP[k].n;
+export function getRoom(id, W) { return made[id] ??= id.startsWith('sh-') ? tiem(W, id.slice(3)) : id.startsWith('cf-') ? MORE.cafe(W, id.slice(3)) : MAKE[id](W); }
