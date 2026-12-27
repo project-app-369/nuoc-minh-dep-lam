@@ -2,11 +2,11 @@
 // underpasses, playgrounds and what stands on the sand. Which things exist comes from news reports of 2025 and 2026;
 // outlines of the squares come from OpenStreetMap. The exact spot of the bridge, of four stations and of the small things is our own guess.
 import * as THREE from 'three';
-import { Geo, View, rgb, at, rng } from './geo.js';
+import { Geo, View, rgb, at, rng, shape, DRY } from './geo.js';
 import { LINE } from './seafront-at.js';
 import { KE } from './ke.js';
 
-const Cy = (a, b, h, n = 12) => new THREE.CylinderGeometry(a, b, h, n), Sp = (r, w = 12, h = 8) => new THREE.SphereGeometry(r, w, h), Co = (r, h, n = 10) => new THREE.ConeGeometry(r, h, n), To = (R, r, n = 18, a = 6.2832, m = 6) => new THREE.TorusGeometry(R, r, m, n, a), Bx = (w, h, d) => new THREE.BoxGeometry(w, h, d), PI = Math.PI;
+const Cy = shape((a, b, h, n = 12) => new THREE.CylinderGeometry(a, b, h, n)), Sp = shape((r, w = 12, h = 8) => new THREE.SphereGeometry(r, w, h)), Co = shape((r, h, n = 10) => new THREE.ConeGeometry(r, h, n)), To = shape((R, r, n = 18, a = 6.2832, m = 6) => new THREE.TorusGeometry(R, r, m, n, a)), Bx = shape((w, h, d) => new THREE.BoxGeometry(w, h, d)), PI = Math.PI;
 const N = LINE.length, FROM = 34; // where the open park begins, north of Quảng trường Bãi Sau
 const P0 = (i, o) => { const a = Math.max(0, Math.min(N - 1.001, i)), k = a | 0, t = a - k, p = LINE[k], q = LINE[k + 1], m = j => p[j] + (q[j] - p[j]) * t, nx = m(2), nz = m(3); return [m(0) + nx * o, m(1) + nz * o, Math.atan2(nx, nz), m(4)]; };
 export const place = P0;

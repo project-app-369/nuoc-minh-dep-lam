@@ -3,9 +3,9 @@
 // Mũi Vọng Cảnh 3.6 m above the paving with a café below, broad stairs to the sand, exhibition and car parks joined by an arc bridge).
 // Where exactly the stage and the fountain lie, and what the pavilions look like, is our own guess.
 import * as THREE from 'three';
-import { rgb, at, rng } from './geo.js';
+import { rgb, at, rng, shape, DRY } from './geo.js';
 
-const PI = Math.PI, Cy = (a, b, h, n = 12) => new THREE.CylinderGeometry(a, b, h, n), Bx = (w, h, d) => new THREE.BoxGeometry(w, h, d), Sp = (r, w = 10, h = 7) => new THREE.SphereGeometry(r, w, h), To = (R, r, n = 40, a = 6.2832) => new THREE.TorusGeometry(R, r, 6, n, a), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), smooth = t => t * t * (3 - 2 * t);
+const PI = Math.PI, Cy = shape((a, b, h, n = 12) => new THREE.CylinderGeometry(a, b, h, n)), Bx = shape((w, h, d) => new THREE.BoxGeometry(w, h, d)), Sp = shape((r, w = 10, h = 7) => new THREE.SphereGeometry(r, w, h)), To = shape((R, r, n = 40, a = 6.2832) => new THREE.TorusGeometry(R, r, 6, n, a)), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), smooth = t => t * t * (3 - 2 * t);
 // Square coordinates: u runs along Thùy Vân to the north-east, v from the street to the sea; the tower stands at (-3, 56), Lê Hồng Phong comes in along u = 0.
 export const SQ = { x: 2418, z: -133.5, a: .951 }; const S = Math.sin(SQ.a), C = Math.cos(SQ.a), BASE = 3.4;
 const uv = (x, z) => [(x - SQ.x) * C - (z - SQ.z) * S, (x - SQ.x) * S + (z - SQ.z) * C], xz = (u, v) => [SQ.x + u * C + v * S, SQ.z - u * S + v * C];

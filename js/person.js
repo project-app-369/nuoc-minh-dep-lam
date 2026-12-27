@@ -70,6 +70,7 @@ export class Person {
     const k = this.k = this.h / d.h; m.scale.setScalar(k); this.hipY = this.hip * k; if (this.snap) this.pose4(this.snap); this.pose();
   }
   upright(side) { this.rot[0][1] -= ROLL * side; this.sqv -= .8; } // one full turn was made on the ground; forget it
+  detail(tier) { if (tier < 0 || tier === this.tier || this.tier > 1) return; this.tier = tier; this.setLook(this.look); } // finer when near, light again when far
   upgrade(tier) { if (tier > this.tier) { this.tier = tier; this.setLook(this.look); } } // sharper face for someone the camera comes close to
   setMood(m) { this.mood = m; }
   emote(id, mood) { const e = EMOTES[id]; if (!e) return; this.em = { id, t: 0, d: e.t, back: this.em?.back ?? this.mood }; this.fg = null; this.sqv += id === 'noi' ? .5 : -1.5; // a little dip before every gesture

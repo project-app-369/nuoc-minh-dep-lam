@@ -1,11 +1,11 @@
 // Well-known cafés and restaurants. Names and addresses come from travel articles, positions and outlines from open map data; fronts follow what the articles say, the rest is our own drawing.
 import * as THREE from 'three';
-import { rgb, at, rng } from './geo.js';
+import { rgb, at, rng, shape, DRY } from './geo.js';
 import { FOOT } from './real-at.js';
 import { EAT } from './eats-at.js';
 
-const Cy = (a, b, h, n = 12) => new THREE.CylinderGeometry(a, b, h, n), Sp = (r, w = 10, h = 8) => new THREE.SphereGeometry(r, w, h), Co = (r, h, n = 10) => new THREE.ConeGeometry(r, h, n), To = (R, r, n = 16, a = 6.2832) => new THREE.TorusGeometry(R, r, 6, n, a), Bx = (w, h, d) => new THREE.BoxGeometry(w, h, d), Ro = r => new THREE.IcosahedronGeometry(r, 0), PI = Math.PI;
-const arch = (w, h, n = 10) => { const s = new THREE.Shape(), r = w / 2; s.moveTo(-r, 0).lineTo(-r, h - r).absarc(0, h - r, r, PI, 0, true).lineTo(r, 0).closePath(); return new THREE.ShapeGeometry(s, n); };
+const Cy = shape((a, b, h, n = 12) => new THREE.CylinderGeometry(a, b, h, n)), Sp = shape((r, w = 10, h = 8) => new THREE.SphereGeometry(r, w, h)), Co = shape((r, h, n = 10) => new THREE.ConeGeometry(r, h, n)), To = shape((R, r, n = 16, a = 6.2832) => new THREE.TorusGeometry(R, r, 6, n, a)), Bx = shape((w, h, d) => new THREE.BoxGeometry(w, h, d)), Ro = shape(r => new THREE.IcosahedronGeometry(r, 0)), PI = Math.PI;
+const arch = shape((w, h, n = 10) => { const s = new THREE.Shape(), r = w / 2; s.moveTo(-r, 0).lineTo(-r, h - r).absarc(0, h - r, r, PI, 0, true).lineTo(r, 0).closePath(); return new THREE.ShapeGeometry(s, n); });
 
 // The look of each place, shared by the outside (here) and the inside (js/rooms2.js).
 export const CAFE = {

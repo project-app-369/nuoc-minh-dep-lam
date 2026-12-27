@@ -1,10 +1,10 @@
 // Church, lighthouse, markets, squares and beaches, on the outlines of OpenStreetMap.
 import * as THREE from 'three';
-import { rgb, at, rng } from './geo.js';
+import { rgb, at, rng, shape, DRY } from './geo.js';
 import { STALLS, BEACH } from './sights-at.js';
 
-const Cy = (a, b, h, n = 14) => new THREE.CylinderGeometry(a, b, h, n), Sp = (r, w = 12, h = 9) => new THREE.SphereGeometry(r, w, h), Co = (r, h, n = 10) => new THREE.ConeGeometry(r, h, n), To = (R, r, n = 20, a = 6.2832) => new THREE.TorusGeometry(R, r, 6, n, a), La = (p, n = 22) => new THREE.LatheGeometry(p.map(v => new THREE.Vector2(...v)), n), Bx = (w, h, d) => new THREE.BoxGeometry(w, h, d), Ro = r => new THREE.IcosahedronGeometry(r, 0), PI = Math.PI;
-const arch = (w, h, n = 10) => { const s = new THREE.Shape(), r = w / 2; s.moveTo(-r, 0).lineTo(-r, h - r).absarc(0, h - r, r, PI, 0, true).lineTo(r, 0).closePath(); return new THREE.ShapeGeometry(s, n); };
+const Cy = shape((a, b, h, n = 14) => new THREE.CylinderGeometry(a, b, h, n)), Sp = shape((r, w = 12, h = 9) => new THREE.SphereGeometry(r, w, h)), Co = shape((r, h, n = 10) => new THREE.ConeGeometry(r, h, n)), To = shape((R, r, n = 20, a = 6.2832) => new THREE.TorusGeometry(R, r, 6, n, a)), La = shape((p, n = 22) => new THREE.LatheGeometry(p.map(v => new THREE.Vector2(...v)), n)), Bx = shape((w, h, d) => new THREE.BoxGeometry(w, h, d)), Ro = shape(r => new THREE.IcosahedronGeometry(r, 0)), PI = Math.PI;
+const arch = shape((w, h, n = 10) => { const s = new THREE.Shape(), r = w / 2; s.moveTo(-r, 0).lineTo(-r, h - r).absarc(0, h - r, r, PI, 0, true).lineTo(r, 0).closePath(); return new THREE.ShapeGeometry(s, n); });
 
 export function buildSights(W, T, { portal }) {
   const { frame, solid, seg, post, hold, steps, urn, signs, top, K } = T, R = rng(51);

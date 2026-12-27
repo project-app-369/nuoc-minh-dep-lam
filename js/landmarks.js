@@ -3,7 +3,7 @@ import { buildSeafront } from './seafront.js';
 import { buildThangTam } from './thangtam.js';
 import { buildYards } from './yards.js';
 import * as THREE from 'three';
-import { Geo, View, rgb, at } from './geo.js';
+import { Geo, View, rgb, at, REG } from './geo.js';
 import { SPOTS, ABOUT, buildSpots } from './spots.js';
 import { SCHOOL_PLACES } from './schools.js';
 import { AT } from './spots-at.js';
@@ -42,7 +42,7 @@ const Cy = (a, b, h, n = 16) => new THREE.CylinderGeometry(a, b, h, n), Sp = (r,
 const folds = (g, n, k, y0, y1) => { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), t = Math.max(0, Math.min(1, (y1 - y) / (y1 - y0))), f = 1 + Math.sin(Math.atan2(z, x) * n + y * .35) * k * t; p.setX(i, x * f); p.setZ(i, z * f); } g.computeVertexNormals(); return g; };
 
 export function buildLandmarks(W) {
-  const top = {}, add = g => { weather(g, -99); const m = new THREE.Mesh(g.build(), W.mat); m.castShadow = m.receiveShadow = true; W.root.add(m); return m; }, wall = (P, t) => P.forEach((p, i) => { const q = P[(i + 1) % P.length]; W.addWall(p[0], p[1], q[0], q[1], t); }), ring = (x, z, r, t, n = 12) => wall(Array.from({ length: n }, (_, i) => [x + Math.cos(i / n * 6.2832) * r, z + Math.sin(i / n * 6.2832) * r]), t);
+  REG.length = 0; REG.open = true; const L0 = [], top = {}, add = g => { weather(g, -99); const m = new THREE.Mesh(g.build(), W.mat); m.castShadow = m.receiveShadow = true; W.root.add(m); L0.push(m); return m; }, wall = (P, t) => P.forEach((p, i) => { const q = P[(i + 1) % P.length]; W.addWall(p[0], p[1], q[0], q[1], t); }), ring = (x, z, r, t, n = 12) => wall(Array.from({ length: n }, (_, i) => [x + Math.cos(i / n * 6.2832) * r, z + Math.sin(i / n * 6.2832) * r]), t);
   const site = s => { const q = W.sites.find(o => o.s === s); if (!q) return null; const P = []; for (let i = 0; i < q.p.length; i += 2) P.push([q.p[i] / 10, q.p[i + 1] / 10]); let hi = -1e9; for (const p of P) hi = Math.max(hi, W.height(p[0], p[1])); return { P, y: hi + .15, ...axis(P) }; };
   const faces = (G, o, w, d, y0, y1, col, bw, n) => { for (const [an, l, e] of [[0, w, d], [Math.PI / 2, d, w], [Math.PI, w, d], [-Math.PI / 2, d, w]]) { const A = o.a + an, fx = Math.sin(A), fz = Math.cos(A), P = (u, t) => [o.x + fx * e / 2 + fz * u, t, o.z + fz * e / 2 - fx * u]; G.quad(P(-l / 2, y0), P(l / 2, y0), P(l / 2, y1), P(-l / 2, y1), col, Math.max(1, Math.round(l / bw)), n); } };
   W.portals = [];
@@ -64,8 +64,8 @@ export function buildLandmarks(W) {
   for (const k of W.keep) W.sites.push({ x: k.x, z: k.z, clear: k.r });
   // doors of the big buildings: the first free ground in front of the facade, seen from its middle
   const inside = () => { const T = RT.top, b = T['bach-dinh'], hd = T['hai-dang'], L = [['bachdinh', 'Bạch Dinh', b[0], b[2], -.8, 8], ['langong', 'Lăng Ông Nam Hải', 931.3, 477.1, .905, 2], ['nietban', 'Niết Bàn Tịnh Xá', 219, 1533, -.72, 6], ['haidang', 'hải đăng', hd[0], hd[2], .3, 4]]; for (const [go, n, x, z, a, r0] of L) { let r = r0; while (r < 34 && W.resolve({ x: x + Math.sin(a) * r, z: z + Math.cos(a) * r }, .5)) r += .5; for (let q = r; q < 34; q += .5) if (W.resolve({ x: x + Math.sin(a) * q, z: z + Math.cos(a) * q }, .5)) r = q + .5; r += .9; portal(go, n, x + Math.sin(a) * r, z + Math.cos(a) * r, x, z); } W.lookouts.haidang = { room: 'haidang', n: 'Ban công hải đăng', x: hd[0], z: hd[2], y: hd[1] - 23 + 17.35, r: 2.3, r0: 1.4, a: -2.2 }; };
-  const RT = buildReal(W, PLACES); buildCity(W, RT, site); buildSights(W, RT, { portal }); buildEats(W, RT, { portal }); buildYards(W, RT); buildSeafront(W, RT, { portal }); buildThangTam(W, RT); inside(); W.real = RT; finishReal(W, RT); Object.assign(top, RT.top);
-  buildSpots(W); for (const p of SCHOOL_PLACES) W.boards.push({ x: p.at[3], z: p.at[4], o: p });
+  const RT = buildReal(W, PLACES); buildCity(W, RT, site); buildSights(W, RT, { portal }); buildEats(W, RT, { portal }); buildYards(W, RT); buildSeafront(W, RT, { portal }); buildThangTam(W, RT); inside(); W.real = RT; finishReal(W, RT); for (const m of L0) W.lod.own(m); Object.assign(top, RT.top);
+  buildSpots(W); REG.open = false; for (const p of SCHOOL_PLACES) W.boards.push({ x: p.at[3], z: p.at[4], o: p });
   for (const p of PLACES) { if (p.spot) continue; const t = top[p.id] || [p.x, W.height(p.x, p.z) + 13, p.z]; W.label(p.n, t[0], t[1], t[2], 620); }
   const rg = new THREE.TorusGeometry(1.1, .07, 8, 36).rotateX(Math.PI / 2), rm = new THREE.MeshBasicMaterial({ color: '#ffd24a', transparent: true, opacity: .95 }), cg = new THREE.CylinderGeometry(1.1, 1.1, 2.2, 28, 1, true), cm = new THREE.MeshBasicMaterial({ color: '#ffd24a', transparent: true, opacity: .16, side: THREE.DoubleSide, depthWrite: false });
   for (const p of W.portals) { const y = W.height(p.x, p.z), r = new THREE.Mesh(rg, rm), c = new THREE.Mesh(cg, cm); r.position.set(p.x, y + .3, p.z); c.position.set(p.x, y + 1.3, p.z); W.root.add(r, c); W.anim.push(t => { r.position.y = y + .35 + (Math.sin(t * 2) * .5 + .5) * 1.7; }); }

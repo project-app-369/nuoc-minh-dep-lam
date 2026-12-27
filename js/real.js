@@ -1,13 +1,14 @@
 // Places drawn full size on their real footprints. Outlines, positions and the ground plan come from OpenStreetMap;
 // shapes, heights and colours follow published descriptions. What no source tells (faces, ornaments) is our own drawing.
 import * as THREE from 'three';
-import { Geo, View, rgb, at, rng } from './geo.js';
+import { Lod } from './lod.js';
+import { Geo, View, rgb, at, rng, shape, DRY } from './geo.js';
 import { LAYER, weather } from './detail.js';
 import { EAT } from './eats-at.js';
 import { Pen, C } from './spots.js';
 import { FOOT } from './real-at.js';
 
-const Cy = (a, b, h, n = 14) => new THREE.CylinderGeometry(a, b, h, n), Sp = (r, w = 14, h = 10) => new THREE.SphereGeometry(r, w, h), Co = (r, h, n = 10) => new THREE.ConeGeometry(r, h, n), To = (R, r, n = 20, a = 6.2832) => new THREE.TorusGeometry(R, r, 6, n, a), Ca = (r, l) => new THREE.CapsuleGeometry(r, l, 4, 10), La = (p, n = 22) => new THREE.LatheGeometry(p.map(v => new THREE.Vector2(...v)), n), Bx = (w, h, d) => new THREE.BoxGeometry(w, h, d), Ro = r => new THREE.IcosahedronGeometry(r, 0);
+const Cy = shape((a, b, h, n = 14) => new THREE.CylinderGeometry(a, b, h, n)), Sp = shape((r, w = 14, h = 10) => new THREE.SphereGeometry(r, w, h)), Co = shape((r, h, n = 10) => new THREE.ConeGeometry(r, h, n)), To = shape((R, r, n = 20, a = 6.2832) => new THREE.TorusGeometry(R, r, 6, n, a)), Ca = shape((r, l) => new THREE.CapsuleGeometry(r, l, 4, 10)), La = shape((p, n = 22) => new THREE.LatheGeometry(p.map(v => new THREE.Vector2(...v)), n)), Bx = shape((w, h, d) => new THREE.BoxGeometry(w, h, d)), Ro = shape(r => new THREE.IcosahedronGeometry(r, 0));
 const smooth = t => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
 const PI = Math.PI;
 
@@ -31,7 +32,7 @@ export const inRing = (x, z) => Math.hypot(x - 1970, z + 493) < 82;
 // ---------- lettering ----------
 class Signs {
   constructor(low) { this.k = low ? .5 : 1; this.L = []; this.x = this.y = 0; }
-  put(P, t, u, y, v, w, h, bg, fg, turn = 0) { this.L.push({ t, bg, fg, a: Math.min(8, Math.max(1, w / h)), q: [[-1, 0], [1, 0], [1, 1], [-1, 1]].map(([a, b]) => { const c = Math.cos(turn), s = Math.sin(turn), o = a * w / 2; return P.p(u + c * o, y + b * h, v - s * o); }), n: [Math.sin(P.a + turn), Math.cos(P.a + turn)] }); }
+  put(P, t, u, y, v, w, h, bg, fg, turn = 0) { if (DRY.mute) return; this.L.push({ t, bg, fg, a: Math.min(8, Math.max(1, w / h)), q: [[-1, 0], [1, 0], [1, 1], [-1, 1]].map(([a, b]) => { const c = Math.cos(turn), s = Math.sin(turn), o = a * w / 2; return P.p(u + c * o, y + b * h, v - s * o); }), n: [Math.sin(P.a + turn), Math.cos(P.a + turn)] }); }
   build() {
     const W = 2048, h = 64; let x = 0, y = 0; for (const s of this.L) { const w = Math.round(h * s.a); if (x + w > W) { x = 0; y += h; } s.x = x; s.y = y; s.w = w; x += w; } const H = 2 ** Math.ceil(Math.log2(y + h)), c = document.createElement('canvas'); c.width = W * this.k; c.height = H * this.k; const g = c.getContext('2d'); g.scale(this.k, this.k); g.textAlign = 'center'; g.textBaseline = 'middle'; const P = [], N = [], U = [], I = [];
     for (const s of this.L) { if (s.bg) { g.fillStyle = s.bg; g.fillRect(s.x, s.y, s.w, h); g.strokeStyle = s.fg; g.globalAlpha = .6; g.lineWidth = 2; g.strokeRect(s.x + 4, s.y + 4, s.w - 8, h - 8); g.globalAlpha = 1; } let z = s.bg ? 40 : 54; g.fillStyle = s.fg; do g.font = `800 ${z}px "Be Vietnam Pro",system-ui,sans-serif`; while (g.measureText(s.t).width > s.w - (s.bg ? 26 : 6) && --z > 12); g.fillText(s.t, s.x + s.w / 2, s.y + h / 2 + 2);
@@ -44,10 +45,9 @@ class Signs {
 const K = { red: rgb('#b3261e'), lac: rgb('#8f1f1a'), gold: rgb('#e6b43c'), tile: rgb('#b4532f'), tile2: rgb('#9c3f26'), ochre: rgb('#f0c667'), cream: rgb('#f5e8c8'), white: rgb('#f8f5ec'), marble: rgb('#f4f1ea'), grey: rgb('#8f9193'), granite: rgb('#a8a6a2'), dark: rgb('#55585c'), bronze: rgb('#8a5a2e'), redbronze: rgb('#a8502c'), black: rgb('#3a332b'), wood: rgb('#7a4326'), green: rgb('#4c7f3a'), jade: rgb('#3f8a6b'), stone: rgb('#cbbfa9'), step: rgb('#d9cfbc'), pave: rgb('#c3b7a6'), glass: rgb('#7fb0c8'), night: rgb('#33302c'), water: rgb('#4fb3c0'), pink: rgb('#e0568c'), steel: rgb('#b9c2c6') };
 
 export function buildReal(W, PLACES) {
-  const frames = [], signs = new Signs(W.low), lod = [], R = rng(2026);
-  W.lodded = lod;
+  const frames = [], signs = new Signs(W.low), lod = W.lod = new Lod(W), R = rng(2026);
   // A frame standing on the ground: y is the highest ground under it, lo the lowest.
-  const frame = (x, z, a, w, d, f, reach = 700) => { let y = -1e9, lo = 1e9; for (const u of [-.5, -.25, 0, .25, .5]) for (const v of [-.5, -.25, 0, .25, .5]) { const h = W.height(x + Math.cos(a) * u * w + Math.sin(a) * v * d, z - Math.sin(a) * u * w + Math.cos(a) * v * d); y = Math.max(y, h); lo = Math.min(lo, h); } frames.push([x, z, a, w, d]); const G = new Geo(), P = new Pen(G, x, y + .1, z, a); P.lo = lo - y - .5; P.tiles = (A, B, D, E, col, su, sv) => { G.L = LAYER.tile; G.quad(P.p(...A), P.p(...B), P.p(...D), P.p(...E), col, su, sv); G.L = 0; }; P.wall = (l, A, B, D, E, col, su, sv) => { G.L = LAYER[l]; G.quad(P.p(...A), P.p(...B), P.p(...D), P.p(...E), col, su, sv); G.L = 0; }; f(P); weather(G, P.y); const m = new THREE.Mesh(G.build(), W.mat); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; W.root.add(m); lod.push([m, x, z, reach]); return P; };
+  const frame = (x, z, a, w, d, f, reach = 700) => { let y = -1e9, lo = 1e9; for (const u of [-.5, -.25, 0, .25, .5]) for (const v of [-.5, -.25, 0, .25, .5]) { const h = W.height(x + Math.cos(a) * u * w + Math.sin(a) * v * d, z - Math.sin(a) * u * w + Math.cos(a) * v * d); y = Math.max(y, h); lo = Math.min(lo, h); } frames.push([x, z, a, w, d]); return lod.add(x, z, reach, () => { const G = new Geo(), P = new Pen(G, x, y + .1, z, a); P.lo = lo - y - .5; P.tiles = (A, B, D, E, col, su, sv) => { G.L = LAYER.tile; G.quad(P.p(...A), P.p(...B), P.p(...D), P.p(...E), col, su, sv); G.L = 0; }; P.wall = (l, A, B, D, E, col, su, sv) => { G.L = LAYER[l]; G.quad(P.p(...A), P.p(...B), P.p(...D), P.p(...E), col, su, sv); G.L = 0; }; f(P); weather(G, P.y); return { G, P }; }); };
   const solid = (P, u, v, w, d, top = 8) => { const q = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => P.p(u + a * w / 2, 0, v + b * d / 2)); q.forEach((p, i) => { const e = q[(i + 1) % 4]; W.addWall(p[0], p[2], e[0], e[2], P.y + top); }); }, seg = (P, a, b, top = 4) => { const p = P.p(a[0], 0, a[1]), q = P.p(b[0], 0, b[1]); W.addWall(p[0], p[2], q[0], q[2], P.y + top); }, post = (P, u, v, r) => { const p = P.p(u, 0, v); W.addPost(p[0], p[2], r); }, hold = (P, w, d) => { const q = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => P.p(a * w / 2, 0, b * d / 2)); W.sites.push({ p: q.flatMap(p => [Math.round(p[0] * 10), Math.round(p[2] * 10)]) }, { x: P.x, z: P.z, clear: Math.min(w, d) / 2 }); };
   const top = {};
 
@@ -111,8 +111,8 @@ export function buildReal(W, PLACES) {
     for (const e of [-1, 1]) for (let i = 0; i < 3; i++) { const t = e * (1.15 + i * .3), u = Math.sin(t) * 13.6, v = Math.cos(t) * 13.6, p = (q, m, c) => P.add(q, at(u, 0, v, 0, t + PI).multiply(m), c); p(Bx(3, .4, 1.1), at(0, .2, 0), K.step); p(Bx(2.5, 2.7, .35), at(0, 1.7, 0), dk); p(Bx(2.8, .24, .6), at(0, 3.12, 0), K.marble); p(Bx(2.2, .3, .04), at(0, 2.72, .19), K.gold); for (let k = 0; k < 9; k++) for (const s of [-1, 1]) p(Bx(.85, .05, .03), at(s * .52, 2.35 - k * .21, .19), rgb('#e3d9a8')); p(La([[0, 0], [.2, 0], [.26, .3], [.12, .45]], 10), at(0, .4, .5), K.bronze); post(P, u, v, 1.2); }
     urn(P, 0, .1, 8.7, 1.7); for (const e of [-1, 1]) { for (let i = 0; i < 6; i++) P.add(Sp(.2, 7, 5), at(e * (1.4 + i * .42), 1.25, 5.3), i % 2 ? K.red : K.gold); P.add(To(.75, .17, 18), at(e * 2.1, 1.2, 9.4, -.35), K.green); for (let i = 0; i < 9; i++) P.add(Sp(.13, 6, 5), at(e * 2.1 + Math.cos(i * .698) * .75, 1.2 + Math.sin(i * .698) * .7, 9.55 + Math.sin(i * .698) * -.25), i % 2 ? K.red : K.gold); }
     for (const e of [-1, 1]) { for (let i = 0; i < 6; i++) cypress(P, e * 6.8, 22 + i * 5.2, 3.8); for (const v of [24.6, 35, 45.4]) { P.box(e * 5.9, 0, v, .6, .45, 2, K.step); } for (let i = 0; i < 4; i++) { const t = e * (2.2 + i * .28); cypress(P, Math.sin(t) * 17.6, Math.cos(t) * 17.6, 4.6); } } flagRed(P, 8.6, 0, 16.5, 11, 3.4);
-    solid(P, 0, 0, 10.4, 10.4, 12); post(P, 0, 8.7, 1); W.sites.push({ x: X, z: Z, clear: 20 }, { x: 1985, z: -501, clear: 9 }, { x: 1997, z: -508, clear: 9 }); const m = new THREE.Mesh(g.build(), W.mat); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; W.root.add(m); lod.push([m, X, Z, 1100]); top['dai-liet-si'] = [X, M.y + 16.5, Z];
+    solid(P, 0, 0, 10.4, 10.4, 12); post(P, 0, 8.7, 1); W.sites.push({ x: X, z: Z, clear: 20 }, { x: 1985, z: -501, clear: 9 }, { x: 1997, z: -508, clear: 9 }); const m = new THREE.Mesh(g.build(), W.mat); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; W.root.add(m); lod.own(m, 2500); top['dai-liet-si'] = [X, M.y + 16.5, Z];
   }
   return { R2: frames, frame, F, solid, seg, post, hold, steps, dragon, curl, column, doors, urn, lion, cypress, pot, flagRed, star, temple, buddha, figure, signs, top, lod, R, K };
 }
-export function finishReal(W, T) { W.root.add(T.signs.build()); W.anim.push(() => { const c = W.eye; if (c) for (const [m, x, z, r] of T.lod) m.visible = Math.hypot(x - c.x, z - c.z) < r + (m.visible ? 15 : 0); }); }
+export function finishReal(W, T) { W.root.add(T.signs.build()); }
