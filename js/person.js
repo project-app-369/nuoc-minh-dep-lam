@@ -89,6 +89,7 @@ export class Person {
     } else if (s.mode === 'bike' || s.mode === 'seat') {
       const k = s.mode === 'bike'; set('tL', -1.38, 0, k ? .2 : .06); set('tR', -1.38, 0, k ? -.2 : -.06); set('sL', k ? 1.32 : 1.4); set('sR', k ? 1.32 : 1.4); set('spine', k ? .14 : -.04 + br); set('chest', k ? .08 : br);
       if (k) { set('aL', -.92, 0, .1); set('aR', -.92, 0, -.1); set('fL', -.42, 0, -.06); set('fR', -.42, 0, .06); set('hL', .3); set('hR', .3); set('head', -.2); } else { set('aL', -.5, 0, .06); set('aR', -.5, 0, -.06); set('fL', -.75, 0, -.3); set('fR', -.75, 0, .3); set('head', Math.sin(t * .4) * .06, Math.sin(t * .31) * .35); }
+    } else if (s.mode === 'zip') { const q = Math.sin(t * 1.7) * .08; set('tL', -1.15 + q, 0, .05); set('tR', -1.05 - q, 0, -.05); set('sL', .9); set('sR', 1.05); set('spine', -.1); set('aL', -2.75, 0, .12); set('aR', -2.75, 0, -.12); set('fL', -.3); set('fR', -.3); set('head', -.05, Math.sin(t * .5) * .4);
     } else if (s.air) { set('tL', -.75); set('sL', 1.1); set('tR', .1); set('sR', .75); set('aL', -.5, 0, .7); set('aR', -.5, 0, -.7); set('fL', -.7); set('fR', -.7); }
     else {
       const C = CLIP[L.f ? 'f' : 'm']; if (C) { // the step follows the ground covered, so the feet do not slide

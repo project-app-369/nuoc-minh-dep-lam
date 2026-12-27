@@ -5,6 +5,8 @@ import { Geo, View, rgb, rng, at } from './geo.js';
 import * as M from './models.js';
 import { buildLandmarks } from './landmarks.js';
 import { fillHoMay } from './homay.js';
+import { stationPads, padAt } from './cable.js';
+import { parkPads } from './homaypark.js';
 import { AIR, SUN, HAZE } from './air.js';
 import { roadMaterial, groundMaterial, wallMaterial, LAYER, poleGeometry, signalGeometry, busStopGeometry, tankGeometry, wire, signBoard } from './detail.js';
 export { LAYER, wallMaterial };
@@ -31,7 +33,7 @@ export class World {
   constructor(base, roads) {
     const g = this.g = base[0]; this.x0 = g.x; this.z0 = g.z; this.x1 = g.x + g.nrx * g.r; this.z1 = g.z + g.nrz * g.r;
     this.H = new Float32Array(g.nx * g.nz); for (let j = 0; j < g.nz; j++) { const r = base[1 + j].h; for (let i = 0; i < g.nx; i++) this.H[j * g.nx + i] = r[i] / 10; }
-    fillHoMay(this);
+    fillHoMay(this); stationPads(this); parkPads(this);
     for (const [x, z, r] of [[1064, 1991, 36], [-470, -3326, 32], [-1353, -2981, 24], [311, 1150, 20]]) { // level ground under the hilltop landmarks
       const h = this.height(x, z), i0 = Math.round((x - g.x) / g.s), j0 = Math.round((z - g.z) / g.s); for (let j = j0 - 6; j <= j0 + 6; j++) for (let i = i0 - 6; i <= i0 + 6; i++) { const d = Math.hypot(g.x + i * g.s - x, g.z + j * g.s - z), t = Math.min(1, Math.max(0, (d - r) / (r * 1.5))), k = j * g.nx + i; this.H[k] = h + (this.H[k] - h) * t * t * (3 - 2 * t); } }
     this.tall = base[1 + g.nz].tall; this.mapAreas = base[2 + g.nz].map; this.sites = base[3 + g.nz]?.sites || []; this.green = base[4 + g.nz].green; this.regs = new Set(g.regs);
@@ -43,7 +45,7 @@ export class World {
   }
 
   // Same triangles as the drawn ground, so wheels and feet touch what you see.
-  height(x, z) { const h = this.floor(x, z), l = this.land(x, z); return h + deck(x, z) + tamThang(x, z, l); }
+  height(x, z) { if (this.pads && x < -640 && x > -970 && z < -730) { const l = this.land(x, z), p = padAt(this, x, z, l); if (p !== null) return p; } const h = this.floor(x, z), l = this.land(x, z); return h + deck(x, z) + tamThang(x, z, l); }
   floor(x, z) { let h = this.land(x, z); if (x > 1905 && x < 2042 && z > -550 && z < -440) { const f = rise(x, z); if (f) h += ((this.dai ??= this.land(DAI.x, DAI.z) + DAI.H) - h) * f; return h; } return x > 1275 && x < 1533 && z > 2255 && z < 2291 && h < .5 ? Math.max(h, reef(x, z)) : h; } // the ground without footbridges and terraces
   land(x, z) {
     const g = this.g, u = Math.min(Math.max((x - g.x) / g.s, 0), g.nx - 1.001), v = Math.min(Math.max((z - g.z) / g.s, 0), g.nz - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * g.nx + i, H = this.H;
@@ -56,7 +58,7 @@ export class World {
   coverAt(x, z) { return this.cover(Math.round((x - this.g.x) / this.g.s), Math.round((z - this.g.z) / this.g.s)); }
   // What is underfoot, half a metre fine: 0 open ground, 1 street, 2 pavement, 3 planted median. Known only near the player.
   code(x, z) { const ch = this.chunks.get(this.ck(x, z)); return ch?.surf ? ch.surf[((z - ch.z0) * 2 | 0) * 440 + ((x - ch.x0) * 2 | 0)] : 1; }
-  top(x, z) { const ch = this.chunks.get(this.ck(x, z)), i = ch?.surf ? ((z - ch.z0) * 2 | 0) * 440 + ((x - ch.x0) * 2 | 0) : -1, c = i < 0 ? 1 : ch.surf[i], h = this.height(x, z); if (c === 0 && !ch.foot[i]) return h + .015; return h + Math.min(.5, this.slope(x, z) * .9) + (c === 1 ? .12 : c === 2 ? .27 : c === 3 ? .3 : .075); } // streets are drawn a little above the land, more so on slopes; open ground is not
+  top(x, z) { if (this.pads && x < -640 && x > -970 && z < -730) { const p = padAt(this, x, z, this.land(x, z)); if (p !== null) return p + .015; } const ch = this.chunks.get(this.ck(x, z)), i = ch?.surf ? ((z - ch.z0) * 2 | 0) * 440 + ((x - ch.x0) * 2 | 0) : -1, c = i < 0 ? 1 : ch.surf[i], h = this.height(x, z); if (c === 0 && !ch.foot[i]) return h + .015; return h + Math.min(.5, this.slope(x, z) * .9) + (c === 1 ? .12 : c === 2 ? .27 : c === 3 ? .3 : .075); } // streets are drawn a little above the land, more so on slopes; open ground is not
   within(x, z) { return x > this.x0 + 60 && x < this.x1 - 60 && z > this.z0 + 60 && z < this.z1 - 60; }
 
   // ---------- collision grid ----------
@@ -177,7 +179,7 @@ export class World {
 
   // ---------- houses ----------
   house(ch, x, z, w, d, a, code, full, part) { // a real footprint; wide ones in the dense streets are rows of narrow town houses
-    let n = code & 15; const roofC = code >> 4, R = rng((x * 73 | 0) ^ (z * 179 | 0)), pick = q => q[R() * q.length | 0], fx = Math.sin(a), fz = Math.cos(a), rx = fz, rz = -fx, P = (u, y, v) => [x + rx * u + fx * v, y, z + rz * u + fz * v], W = w / 2, D = d / 2;
+    let n = code & 15; if (this.cable && z < -770) n = this.cable.under(n, x, z, this.height(x, z), Math.max(w, d) / 2); const roofC = code >> 4, R = rng((x * 73 | 0) ^ (z * 179 | 0)), pick = q => q[R() * q.length | 0], fx = Math.sin(a), fz = Math.cos(a), rx = fz, rz = -fx, P = (u, y, v) => [x + rx * u + fx * v, y, z + rz * u + fz * v], W = w / 2, D = d / 2;
     if (full && !part && w > 7.6 && d > 6 && n < 7 && this.coverAt(x, z)[0] === 0) { const k = Math.min(9, Math.round(w / (4.3 + R() * 1.4))), u = w / k; for (let i = 0; i < k; i++) { const o = -W + u * (i + .5), m = n + (R() < .16 ? 1 : 0); this.house(ch, x + rx * o, z + rz * o, u - .02, d, a, m + (roofC << 4), true, true); } return; }
     const q0 = P(-W, 0, D), q1 = P(W, 0, -D), h0 = this.height(q0[0], q0[2]), h1 = this.height(q1[0], q1[2]), hi = Math.max(h0, h1) + .2, y0 = Math.min(h0, h1) - .5, fh = 3.4, top = hi + n * fh, col = pick(WALL), bare = pick(FLAT).map(v => Math.min(1, v * 1.2)), side = R() < .55 ? col : bare, bays = Math.max(1, Math.round(w / 3.1)), front = pick(['door', 'window', 'iron', 'door', 'glass', 'shutter']), T = R(), S = full ? ch.far : ch.lod, V = k => new View(S, LAYER[k]), G = V('plain'), deep = Math.max(1, Math.round(d / 4.5));
     const tileC = pick(TILE), kind = roofC === 1 ? 'tile' : roofC ? 'sheet' : n === 1 ? (T < .22 ? 'tile' : T < .86 ? 'sheet' : 'flat') : T < .1 ? 'tile' : T < .42 ? 'sheet' : 'flat', rc = roofC === 1 ? tileC : roofC === 2 ? rgb('#4f7fb0') : roofC === 3 ? rgb('#5b8a72') : roofC === 4 ? rgb('#6e6a66') : kind === 'tile' ? tileC : kind === 'sheet' ? pick(SHEET) : pick(FLAT);
@@ -205,7 +207,7 @@ export class World {
     if (b.sc) return schoolHouse(this, ch, b, full);
     const Q = pairs(b, 4); if (Q.length < 3) return; let hi = -1e9, lo = 1e9, cx = 0, cz = 0, area = 0;
     for (let i = 0; i < Q.length; i++) { const p = Q[i], q = Q[(i + 1) % Q.length], h = this.height(p[0], p[1]); hi = Math.max(hi, h); lo = Math.min(lo, h); cx += p[0] / Q.length; cz += p[1] / Q.length; area += (p[0] * q[1] - q[0] * p[1]) / 2; }
-    hi += .15; const LK = lookAt(cx, cz, b[1]), R = rng((cx * 73 | 0) ^ (cz * 179 | 0)), pick = q => q[R() * q.length | 0], fh = 3.4, f = Math.max(1, b[0]), top = hi + f * fh, big = area > 700 || f >= 8, col = LK?.col ? rgb(LK.col) : big ? pick([WALL[2], WALL[8], WALL[10], WALL[5], WALL[0]]) : pick(WALL), ty = b[3], RC = LK?.roof ?? b[2], shed = ty === 2, st = LK?.st ? LK.st : shed ? 'side' : f >= 9 ? pick(['tower', 'tower', 'glass']) : big ? pick(['glass', 'window', 'window']) : pick(['window', 'shutter', 'door', 'window']), sh = shed ? 'side' : area < 420 && hi < 60 && this.nearShop(Q[0][0], Q[0][1]) ? pick(['shop', 'open']) : pick(['door', 'window']), n = Math.max(1, Math.round(f)), tiled = ty > 2 || RC === 1 || (!RC && !shed && n < 3 && area < 500 && R() < .4), sheet = !tiled && (shed || RC > 1 || (area < 600 && n < 4 && R() < .6)), roof = RC === 2 ? rgb('#4f7fb0') : RC === 3 ? rgb('#5b8a72') : RC === 4 ? rgb('#6e6a66') : tiled ? pick(TILE) : sheet ? pick(SHEET) : pick(FLAT), S = full ? ch.far : ch.lod, V = k => new View(S, LAYER[k]), G = V('plain'), F = V(st), D = V(sh), homes = !ty && !b[1] && !LK && f < 7 && area < 2600;
+    hi += .15; const LK = lookAt(cx, cz, b[1]), R = rng((cx * 73 | 0) ^ (cz * 179 | 0)), pick = q => q[R() * q.length | 0], fh = 3.4, f = Math.max(1, b[0]), top = hi + f * fh, big = area > 700 || f >= 8, col = LK?.col ? rgb(LK.col) : big ? pick([WALL[2], WALL[8], WALL[10], WALL[5], WALL[0]]) : pick(WALL), ty = b[3], RC = LK?.roof ?? b[2], shed = ty === 2, st = LK?.st ? LK.st : shed ? 'side' : f >= 9 ? pick(['tower', 'tower', 'glass']) : big ? pick(['glass', 'window', 'window']) : pick(['window', 'shutter', 'door', 'window']), sh = shed ? 'side' : area < 420 && hi < 60 && this.nearShop(Q[0][0], Q[0][1]) ? pick(['shop', 'open']) : pick(['door', 'window']), n = this.cable && cz < -770 ? this.cable.under(Math.max(1, Math.round(f)), cx, cz, hi, Math.sqrt(Math.abs(area)) * .6) : Math.max(1, Math.round(f)), tiled = ty > 2 || RC === 1 || (!RC && !shed && n < 3 && area < 500 && R() < .4), sheet = !tiled && (shed || RC > 1 || (area < 600 && n < 4 && R() < .6)), roof = RC === 2 ? rgb('#4f7fb0') : RC === 3 ? rgb('#5b8a72') : RC === 4 ? rgb('#6e6a66') : tiled ? pick(TILE) : sheet ? pick(SHEET) : pick(FLAT), S = full ? ch.far : ch.lod, V = k => new View(S, LAYER[k]), G = V('plain'), F = V(st), D = V(sh), homes = !ty && !b[1] && !LK && f < 7 && area < 2600;
     for (let i = 0; i < Q.length; i++) {
       const p = Q[i], q = Q[(i + 1) % Q.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]), m = Math.max(1, Math.round(l / 3.3)), U = (r, y) => [r[0], y, r[1]]; if (full) this.addWall(p[0], p[1], q[0], q[1], top);
       if (hi - lo > .3) G.quad(U(q, lo - .3), U(p, lo - .3), U(p, hi), U(q, hi), rgb('#a89c8a')); if (l < 1.6) { G.quad(U(q, hi), U(p, hi), U(p, top), U(q, top), col); continue; }
