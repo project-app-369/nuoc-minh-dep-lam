@@ -1,4 +1,4 @@
-// Public transport: the free city bus, slow and stopping at every stop, and electric bicycles hired by the hour.
+// Public transport: the free city bus, slow and stopping at every stop, and bicycles and motorbikes hired by the hour.
 // Bus stops stand where OpenStreetMap has them (121), and at a few sights of our own choosing. Which stop a bus serves next is ours too: no real route or timetable is shown.
 import { now as time, HOUR as LONG } from './gio.js';
 import * as THREE from 'three';
@@ -12,7 +12,8 @@ import { vnd } from './bag.js';
 const RAW = '-1648,-4673 -909,-4030 -300,534 -52,-881 -37,-896 -23,-1061 -20,-704 -17,-1178 12,-1340 18,-1503 29,-567 37,-1541 39,-570 57,-1802 64,-1778 96,-2087 100,-2048 104,-510 110,-409 137,-543 151,-2502 159,-2480 194,-2792 196,-2737 252,-2837 254,-2851 256,-602 295,-638 358,-2843 358,-2828 382,429 455,-725 535,-2836 547,-2824 561,-809 669,-865 712,-904 783,-2743 853,-994 861,506 873,-2714 879,-996 1022,-1088 1023,-1102 1057,-1072 1084,-2760 1136,-1106 1144,-2758 1189,-1098 1200,-65 1241,-2510 1257,-2526 1309,-2871 1336,-956 1357,-967 1360,-2454 1409,-2922 1459,-3038 1520,1082 1522,-3116 1558,1098 1560,-3138 1676,-3414 1729,-3470 1760,854 1846,-3765 1884,-3789 2005,-4081 2135,-4299 2260,-4757 2388,-4842 2449,-1774 2465,-4943 2752,-5202 2798,-5200 3294,-5493 3395,-5588 3538,-5661 3563,-5701 3957,-5883 3998,-5878 4182,-3516 4207,-3525 4417,-6027 4440,-6058 4628,-6129 4734,-6149 4760,-5372 4931,-6237 5041,-6264 5364,-6439 5393,-6492 5776,-6744 5918,-5304 6109,-6994 6241,-7061 6447,-7222 6482,-7223 6683,-7358 6787,-7451 6860,-7479 7119,-7652 7130,-7637 7299,-7730 7529,-6428 7595,-7842 7610,-7867 7622,-6448 7808,-7959 7964,-8090 8082,-8155 8213,-8269 8337,-8338 8485,-8408 8841,-8567 8907,-8574 9114,-8522 9136,-8838 9170,-8805 9222,-9472 9257,-9544'.split(' ').map(p => p.split(',').map(Number));
 const MORE = [[-10, 60], [2420, -130], [3000, -870], [-1385, -2600], [580, 1880], [1087, 2478], [5410, -2895], [-190, -1000]]; // Bãi Trước, Bãi Sau, Bãi Dâu, Bãi Dứa, Hạ Long, Chí Linh, the cable car
 const RENT = ['cong-vien', 'bach-dinh', 'nghinh-phong', 'cho-vung-tau', 'ho-may', 'tho-trang', 'chi-linh', 'bai-dau', 'bai-dua', 'lotte', 'hai-dang', 'thap-tam-thang', 'nha-tho', 'thich-ca', 'cho-dem', 'bau-sen', 'bai-sau'];
-export const HOUR = 15000; const KEEP = 12000, MAXV = 6.4; // a game hour of hire; what fetching the bicycle costs; m/s of the bus
+export const HOUR = 15000, HIRE = [{ t: 'dapdien', n: 'Xe đạp điện', p: HOUR, c: '#2f8f4e' }, { t: 'evo', n: 'Xe máy điện', p: 25000, c: '#e9e6de' }, { t: 'ga', n: 'Xe tay ga', p: 30000, c: '#2f8f4e' }]; // what a rack offers and what one game hour of it costs
+ const KEEP = 12000, MAXV = 6.4; // what fetching a vehicle costs; m/s of the bus
 const D = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), pick = a => a[Math.random() * a.length | 0], clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const Cy = (a, b, h, s = 10) => new THREE.CylinderGeometry(a, b, h, s), Bx = (x, y, z) => new THREE.BoxGeometry(x, y, z);
 const HELLO = ['Lên xe nha! Đi từ từ, ngắm phố luôn.', 'Mời lên! Xe miễn phí, nhớ nhường ghế người lớn tuổi.', 'Có ghế trống đó, ngồi đi bạn!'], CHAT = ['Xe bus mà, từ từ tới.', 'Ai xuống thì bấm chuông nha!', 'Giữ đồ cẩn thận nha bà con.', 'Bữa nay xe vắng, tha hồ chọn ghế.', 'Ngồi gần cửa sổ là đúng bài rồi đó.'];
@@ -20,7 +21,7 @@ const CSS = `#thue{position:absolute;left:0;top:calc(100% + 33px);display:flex;a
 
 const pic = (w, h, f) => { const c = Object.assign(document.createElement('canvas'), { width: w, height: h }); f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return new THREE.MeshBasicMaterial({ map: t }); };
 const fit = (g, t, w, px) => { do { g.font = `700 ${px}px system-ui, sans-serif`; } while (g.measureText(t).width > w && (px -= 2) > 14); };
-const plate = (kind, name, col) => pic(256, 320, (g, W, H) => { g.fillStyle = col; g.fillRect(0, 0, W, H); g.save(); g.translate(68, 14); g.scale(5, 5); g.fillStyle = '#fff'; g.fill(path(kind), 'evenodd'); g.restore(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = '800 38px system-ui, sans-serif'; g.fillText(kind === 'bus' ? 'XE BUS' : 'THUÊ XE ĐIỆN', W / 2, 178, 240); g.fillStyle = '#fff6df'; g.fillRect(12, 200, W - 24, 108); g.fillStyle = '#103a4a'; const L = kind === 'bus' ? name.replace(/^Trạm /, '').split(', ') : [`${vnd(HOUR)}`, 'một giờ']; L.slice(0, 2).forEach((t, i) => { fit(g, t, W - 40, 34); g.fillText(t, W / 2, L.length > 1 ? 246 + i * 42 : 266); }); });
+const plate = (kind, name, col) => pic(256, 320, (g, W, H) => { g.fillStyle = col; g.fillRect(0, 0, W, H); g.save(); g.translate(68, 14); g.scale(5, 5); g.fillStyle = '#fff'; g.fill(path(kind), 'evenodd'); g.restore(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = '800 38px system-ui, sans-serif'; g.fillText(kind === 'bus' ? 'XE BUS' : 'THUÊ XE', W / 2, 178, 240); g.fillStyle = '#fff6df'; g.fillRect(12, 200, W - 24, 108); g.fillStyle = '#103a4a'; const L = kind === 'bus' ? name.replace(/^Trạm /, '').split(', ') : ['Xe máy, xe điện', `từ ${vnd(HOUR)}/giờ`]; L.slice(0, 2).forEach((t, i) => { fit(g, t, W - 40, 34); g.fillText(t, W / 2, L.length > 1 ? 246 + i * 42 : 266); }); });
 
 export class Transit {
   constructor(A) {
@@ -41,7 +42,7 @@ export class Transit {
     return this.S = S;
   }
   get racks() {
-    if (this.R) return this.R; const R = []; for (const id of RENT) { const p = this.A.places.find(q => q.id === id); if (!p) continue; const q = p.at ? { x: p.at[6], z: p.at[7] } : p, s = this.spot(q.x, q.z, 4, 1.7); if (!s || R.some(o => D(o, s) < 120)) continue; R.push({ ...s, n: `Thuê xe đạp điện, ${p.n.replace(/, .*/, '')}`, t: `${vnd(HOUR)} một giờ trong game, trả ở trạm nào cũng được`, kind: 'dap', id: `dap-${id}` }); }
+    if (this.R) return this.R; const R = []; for (const id of RENT) { const p = this.A.places.find(q => q.id === id); if (!p) continue; const q = p.at ? { x: p.at[6], z: p.at[7] } : p, s = this.spot(q.x, q.z, 4, 1.7); if (!s || R.some(o => D(o, s) < 120)) continue; R.push({ ...s, n: `Thuê xe, ${p.n.replace(/, .*/, '')}`, t: `Xe đạp điện, xe máy điện, xe tay ga, từ ${vnd(HOUR)} một giờ trong game`, kind: 'dap', id: `dap-${id}` }); }
     return this.R = R;
   }
   all(kind) { return kind === 'bus' ? this.stops : kind === 'dap' ? this.racks : [...this.stops, ...this.racks]; }
@@ -56,7 +57,7 @@ export class Transit {
     } else {
       G.add(Bx(4.6, .05, .1), at(0, .32, 0), ste).add(Bx(4.6, .04, .1), at(0, .05, 0), ste); for (let i = 0; i < 6; i++) G.add(Cy(.025, .025, .4, 6), at(-2.25 + i * .9, .18, 0), ste); G.add(Cy(.05, .06, 2.6), at(2.7, 1.3, 0), ste).add(Bx(.72, .9, .06), at(2.7, 2.15, 0), rgb('#f4f0e4')).add(Bx(.34, .5, .2), at(2.7, 1.05, .1), rgb('#2f8f4e')).add(Bx(.22, .16, .03), at(2.7, 1.14, .21), rgb('#bfe8d2'));
       const m = plate('dap', s.n, '#2f8f4e'); for (const e of [1, -1]) { const o = new THREE.Mesh(new THREE.PlaneGeometry(.68, .85), m); o.position.set(2.7, 2.15, e * .035); o.rotation.y = e > 0 ? 0 : Math.PI; g.add(o); } posts.push([2.7, 0, .14]);
-      const b = this.bikeG ??= parkedBikeGeometry('dapdien'), o = new THREE.InstancedMesh(b, vehicleMaterial, 5), M = new THREE.Matrix4(), q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), 0); for (let i = 0; i < 5; i++) { o.setMatrixAt(i, M.compose(new THREE.Vector3(-1.8 + i * .9, 0, .5), q, new THREE.Vector3(1, 1, 1))); o.setColorAt(i, new THREE.Color(['#2f8f4e', '#e9e6de'][i % 2])); posts.push([-1.8 + i * .9, .3, .32]); } o.frustumCulled = false; s.bikes = add(o); o.userData.keep = 1;
+      const B = this.bikeG ??= {}, M = new THREE.Matrix4(); for (const [k, L] of [['dapdien', [[0, '#2f8f4e'], [1, '#e9e6de']]], ['evo', [[2, '#e9e6de'], [3, '#2c5da8']]], ['ga', [[4, '#2f8f4e']]]]) { const o = new THREE.InstancedMesh(B[k] ??= parkedBikeGeometry(k), vehicleMaterial, L.length); L.forEach(([i, c], j) => { o.setMatrixAt(j, M.makeTranslation(-1.8 + i * .9, 0, .5)); o.setColorAt(j, new THREE.Color(c)); posts.push([-1.8 + i * .9, .3, .32]); }); o.frustumCulled = false; add(o); o.userData.keep = 1; }
     }
     add(new THREE.Mesh(G.build(), sharedMaterial)); // the rack runs along the kerb, the bicycles stand across it
     let x = s.x, z = s.z; if (s.kind === 'dap' && !s.set) { const ux = Math.sin(s.a), uz = Math.cos(s.a); find: for (const d of [0, 5, -5, 10, -10, 16, -16, 24, -24, 34, -34, 46, -46]) { for (const f of [-2.4, -.8, .8, 2.9]) { const q = { x: x + ux * (d + f), z: z + uz * (d + f) }; if (W.resolve({ ...q }, .75) || W.lane(q.x, q.z, .3)) continue find; } x += ux * d; z += uz * d; break; } s.x = x; s.z = z; s.set = 1; }
@@ -69,8 +70,8 @@ export class Transit {
   // ---------- the second button ----------
   offer() {
     const A = this.A, G = A.G; if (G.room || G.perch || G.trip || G.mode !== 'play') return null; if (this.wait) return { n: 'Thôi, không đợi xe bus', go: () => this.cancel() };
-    const h = this.hire; if (h && D(h.v, A.me) < 3) { const s = this.near(this.racks, 14); return { n: s ? 'Trả xe đạp điện' : 'Trả xe tại đây', go: () => this.giveBack(!!s) }; }
-    if (this.near(this.stops, 5)) return { n: 'Đón xe bus', go: () => this.choose() }; if (!h && this.near(this.racks, 4.6)) return { n: 'Thuê xe đạp điện', go: () => this.askHire() }; return null;
+    const h = this.hire; if (h && D(h.v, A.me) < 3) { const s = this.near(this.racks, 14); return { n: s ? 'Trả xe thuê' : 'Trả xe tại đây', go: () => this.giveBack(!!s) }; }
+    if (this.near(this.stops, 5)) return { n: 'Đón xe bus', go: () => this.choose() }; if (!h && this.near(this.racks, 4.6)) return { n: 'Thuê xe', go: () => this.askHire() }; return null;
   }
   // ---------- the bus ----------
   choose() {
@@ -107,10 +108,10 @@ export class Transit {
   second(v) { const H = v.hired; return H.halts?.length && !H.bell ? { n: 'Xuống trạm tới', go: () => { H.bell = 1; this.A.sound.blip?.(1320, 0, .18, 'sine', .06); this.A.toast(`Xe sẽ dừng ở ${H.halts[0][1].n}`); } } : null; }
   // ---------- electric bicycles ----------
   now() { return time() / 1000 / LONG; } // hours as long as in daylight: the quick night must not eat up the hire
-  askHire() { const A = this.A, M = A.kit().money, s = this.near(this.racks, 6); if (!s) return; A.life().ask('Thuê xe đạp điện', `${vnd(HOUR)} một giờ trong game, hết giờ thì tính thêm từng giờ. Trả ở trạm nào cũng được. Bạn có ${vnd(M)}.`, [[`Thuê, trả trước ${vnd(HOUR)}`, () => this.rent(s)], ['Thôi', null]]); }
-  rent(s) {
-    const A = this.A, K = A.kit(); if (this.hire) return; if (K.money < HOUR) { A.toast(`Còn thiếu ${vnd(HOUR - K.money)}. Thử tìm việc trong điện thoại`); return; } const ux = Math.sin(s.a), uz = Math.cos(s.a), x = s.x + uz * 2.6, z = s.z - ux * 2.6, v = A.addVehicle('bike', '#2f8f4e', x, z, s.a, 'dapdien'); // on the carriageway side
-    v.rent = 1; K.pay(-HOUR, 'Thuê xe đạp điện'); this.hire = { v, end: this.now() + 1, n: 1, last: this.now() }; A.mount(v); A.cam.yaw = v.a; A.sound.chime(); A.toast('Xe của bạn trong một giờ. Trả ở trạm nào cũng được'); this.show();
+  askHire() { const A = this.A, M = A.kit().money, s = this.near(this.racks, 6); if (!s) return; A.life().ask('Thuê xe tự lái', `Giá tính theo giờ trong game, trả trước giờ đầu, hết giờ thì tính thêm từng giờ. Trả ở trạm nào cũng được. Bạn có ${vnd(M)}.`, [...HIRE.map(k => [`${k.n}, ${vnd(k.p)} một giờ`, () => this.rent(s, k)]), ['Thôi', null]]); }
+  rent(s, k = HIRE[0]) {
+    const A = this.A, K = A.kit(); if (this.hire) return; if (K.money < k.p) { A.toast(`Còn thiếu ${vnd(k.p - K.money)}. Thử tìm việc trong điện thoại`); return; } const ux = Math.sin(s.a), uz = Math.cos(s.a), x = s.x + uz * 2.6, z = s.z - ux * 2.6, v = A.addVehicle('bike', k.c, x, z, s.a, k.t); // on the carriageway side
+    v.rent = 1; K.pay(-k.p, `Thuê ${k.n.toLowerCase()}`); this.hire = { v, k, end: this.now() + 1, n: 1, last: this.now() }; A.mount(v); A.cam.yaw = v.a; A.sound.chime(); A.toast(`${k.n} của bạn trong một giờ. Trả ở trạm nào cũng được`); this.show();
   }
   giveBack(free) {
     const A = this.A, h = this.hire, K = A.kit(); if (!h) return; const go = () => { if (this.hire !== h) return; if (!free) K.pay(-Math.min(K.money, KEEP), 'Phí lấy xe về trạm'); this.close(`Đã trả xe, cảm ơn bạn! Tổng ${h.n} giờ`); }; if (free) go(); else A.life().ask('Trả xe tại đây', `Ở đây không có trạm. Nhờ người tới lấy xe hết ${vnd(KEEP)}. Chạy tới trạm thì không mất phí này.`, [[`Trả tại đây, ${vnd(KEEP)}`, go], ['Chỉ đường tới trạm gần nhất', () => { const s = [...this.racks].sort((a, b) => D(a, A.me) - D(b, A.me))[0]; if (s) A.setRoute({ x: s.rx, z: s.rz, n: s.n }); }], ['Đi tiếp', null]]);
@@ -118,7 +119,7 @@ export class Transit {
   close(text) { const A = this.A, G = A.G, h = this.hire; if (!h) return; this.hire = null; if (G.ride === h.v) A.dismount(true); const i = G.vehicles.indexOf(h.v); if (i >= 0) G.vehicles.splice(i, 1); A.scrap(h.v); if (text) A.toast(text); A.sound.chime(); this.show(); }
   show() { const h = this.hire, e = this.pill; e.hidden = !h; if (!h) return; const m = Math.max(0, Math.ceil((h.end - this.now()) * 60)); e.classList.toggle('low', m <= 10); const t = `Xe thuê, còn ${m} phút`; if (e.dataset.t !== t) { e.dataset.t = t; e.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13 1.500L5.500 13H11l-1.500 9.500L18.500 10H13z"/></svg>${t}`; } }
   clock() {
-    const A = this.A, h = this.hire, K = A.kit(), T = this.now(); if (T - h.last > 1.5) { this.close('Trạm đã tới lấy xe đạp điện về giúp bạn'); return; } h.last = T; if (T >= h.end) { if (K.money >= HOUR) { h.end += 1; h.n++; h.warn = 0; K.pay(-HOUR, 'Thuê thêm một giờ'); } else { this.close('Hết giờ thuê mà ví cũng hết tiền, xe về trạm rồi'); return; } } else if (!h.warn && h.end - T < 1 / 6) { h.warn = 1; A.toast('Còn 10 phút thuê xe. Đi tiếp thì tính thêm một giờ'); } this.show();
+    const A = this.A, h = this.hire, K = A.kit(), T = this.now(); if (T - h.last > 1.5) { this.close('Trạm đã tới lấy xe thuê về giúp bạn'); return; } h.last = T; if (T >= h.end) { if (K.money >= h.k.p) { h.end += 1; h.n++; h.warn = 0; K.pay(-h.k.p, 'Thuê thêm một giờ'); } else { this.close('Hết giờ thuê mà ví cũng hết tiền, xe về trạm rồi'); return; } } else if (!h.warn && h.end - T < 1 / 6) { h.warn = 1; A.toast('Còn 10 phút thuê xe. Đi tiếp thì tính thêm một giờ'); } this.show();
   }
   tick(dt) { const A = this.A, G = A.G; if (this.wait) this.come(dt); const v = A.goi().v; if (v?.hired.bus) this.drive(dt, v); if ((this.t -= dt) > 0) return; this.t = .35; if (!G.room) this.look(G.ride || A.me); if (this.hire) this.clock(); }
 }

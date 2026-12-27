@@ -43,7 +43,7 @@ const inP = (P, x, z) => { let c = false; for (let i = 0, j = P.length - 1; i < 
 
 // ---------- called by World ----------
 export function dressWard(W, ch) {
-  if (!oldTown(ch.x, ch.z)) return; const R = rng(ch.k * 13 + 5), pick = L => L[R() * L.length | 0], busy = W.mask(ch), K = kit(), Q = {}, put = (k, x, y, z, a = 0, s = 1, c) => (Q[k] ||= []).push([x, y, z, a, s, c]), N = new View(ch.near, 0), thin = new View(ch.thin, 0), F = new View(ch.far, LAYER.window), F2 = new View(ch.far, LAYER.shutter);
+  if (!oldTown(ch.x, ch.z)) { signs(W, ch, ch.gen || []); ch.gen = null; return; } const R = rng(ch.k * 13 + 5), pick = L => L[R() * L.length | 0], busy = W.mask(ch), K = kit(), Q = {}, put = (k, x, y, z, a = 0, s = 1, c) => (Q[k] ||= []).push([x, y, z, a, s, c]), N = new View(ch.near, 0), thin = new View(ch.thin, 0), F = new View(ch.far, LAYER.window), F2 = new View(ch.far, LAYER.shutter);
   const quiet = [...W.sites.filter(s => s.clear && Math.abs(s.x - ch.x) < 150 && Math.abs(s.z - ch.z) < 150).map(s => [s.x, s.z, s.clear + 3]), ...W.portals.filter(p => Math.abs(p.x - ch.x) < 130 && Math.abs(p.z - ch.z) < 130).map(p => [p.x, p.z, 9])], calm = (x, z) => quiet.some(q => Math.hypot(q[0] - x, q[1] - z) < q[2]);
   const rails = ['#3c4a4a', '#7c8486', '#4a6f5c', '#8a5a3c', '#e9e4d6'].map(rgb), cap = rgb('#e8e2d4');
   for (const h of ch.homes || []) { const { x, z, w, d, a, hi, n, col, bare, fh } = h, fx = Math.sin(a), fz = Math.cos(a), rx = fz, rz = -fx, P = (u, v) => [x + rx * u + fx * v, z + rz * u + fz * v], D = d / 2, Wd = w / 2, spot = (u, v, k, s = 1, t = 0, c) => { const [X, Z] = P(u, v); put(k, X, W.top(X, Z), Z, a + t, s, c); };

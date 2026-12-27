@@ -84,7 +84,7 @@ export const STOCK = [
   ...[['hoi-mat', 'dau', 'Vương miện mặt trời', 'Chụp trời đẹp ở 5 chỗ ngắm để có'], ['hoi-canh', 'lung', 'Cánh pháo hoa', 'Xem trọn 3 đêm pháo hoa để có'], ['hoi-que', 'tay', 'Que sáng', 'Xem trọn một đêm nhạc để có']].map(([id, s, n, how]) => ({ ...G(id, s, n, 0), real: 1, how })),
 ];
 // everyday things: the same choices as at the start of the game, now bought in a shop. slot says which field of the look they set
-const B = (id, slot, n, p, set, o) => ({ id, slot, n, p, set, ...o }), PLAIN = { cut: { toc: '' }, ao: { ao: '', topC: '', botC: '', print: '' }, mau: { topC: '' }, quan: { botC: '' }, in: { print: '' }, mu: { hat: '' }, kinh: { glasses: 0 }, balo: { bag: '' } };
+const B = (id, slot, n, p, set, o) => ({ id, slot, n, p, set, ...o }), PLAIN = { cut: { toc: '' }, ao: { ao: '', topC: '', botC: '', print: '', quan: '', giay: '' }, mau: { topC: '' }, quan: { botC: '' }, in: { print: '' }, mu: { hat: '' }, kinh: { glasses: 0 }, balo: { bag: '' } };
 export const plain = s => !!PLAIN[s];
 STOCK.push(
   ...CUTS.map(c => B('cut-' + c.id, 'cut', c.n, c.f ? 60000 : 50000, { toc: c.id }, { f: c.f })),

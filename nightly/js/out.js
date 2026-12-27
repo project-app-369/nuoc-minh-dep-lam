@@ -1,4 +1,5 @@
 // A full page over the game for things that leave it: a card, a clip, a stamp from a real visit. Knows how to share or save a file on every device.
+import { tags } from './nhan.js';
 export const LINK = /claude/.test(location.hostname) || !/^https:/.test(location.protocol) ? 'https://claude.ai/artifact/GLurLbosMApyodyuWTv9MX' : location.origin + location.pathname;
 export const TAG = '#nuocminhdeplam', INK = '#103a4a', CREAM = '#fff6df', RED = '#d8342b', GOLD = '#ffc23d', HEAD = '"Dela Gothic One","Be Vietnam Pro",sans-serif', BODY = '"Be Vietnam Pro",system-ui,sans-serif';
 export const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -21,11 +22,11 @@ export class Out {
   show() { const A = this.A; A.closeSheets(); if (A.G.mode !== 'photo') this.was = A.G.mode; A.G.mode = 'photo'; A.input.on = false; A.input.keys.clear(); this.box.hidden = false; }
   shut() { this.box.hidden = true; if (this.out?.url) URL.revokeObjectURL(this.out.url); this.out = null; const A = this.A; A.G.mode = this.was === 'talk' && A.G.talk ? 'talk' : 'play'; A.input.on = A.G.mode === 'play'; }
   page(title, see, todo, wide) { this.box.classList.toggle('wide', !!wide); this.box.innerHTML = `<header><h2>${esc(title)}</h2>${X}</header><div class="see"></div><div class="do">${todo}</div>`; const s = this.box.querySelector('.see'); if (typeof see === 'string') s.innerHTML = see; else if (see) s.append(see); }
-  give(blob, name, text) { if (this.out?.url) URL.revokeObjectURL(this.out.url); this.out = { file: new File([blob], name, { type: blob.type }), url: URL.createObjectURL(blob), text }; }
+  give(blob, name, text, where) { if (this.out?.url) URL.revokeObjectURL(this.out.url); this.out = { file: new File([blob], name, { type: blob.type }), url: URL.createObjectURL(blob), text, tags: tags(where).join(' ') }; }
   buttons() { return (this.canShare() ? '<button type="button" class="go" data-k="share">Chia sẻ</button>' : '') + (this.canSave() ? `<button type="button" class="${this.canShare() ? '' : 'go'}" data-k="save">Tải về</button>` : ''); }
   hold(what) { return matchMedia('(pointer: coarse)').matches ? `Nhấn giữ vào ${what} để lưu.` : `Bấm chuột phải vào ${what} để lưu.`; }
   canSave() { return !!dl || !/claude/.test(location.hostname + document.referrer); }
   canShare() { try { return !!this.out && !!navigator.canShare?.({ files: [this.out.file] }) && (document.featurePolicy?.allowsFeature?.('web-share') ?? window.top === window); } catch { return false; } }
   async save() { const o = this.out; if (!o) return; try { if (dl) await dl.save({ filename: o.file.name, data: o.file }); else { const a = document.createElement('a'); a.href = o.url; a.download = o.file.name; a.click(); } } catch { this.A.toast('Chưa tải được, bạn thử lại nhé'); } }
-  async share() { const o = this.out; if (!o) return; try { await navigator.share({ files: [o.file], title: 'Nước mình đẹp lắm', text: `${o.text} ${TAG} ${LINK}` }); } catch (e) { if (e?.name !== 'AbortError') this.A.toast('Máy này chưa chia sẻ thẳng được. Bạn tải về rồi đăng nhé'); } }
+  async share() { const o = this.out; if (!o) return; try { await navigator.share({ files: [o.file], title: 'Nước mình đẹp lắm', text: `${o.text} ${o.tags} ${LINK}` }); } catch (e) { if (e?.name !== 'AbortError') this.A.toast('Máy này chưa chia sẻ thẳng được. Bạn tải về rồi đăng nhé'); } }
 }

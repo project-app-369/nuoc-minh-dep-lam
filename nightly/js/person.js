@@ -11,6 +11,7 @@ export const MOODS = [
 ];
 const FACE = { thuong: [.42, 0, 0, .05], vui: [1, 0, 0, 0], buon: [0, 1, 0, 0], gian: [0, .1, 1, 0], ngac: [.1, 0, 0, 1] }; // how much of: smile, sad, angry, surprised
 // '' keeps the colours the figure came with
+const DAILY = [['mai', 'gon', 'gon', 'chai', 'cua', 'tai', 'thua'], ['duoi', 'duoi', 'bui', 'vai', 'vai', 'tem', 'kep', 'phi']];
 export const SKINS = ['', '#f0cba6', '#dfae82', '#c98e60', '#a56f47', '#7d5236'], HAIRS = ['', '#17120f', '#3a241a', '#6b4128', '#a5693a', '#7b2f2a', '#c9a24e', '#a9a8a4', '#3f5f8a'];
 export const OUTFITS = [{ id: '', n: 'Đồ sẵn có' }, { id: 'aodai', n: 'Áo dài' }, { id: 'baba', n: 'Áo bà ba' }, { id: 'hocsinh', n: 'Học sinh' }, { id: 'codo', n: 'Áo cờ đỏ' },
   { id: 'bolo', n: 'Ba lỗ dép lào', hat: 'coi' }, { id: 'sot', n: 'Quần sọt' }, { id: 'jean', n: 'Quần jeans' }, { id: 'somi', n: 'Áo sơ mi' }, { id: 'hiphop', n: 'Hip hop' }, { id: 'lung', n: 'Quần lửng' }, { id: 'bo', n: 'Đồ bộ' }];
@@ -218,7 +219,7 @@ export function randomLook(r = Math.random, age = null, f = r() < .5 ? 1 : 0) {
   else if (r() < .62) { // what people wear on an ordinary day in town
     const k = pick(kid ? ['sot', 'sot', 'lung', 'bo'] : old ? (f ? ['bo', 'bo', 'bo'] : ['bolo', 'bolo', 'somi', 'lung']) : f ? ['bo', 'bo', 'jean', 'jean', 'sot', 'lung', 'somi', 'hiphop'] : ['bolo', 'sot', 'sot', 'jean', 'jean', 'somi', 'lung', 'lung', 'hiphop'], r), C = { bolo: ['', '', '#e9edf0', '#9fb7c9'], sot: SHIRTS, jean: ['', '', '#262a33', '#e8442e', '#f7b118', '#8fb7d9'], somi: ['', '#fffaf0', '#f3d9df', '#d9ead3', '#c9c4e6'], hiphop: ['', '#262a33', '#9447a8', '#d8231c', '#e9edf0'], lung: SHIRTS, bo: ['', '#8a6fc4', '#2f9d94', '#e8844f', '#3f78bd', '#c94f7c'] }[k], c = pick(C, r);
     Object.assign(o, { ao: k, topC: c, botC: k === 'bo' ? c : k === 'sot' || k === 'lung' ? pick(['', '#2b3f5c', '#5f6b4a', '#c9b48c'], r) : '', print: k === 'bo' ? pick(['hoa', 'hoa', 'bi', 'soc'], r) : '', printC: '#fff6e0', hat: k === 'bolo' && r() < .45 ? 'coi' : o.hat === 'baohiem' ? '' : o.hat }); }
-  if (!kid && r() < (old ? .2 : .5)) o.toc = pick(CUTS.filter(c => c.f === f), r).id;
+  if (!kid && r() < (old ? .45 : .6)) o.toc = old ? pick(f ? ['bui', 'phi', 'phi', 'kep'] : ['cua', 'thua', 'chai', 'gon'], r) : pick(r() < .7 ? DAILY[f] : CUTS.filter(c => c.f === f).map(c => c.id), r); // mostly everyday hair
   return o;
 }
 export const HERO = { m: 'nam1', f: 0, ao: 'jean', skin: '', hairC: '', topC: '#0b8f9c', botC: '#f0dfbd', print: 'song', printC: '#ffd23f', hat: '', hatC: '#2f6f8f', bag: '', glasses: 0, scale: .983, age: 'lon', build: 'vua' };

@@ -1,4 +1,5 @@
 // "Câu hay": something a passer-by said, turned into a card with the name of the game. Only lines written for the game: never what another player typed.
+import { tags } from './nhan.js';
 import { Out, esc, slug, wrap, fit, TAG, INK, CREAM, GOLD, HEAD, BODY } from './out.js';
 import { portrait } from './person.js';
 
@@ -18,7 +19,7 @@ export class Quote extends Out {
     this.box.querySelectorAll('.row canvas').forEach((c, i) => this.A.face(c, this.L[i].look, this.L[i].m));
   }
   async quick() { const q = this.now; if (!q) return; this.show(); this.solo = true; await this.card(q); if (this.canShare()) this.share(); }
-  async card(q) { await this.paint(q); const b = await new Promise(r => this.c.toBlob(r, 'image/jpeg', .92)); if (!b || this.box.hidden) return; this.give(b, `${slug('nuoc minh dep lam ' + q.s)}.jpg`, `"${q.s}"`); this.page('Thẻ của bạn đây', `<img alt="${esc(q.s)}" src="${this.out.url}">`, `<p>${this.hold('ảnh')}</p><div class="r">${this.buttons()}<button type="button" data-k="${this.solo ? 'x' : 'list'}">${this.solo ? 'Nói chuyện tiếp' : 'Chọn câu khác'}</button></div>`); this.A.sound.blip(880, 0, .08, 'triangle', .1); }
+  async card(q) { await this.paint(q); const b = await new Promise(r => this.c.toBlob(r, 'image/jpeg', .92)); if (!b || this.box.hidden) return; this.give(b, `${slug('nuoc minh dep lam ' + q.s)}.jpg`, `"${q.s}"`, q.p); this.page('Thẻ của bạn đây', `<img alt="${esc(q.s)}" src="${this.out.url}">`, `<p>${this.hold('ảnh')}</p><div class="r">${this.buttons()}<button type="button" data-k="${this.solo ? 'x' : 'list'}">${this.solo ? 'Nói chuyện tiếp' : 'Chọn câu khác'}</button></div>`); this.A.sound.blip(880, 0, .08, 'triangle', .1); }
   shut() { this.solo = false; super.shut(); }
   tap(k, v) { if (k === 'x') this.shut(); if (k === 'pick') { this.solo = false; this.card(this.L[+v]); } if (k === 'list') this.list(); if (k === 'share') this.share(); if (k === 'save') this.save(); }
   async paint(q) {
@@ -30,6 +31,6 @@ export class Quote extends Out {
     // who said it
     const cx = 300, cy = 972, R = 226; g.fillStyle = INK; g.beginPath(); g.arc(cx + 8, cy + 10, R + 12, 0, 7); g.fill(); g.fillStyle = CREAM; g.beginPath(); g.arc(cx, cy, R + 12, 0, 7); g.fill(); if (face) { const t = Object.assign(document.createElement('canvas'), { width: S, height: S }); t.getContext('2d').putImageData(face, 0, 0); g.save(); g.beginPath(); g.arc(cx, cy, R, 0, 7); g.clip(); g.drawImage(t, cx - R, cy - R, R * 2, R * 2); g.restore(); }
     const tag = (s, y, z, f, bg, fg) => { let p = z; do { g.font = `${p}px ${f}`; p -= 2; } while (g.measureText(s).width > 420 && p > 18); const w = g.measureText(s).width; g.fillStyle = bg; g.fillRect(566, y - z, w + 40, z * 1.44); g.fillStyle = fg; g.fillText(s, 586, y); }; tag(q.n, 930, 58, HEAD, INK, CREAM); if (q.r) { g.font = `600 32px ${BODY}`; const M = wrap(g, q.r, 440).slice(0, 2), w = Math.max(...M.map(l => g.measureText(l).width)); g.fillStyle = CREAM; g.fillRect(566, 974, w + 40, M.length * 42 + 16); g.fillStyle = INK; M.forEach((l, i) => g.fillText(l, 586, 1014 + i * 42)); }
-    g.fillStyle = INK; g.fillRect(0, H - 128, W, 128); g.fillStyle = CREAM; fit(g, 'Nước mình đẹp lắm', 50, H - 50, 560, 50, HEAD); g.textAlign = 'right'; g.fillStyle = GOLD; g.font = `700 31px ${BODY}`; g.fillText(TAG, W - 50, H - 72); g.fillStyle = CREAM; fit(g, `Nghe được ở ${q.p}`, W - 50, H - 30, 420, 27, BODY); g.textAlign = 'left';
+    g.fillStyle = INK; g.fillRect(0, H - 128, W, 128); g.fillStyle = CREAM; fit(g, 'Nước mình đẹp lắm', 50, H - 50, 560, 50, HEAD); g.textAlign = 'right'; g.fillStyle = GOLD; fit(g, tags(q.p).slice(0, 3).join(' '), W - 50, H - 72, 440, 30, BODY); g.fillStyle = CREAM; fit(g, `Nghe được ở ${q.p}`, W - 50, H - 30, 420, 27, BODY); g.textAlign = 'left';
   }
 }

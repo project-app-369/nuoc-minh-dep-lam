@@ -1,5 +1,6 @@
 // "Clip 15 giây": the last seconds of play are always at hand. When something happens (a fall, a whistle, a rare meeting) they are kept with what follows,
 // then cut to our own music into an upright video. Everything stays on this device; nothing is saved between visits.
+import { tags } from './nhan.js';
 import { Out, esc, wrap, fit, TAG, INK, CREAM, RED, GOLD, HEAD, BODY } from './out.js';
 
 const W = 720, H = 1280, BPM = 128, BEAT = 60 / BPM, BAR = BEAT * 4, BARS = 8, END = 7 * BAR, TOTAL = BARS * BAR, MAX = 6; // 8 bars at 128 beats a minute are 15 seconds sharp
@@ -55,7 +56,7 @@ export class Clip extends Out {
     const P = this.plan(L), run = this.run = { on: 1, P, B: new Map() }, g = this.c.getContext('2d'), out = ctx.createMediaStreamDestination(), bus = run.bus = ctx.createGain(); bus.gain.value = A.sound.on ? .8 : 0; const rec = ctx.createGain(); rec.gain.value = .8; const mix = ctx.createDynamicsCompressor(); mix.connect(bus).connect(ctx.destination); mix.connect(rec).connect(out); A.sound.hush?.(true);
     this.page('Đang dựng clip', this.c, '<p>Giữ màn hình này mở, còn <b id="left">15</b> giây.</p><div class="r"><button type="button" data-k="list">Dừng lại</button></div>');
     await this.feed(run, 0); if (!run.on) return; let S, R; try { S = this.c.captureStream(30); for (const t of out.stream.getAudioTracks()) S.addTrack(t); R = run.R = new MediaRecorder(S, { mimeType: type, videoBitsPerSecond: 6e6, audioBitsPerSecond: 128e3 }); } catch { this.stop(); this.list(); A.toast('Máy này chưa quay được video'); return; }
-    const parts = []; R.ondataavailable = e => { if (e.data.size) parts.push(e.data); }; R.onstop = () => { S.getTracks().forEach(t => t.stop()); if (!run.good) return; this.run = null; A.sound.hush?.(false); const t = type.split(';')[0], b = new Blob(parts, { type: t }); this.give(b, `nuoc-minh-dep-lam-clip.${t.endsWith('mp4') ? 'mp4' : 'webm'}`, L.map(m => m.w).join('. ')); this.done(); };
+    const parts = []; R.ondataavailable = e => { if (e.data.size) parts.push(e.data); }; R.onstop = () => { S.getTracks().forEach(t => t.stop()); if (!run.good) return; this.run = null; A.sound.hush?.(false); const t = type.split(';')[0], b = new Blob(parts, { type: t }); this.give(b, `nuoc-minh-dep-lam-clip.${t.endsWith('mp4') ? 'mp4' : 'webm'}`, L.map(m => m.w).join('. '), L.map(m => m.p)); this.done(); };
     this.frame(g, run, 0); R.start(); const t0 = run.t0 = ctx.currentTime + .06; run.nodes = music(ctx, mix, t0, P); const left = this.box.querySelector('#left');
     const go = () => { if (!run.on) return; const t = Math.max(0, ctx.currentTime - t0); if (t >= TOTAL) { run.on = 0; run.good = 1; setTimeout(() => R.state !== 'inactive' && R.stop(), 60); return; } this.feed(run, t); this.frame(g, run, t); left.textContent = Math.ceil(TOTAL - t); requestAnimationFrame(go); }; go();
   }
@@ -78,7 +79,7 @@ export class Clip extends Out {
   }
   end(g, t) { // last bar: the name of the game
     g.fillStyle = '#f2692b'; g.fillRect(0, 0, W, H); g.fillStyle = '#ffb648'; g.save(); g.translate(W / 2, H * .42); g.rotate(t * .25); for (let i = 0; i < 16; i++) { g.rotate(Math.PI / 8); g.beginPath(); g.moveTo(0, 0); g.lineTo(1300, -128); g.lineTo(1300, 128); g.fill(); } g.restore(); const k = ease(Math.min(1, t / .3)); g.save(); g.translate(W / 2, H * .4); g.scale(.6 + .4 * k, .6 + .4 * k); g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.lineJoin = 'round'; ['Nước mình', 'đẹp lắm'].forEach((l, i) => { g.font = `104px ${HEAD}`; g.lineWidth = 28; g.strokeStyle = INK; g.strokeText(l, 0, i * 130); g.fillStyle = i ? GOLD : CREAM; g.fillText(l, 0, i * 130); }); g.restore();
-    g.textAlign = 'center'; g.fillStyle = INK; g.fillRect(90, H * .62, W - 180, 142); g.fillStyle = CREAM; fit(g, 'Dạo Vũng Tàu 3D trên điện thoại', W / 2, H * .62 + 58, W - 230, 34, BODY); g.fillStyle = GOLD; fit(g, TAG, W / 2, H * .62 + 112, W - 230, 38, BODY); g.textAlign = 'left';
+    g.textAlign = 'center'; g.fillStyle = INK; g.fillRect(90, H * .62, W - 180, 142); g.fillStyle = CREAM; fit(g, 'Dạo Vũng Tàu 3D trên điện thoại', W / 2, H * .62 + 58, W - 230, 34, BODY); g.fillStyle = GOLD; fit(g, tags(this.run?.P?.map(q => q.m?.p) || []).slice(0, 3).join(' '), W / 2, H * .62 + 112, W - 230, 38, BODY); g.textAlign = 'left';
   }
 }
 
