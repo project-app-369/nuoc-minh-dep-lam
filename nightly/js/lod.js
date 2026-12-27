@@ -28,7 +28,7 @@ export class Lod {
     }
     this.low = true;
   }
-  near(e) { return e.low ? Math.min(e.reach, (75 + Math.min(e.r, 60) * 2.6) * Math.max(.75, this.k)) : e.r < 7 ? Math.min(e.reach, 230) : e.reach; } // from here on the full model is shown
+  near(e) { return e.low ? Math.min(e.reach, (55 + Math.min(e.r, 60) * 2.1) * Math.max(.75, this.k)) : e.r < 7 ? Math.min(e.reach, 160) : e.reach; } // from here on the full model is shown
   build(x, z, left) { // draws what is near and still missing, nearest first; false when the time ran out
     let L = null; for (const e of this.items) if (!e.full) { const d = Math.hypot(e.x - x, e.z - z); if (d < this.near(e) + 40) (L ??= []).push([d, e]); } if (!L) return true; L.sort((a, b) => a[0] - b[0]); let n = 0; for (const [, e] of L) { if (n && !left()) return false; this.draw(e); n++; } return true;
   }

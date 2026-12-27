@@ -9,13 +9,16 @@ const D = {
   bien: 'M1.500 9.500c2.800-4 5.200-4 7.500-1s4.500 3 6.500 0 4.500-3 7 0v4c-2.500-3-4.700-3-7 0s-4.200 3-6.500 0-4.700-3-7.500 1zM1.500 17c2.800-4 5.200-4 7.500-1s4.500 3 6.500 0 4.500-3 7 0v4c-2.500-3-4.700-3-7 0s-4.200 3-6.500 0-4.700-3-7.500 1z', // waves
   an: 'M5.500 1.500v7.300c0 1.800 1 3.100 2.500 3.600v10.100h2.800V12.400c1.500-.5 2.500-1.800 2.500-3.600V1.500h-1.700v6.300h-1.300V1.500H8.500v6.300H7.200V1.500zM15.500 1.500c3.200 1 4.500 4.600 4.500 8.500 0 2.200-.8 3.400-1.700 3.800v8.700h-2.800z', // fork and knife
   mua: 'M7 7.500V6.200a5 5 0 0 1 10 0v1.300h3.700l1.100 15H2.200l1.100-15zM9.300 7.500h5.400V6.300a2.700 2.700 0 0 0-5.400 0z', // a bag
+  nha: 'M12 1.800L1.200 11.300l1.700 2L5 11.500V22h5.300v-6.500h3.400V22H19V11.500l2.100 1.800 1.700-2-3.600-3.200V3.300h-2.900v2.300z', // a house: where the player lives
+  bus: 'M5.500 2.500C4 2.500 3 3.500 3 5v12.500h1.700V20.500h3v-3h8.600v3h3v-3H21V5c0-1.500-1-2.500-2.500-2.500zM5.200 5.200h13.600v6H5.200zM7 13.200a1.500 1.500 0 1 0 .01 0zM17 13.200a1.500 1.500 0 1 0 .01 0z', // the front of a bus
+  dap: 'M13 1.500L5.500 13H11l-1.500 9.500L18.500 10H13z', // a bolt: electric bicycles for hire
 };
 const OF = { choi: 'sao', bien: 'bien', ditich: 'ditich', chua: 'chua', an: 'an', mua: 'mua', truong: 'truong' }, CROSS = /^(nha-tho|chua-kito|duc-me|nt-)/;
-export const signOf = p => CROSS.test(p.id) ? 'thanh' : OF[p.c] || 'sao';
+export const signOf = p => p.kind && D[p.kind] ? p.kind : CROSS.test(p.id) ? 'thanh' : OF[p.c] || 'sao';
 export const hueOf = c => KINDS.find(k => k[0] === c)?.[2] || '#103a4a';
 const paths = {}; export const path = n => paths[n] ??= new Path2D(D[n]);
 export const sign = (n, size = 18) => `<svg class="dau" viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="${D[n]}"/></svg>`;
-export const kindSign = c => sign(OF[c] || 'sao');
+export const kindSign = c => sign(OF[c] || (D[c] ? c : 'sao'));
 export function mark(g, n, x, y, R, back, front, ring) { // a round badge with its shape
   g.beginPath(); g.arc(x, y, R, 0, 7); g.fillStyle = back; g.fill(); g.lineWidth = Math.max(1.2, R * .17); g.strokeStyle = ring; g.stroke(); const s = R * 1.2 / 24; g.save(); g.translate(x - 12 * s, y - 12 * s); g.scale(s, s); g.fillStyle = front; g.fill(path(n), 'evenodd'); g.restore();
 }
