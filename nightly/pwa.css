@@ -10,3 +10,16 @@
 #title #pwa p{display:block;margin:0;flex:1 1 100%;font-size:15px;line-height:1.4}
 
 #ver{position:absolute;left:calc(24px + var(--l));bottom:calc(8px + var(--b));font-size:13px;font-weight:700;opacity:.85}
+#caidat{box-sizing:border-box;width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 24px - var(--t) - var(--b));overflow:auto;padding:20px;border:0;border-radius:16px;background:var(--cream);color:var(--ink);font-size:16px;line-height:1.45}
+#caidat::backdrop{background:rgba(16,58,74,.6)}
+#caidat h2{margin:0 0 6px;font-size:22px;line-height:1.25}
+#caidat p{margin:0 0 12px}
+#caidat ol{list-style:none;margin:12px 0;padding:0;display:grid;gap:12px}
+#caidat li{display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:center}
+#caidat svg{width:44px;height:44px;box-sizing:border-box;padding:9px;border-radius:10px;background:var(--ink);fill:none;stroke:var(--cream);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#caidat .cde{font-size:15px}
+#caidat .cd1{display:flex;flex-wrap:wrap;gap:8px}
+#caidat button,#caidat a{box-sizing:border-box;min-height:48px;padding:0 18px;border-radius:10px;font:inherit;font-weight:700;display:inline-grid;place-items:center;text-decoration:none}
+#caidat .cdb{background:var(--red);color:#fff}
+#caidat .cdc,#caidat .cdx{background:transparent;color:var(--ink);border:2px solid var(--ink)}
+#caidat .cdx{width:100%}
