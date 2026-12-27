@@ -89,6 +89,10 @@ export class Person {
     } else if (s.mode === 'bike' || s.mode === 'seat') {
       const k = s.mode === 'bike'; set('tL', -1.38, 0, k ? .2 : .06); set('tR', -1.38, 0, k ? -.2 : -.06); set('sL', k ? 1.32 : 1.4); set('sR', k ? 1.32 : 1.4); set('spine', k ? .14 : -.04 + br); set('chest', k ? .08 : br);
       if (k) { set('aL', -.92, 0, .1); set('aR', -.92, 0, -.1); set('fL', -.42, 0, -.06); set('fR', -.42, 0, .06); set('hL', .3); set('hR', .3); set('head', -.2); } else { set('aL', -.5, 0, .06); set('aR', -.5, 0, -.06); set('fL', -.75, 0, -.3); set('fR', -.75, 0, .3); set('head', Math.sin(t * .4) * .06, Math.sin(t * .31) * .35); }
+    } else if (s.mode === 'swim') { // s.q: 0 upright, treading water; 1 lying flat. s.back: on the back, drifting
+      const q = s.q || 0, c = 1 - q, f = 2.1 + v * 1.5, k = (Math.sin(t * f) + 1) / 2, r = (Math.sin(t * f - 1.1) + 1) / 2, w = Math.sin(t * 2.6);
+      if (s.back) { set('hips', -1.36 * q + Math.sin(t * .9) * .03); set('aL', -.25, 0, 1.25 * q + .1); set('aR', -.25, 0, -1.25 * q - .1); set('fL', -.2); set('fR', -.2); set('tL', .05 + w * .05, 0, .16); set('tR', .05 - w * .05, 0, -.16); set('head', -.05); }
+      else { set('hips', 1.36 * q + .06); set('aL', (-2.75 + k * 1.5) * q - .75 * c, 0, (.12 + k * .95) * q + (.75 + w * .32) * c); set('aR', (-2.75 + k * 1.5) * q - .75 * c, 0, -(.12 + k * .95) * q - (.75 + w * .32) * c); set('fL', -k * r * 1.1 * q - .55 * c, 0, -(.35 + w * .25) * c); set('fR', -k * r * 1.1 * q - .55 * c, 0, (.35 + w * .25) * c); set('tL', -r * .95 * q - (.45 + w * .35) * c, 0, .1 + r * .55 * q); set('tR', -r * .95 * q - (.45 - w * .35) * c, 0, -.1 - r * .55 * q); set('sL', r * 1.5 * q + (.7 + w * .3) * c); set('sR', r * 1.5 * q + (.7 - w * .3) * c); }
     } else if (s.mode === 'zip') { const q = Math.sin(t * 1.7) * .08; set('tL', -1.15 + q, 0, .05); set('tR', -1.05 - q, 0, -.05); set('sL', .9); set('sR', 1.05); set('spine', -.1); set('aL', -2.75, 0, .12); set('aR', -2.75, 0, -.12); set('fL', -.3); set('fR', -.3); set('head', -.05, Math.sin(t * .5) * .4);
     } else if (s.air) { set('tL', -.75); set('sL', 1.1); set('tR', .1); set('sR', .75); set('aL', -.5, 0, .7); set('aR', -.5, 0, -.7); set('fL', -.7); set('fR', -.7); }
     else {
@@ -140,7 +144,7 @@ export class Person {
         case 'noi': { const C = CLIP[L.f ? 'f' : 'm']; if (C) { const I = frame(C.noi, t / C.noi.d + this.seed, RA), m = Math.min(1, q * 3); for (let i = 1; i < 11; i++) for (let j = 0; j < 3; j++) { const g = i === 3 || i === 4 ? G[i][j] + I[i * 3 + j] * .7 : I[i * 3 + j]; G[i][j] += (g - G[i][j]) * m; } } } break;
       } if (v > .6 && !['vay', 'noi'].includes(e.id)) e.t = 99; if (e.t > e.d) { const b = e.back; this.em = null; this.setMood(b); }
     }
-    if (!this.em && !this.fg && !s.air && !body && this.mood !== 'buon') { G[4][0] += (.07 - G[0][0] - G[1][0] - G[2][0] - G[3][0] - G[4][0] + (s.look?.[1] || 0)) * .85; if (!s.mode) G[4][2] *= .5; } // eyes level, chin in
+    if (!this.em && !this.fg && !s.air && !body && !s.back && this.mood !== 'buon') { G[4][0] += (.07 - G[0][0] - G[1][0] - G[2][0] - G[3][0] - G[4][0] + (s.look?.[1] || 0)) * .85; if (!s.mode) G[4][2] *= .5; } // eyes level, chin in
     if (this.umb && !this.em && !s.mode && !s.air) { set('aR', -.62, 0, .06); set('fR', -1.75, 0, .12); set('hR', 0); } else if (this.holds && !this.em && !s.mode && !s.air) { set('aR', -.42, 0, -.12); set('fR', -1.05, 0, .06); set('hR', 0); }
     // Joints are springs: they overshoot a little and settle, which gives every gesture its bounce.
     const R = this.rot, V = this.vel, n = Math.min(4, Math.max(1, Math.ceil(dt / .026))), h = Math.min(dt, .1) / n, go = v > .3 || s.mode, w = body ? 15 : go ? 25 : this.em ? 17 : 11, z = body ? .72 : go ? .85 : this.em ? .55 : .8, foot = v > .06 && !s.mode && !s.air, fe = 1 - Math.exp(-34 * dt), w2 = w * w, c2 = 2 * z * w, neck = R[4][0] + R[2][0] + R[1][0], turn = R[4][1];
