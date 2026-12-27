@@ -13,13 +13,14 @@ const tyre = (slip, limit) => -limit * Math.sin(1.45 * Math.atan(9 * slip)); // 
 
 // Longitudinal pull or drag, in m/s², from pedals, air, rolling and the hill.
 function push(v, gas, brake, hand, ground, hill) {
-  const S = v.spec, x = v.v, cap = S.mu * ground.grip * G9, cd = S.acc * .42 / (S.max * S.max); let a = 0;
-  const pull = Math.min(S.acc, S.acc * .42 * S.max * 1.02 / Math.max(1, Math.abs(x))) * ground.pull; // full thrust low down, then limited by power
+  const S = v.spec, x = v.v, top = v.top || 99, SM = v.boost ? S.max * 1.35 : S.max, SA = v.boost ? S.acc * 1.3 : S.acc, cap = S.mu * ground.grip * G9, cd = SA * .42 / (SM * SM); let a = 0;
+  const pull = Math.min(SA, SA * .42 * SM * 1.02 / Math.max(1, Math.abs(x))) * ground.pull * clamp((top - x) / .7, 0, 1); // full thrust low down, then limited by power
   if (gas > .02) a = x < -.3 ? S.brake * gas : pull * gas;
   if (brake > .02) a = x > .35 ? -S.brake * brake : -S.acc * .55 * brake * clamp(1 + x / S.rev, 0, 1);
   a = clamp(a, -cap, cap * S.drive); const rest = Math.abs(x) > .05 ? Math.sign(x) : 0;
   a -= rest * (.14 + ground.roll + (gas < .02 && brake < .02 ? .55 + Math.abs(x) * .035 : 0)) + cd * x * Math.abs(x); if (hand) a -= rest * (v.kind === 'car' ? 4.4 : 6) * ground.grip;
-  return { a: a - hill * G9 * .8, cap };
+  a -= hill * G9 * .8; if (x > top + .15) a = Math.min(a, -Math.min(3.6, .6 + (x - top) * 1.2)); // the engine holds the car back until it is no faster than allowed
+  return { a, cap };
 }
 
 export function drive(v, { gas = 0, brake = 0, turn = 0, hand = false }, dt, env) {
@@ -48,7 +49,7 @@ export function drive(v, { gas = 0, brake = 0, turn = 0, hand = false }, dt, env
       let best = 9, bx, bz, bf; for (const f of S.hit) for (const g of o.spec.hit) { const ex = dx + s * f - so * g, ez = dz + c * f - co * g, d = Math.hypot(ex, ez); if (d < best) { best = d; bx = ex; bz = ez; bf = f; } } const R = S.r + o.spec.r - .08; if (best >= R || best < .01) continue;
       const nx = bx / best, nz = bz / best, M = o.spec.m / (o.spec.m + S.m), ov = o.v || 0, ovx = so * ov + (o.kx || 0), ovz = co * ov + (o.kz || 0); v.x += nx * (R - best) * M; v.z += nz * (R - best) * M; o.x -= nx * (R - best) * (1 - M); o.z -= nz * (R - best) * (1 - M);
       vx -= ovx; vz -= ovz; const k = bounce(nx, nz, .22, bf, M); vx += ovx; vz += ovz; if (k > .4) { o.kx = clamp((o.kx || 0) - nx * k * 1.2 * (1 - M), -14, 14); o.kz = clamp((o.kz || 0) - nz * k * 1.2 * (1 - M), -14, 14); o.kr = clamp((o.kr || 0) + (nx * co - nz * so) * k * .25 * (1 - M), -3, 3); if (o.bot) o.v *= .4; } hard = Math.max(hard, k * M); env.bump?.(o, k); }
-    if (hitAny) { v.v = clamp(vx * s + vz * c, -S.rev * 1.5, S.max * 1.2); v.vy = clamp(vx * c - vz * s, -12, 12); if (!car) v.vy *= .3; }
+    if (hitAny) { v.v = clamp(vx * s + vz * c, -S.rev * 1.5, (v.boost ? S.max * 1.35 : S.max) * 1.2); v.vy = clamp(vx * c - vz * s, -12, 12); if (!car) v.vy *= .3; }
     if (W.height(v.x, v.z) < .05 || !W.within(v.x, v.z)) { v.x = ox; v.z = oz; hard = Math.max(hard, Math.abs(v.v) * .5); v.v *= -.2; v.vy = v.r = 0; break; }
   }
   v.acc = (v.acc || 0) + ((v.v - x0) / Math.max(dt, .001) - (v.acc || 0)) * ease(14, dt); v.slide = v.air ? 0 : slide; ride(v, dt, W);

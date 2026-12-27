@@ -101,7 +101,7 @@ export class Life {
   // ---------- stunts ----------
   stunt(dt) {
     const A = this.A, G = A.G, v = G.ride; if (this.back && G.t > this.back) { this.back = 0; A.kit().pay(50000, 'Người mượn tiền trả lại, kèm tiền cà phê'); } if (!v) { this.fast = 0; this.air = 0; return; } const s = Math.abs(v.v); if (v.air) this.air = (this.air || 0) + dt; else { if (this.air > .55) { const n = Math.round(this.air * 10) * 1000; A.kit().pay(n, `Bay ${this.air.toFixed(1).replace('.', ',')} giây`); } this.air = 0; }
-    this.fast = s > 17.5 ? this.fast + dt : Math.max(0, this.fast - dt * 2); if (this.fast > 6) { this.fast = 0; this.offend(.5, `Chạy ${Math.round(s * 3.6)} km/h trong phố`); }
+    this.fast = s * 3.6 > (v.lim || 50) + 13 ? this.fast + dt : Math.max(0, this.fast - dt * 2); if (this.fast > 6) { this.fast = 0; this.offend(.5, `Chạy ${Math.round(s * 3.6)} km/h, đường này chỉ cho ${v.lim || 50}`); }
     if (s > 9) for (const o of G.crowd.traffic) { const d = dist(o, v); if (d < (o.kind === 'car' ? 2.5 : 1.7) && !(o.nm > G.t)) { o.nm = G.t + 8; const t0 = G.t; setTimeout(() => { if (!((this.crashed || -9) > t0 - .6) && G.ride === v) { this.combo = G.t - (this.comboT || -9) < 7 ? this.combo + 1 : 1; this.comboT = G.t; A.kit().pay(2000 * Math.min(5, this.combo), this.combo > 1 ? `Lách sát xe ×${this.combo}` : 'Lách sát xe'); } }, 700); } }
   }
   tick(dt) { if (this.A.G.mode === 'title' || this.A.G.mode === 'look') return; this.legend(dt); if (this.A.G.mode !== 'play' && this.A.G.mode !== 'talk') return; this.chase(dt); if (this.A.G.mode !== 'play') return; this.work(dt); this.incident(dt); this.stunt(dt); }
