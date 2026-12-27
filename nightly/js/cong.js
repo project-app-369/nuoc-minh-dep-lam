@@ -1,5 +1,6 @@
 // Public transport: the free city bus, slow and stopping at every stop, and electric bicycles hired by the hour.
 // Bus stops stand where OpenStreetMap has them (121), and at a few sights of our own choosing. Which stop a bus serves next is ours too: no real route or timetable is shown.
+import { now as time, HOUR as LONG } from './gio.js';
 import * as THREE from 'three';
 import { Person, randomLook } from './person.js';
 import { sit } from './people.js';
@@ -105,7 +106,7 @@ export class Transit {
   }
   second(v) { const H = v.hired; return H.halts?.length && !H.bell ? { n: 'Xuống trạm tới', go: () => { H.bell = 1; this.A.sound.blip?.(1320, 0, .18, 'sine', .06); this.A.toast(`Xe sẽ dừng ở ${H.halts[0][1].n}`); } } : null; }
   // ---------- electric bicycles ----------
-  now() { const Y = this.A.sky; return Y.day * 24 + Y.h; }
+  now() { return time() / 1000 / LONG; } // hours as long as in daylight: the quick night must not eat up the hire
   askHire() { const A = this.A, M = A.kit().money, s = this.near(this.racks, 6); if (!s) return; A.life().ask('Thuê xe đạp điện', `${vnd(HOUR)} một giờ trong game, hết giờ thì tính thêm từng giờ. Trả ở trạm nào cũng được. Bạn có ${vnd(M)}.`, [[`Thuê, trả trước ${vnd(HOUR)}`, () => this.rent(s)], ['Thôi', null]]); }
   rent(s) {
     const A = this.A, K = A.kit(); if (this.hire) return; if (K.money < HOUR) { A.toast(`Còn thiếu ${vnd(HOUR - K.money)}. Thử tìm việc trong điện thoại`); return; } const ux = Math.sin(s.a), uz = Math.cos(s.a), x = s.x + uz * 2.6, z = s.z - ux * 2.6, v = A.addVehicle('bike', '#2f8f4e', x, z, s.a, 'dapdien'); // on the carriageway side

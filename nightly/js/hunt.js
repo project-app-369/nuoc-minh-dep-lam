@@ -1,6 +1,7 @@
 // The egg hunt: ten eggs hidden at random spots in the city, a deadline, and a race to find them all.
 // Nothing on the map or on screen points at an egg: each one sits behind a prop (js/hide.js), and the only help is three hints, the last two of which cost time.
 // Every player gets the same ten spots in the same round, because they are picked from the round number. A new round opens by itself when one ends.
+import { now as time } from './gio.js';
 import * as THREE from 'three';
 import { rng } from './geo.js';
 import { HIDE } from './hunt-at.js';
@@ -68,7 +69,7 @@ export class Hunt {
     const st = document.createElement('style'); st.textContent = CSS; document.head.append(st);
     const b = this.btn = document.createElement('button'); b.type = 'button'; b.id = 'huntb'; b.title = 'Săn trứng (N)'; b.innerHTML = '<canvas width="64" height="72"></canvas><span></span>'; icon(b.firstChild.getContext('2d'), 4, 32, 36, 66, true); b.onclick = () => this.toggle(); document.querySelector('#top>div').append(b);
     const s = this.box = document.createElement('div'); s.className = 'sheet'; s.id = 'hunt'; s.hidden = true; s.setAttribute('role', 'dialog'); s.setAttribute('aria-label', 'Săn trứng'); s.onclick = e => this.tap(e); document.querySelector('#hud').append(s);
-    this.hides = new Hides(this.scene, this.W); this.all = (v => v && typeof v === 'object' && !Array.isArray(v) ? v : {})(this.store.get('trung', {})); for (const k in this.all) if (this.all[k]?.v !== 2) delete this.all[k]; /* runs from the first day, when the map still showed the way */ this.open(Date.now());
+    this.hides = new Hides(this.scene, this.W); this.all = (v => v && typeof v === 'object' && !Array.isArray(v) ? v : {})(this.store.get('trung', {})); for (const k in this.all) if (this.all[k]?.v !== 2) delete this.all[k]; /* runs from the first day, when the map still showed the way */ this.open(time());
   }
   open(now) { // start the round that is on now
     for (const e of this.eggs || []) e.o?.free(); const R = roundAt(now); this.n = R.n; this.end = R.end; this.rows = []; this.synced = false; const S = this.all[R.n]; this.run = S && Array.isArray(S.got) ? { v: 2, tips: S.tips && typeof S.tips === 'object' ? S.tips : {}, ms: Math.max(0, +S.ms || 0), got: [...new Set(S.got.filter(i => Number.isInteger(i) && i >= 0 && i < EVENT.eggs))] } : null;
@@ -91,7 +92,7 @@ export class Hunt {
     this.toast(this.done ? `Đủ ${EVENT.eggs} trứng trong ${clock(this.run.ms)}! Quá đỉnh` : `Nhặt được ${EGGS[e.i][0]}, ${this.found}/${EVENT.eggs}`); this.saveT = 0; if (this.done) { this.closeSheets(); this.draw(); this.box.hidden = false; } else if (!this.box.hidden) this.draw();
   }
   tick(dt) {
-    const now = performance.now(), real = Math.min(1500, now - this.last); this.last = now; this.bits = this.bits.filter(f => f(dt)); const t = Date.now();
+    const now = performance.now(), real = Math.min(1500, now - this.last); this.last = now; this.bits = this.bits.filter(f => f(dt)); const t = time();
     if (t >= this.end) { const had = this.run, n = this.found; if (had) this.keep(); this.open(t); this.toast(had ? `Hết giờ! Bạn tìm được ${n}/${EVENT.eggs} trứng. Vòng mới bắt đầu` : 'Vòng săn trứng mới bắt đầu'); if (!this.box.hidden) this.draw(); }
     if (this.run && !this.done) this.run.ms += real; const m = this.me(); this.hides.update(m, dt);
     if (this.run) for (const e of this.eggs) {
@@ -102,7 +103,7 @@ export class Hunt {
     if ((this.wait -= real) > 0) return; this.wait = 250; this.label(); if (this.run && !this.done && (this.slow = (this.slow || 0) + 1) % 20 === 0) { this.all[this.n] = this.run; this.store.set('trung', this.all); } if (this.server.on()) this.sync(t);
   }
   label() {
-    const s = this.btn.children[1], T = this.run ? `${this.found}/${EVENT.eggs}, ${clock(this.run.ms)}` : `Săn trứng, còn ${left(this.end - Date.now()).replace(/ \d+ (giờ|phút)$/, '')}`; if (s.textContent !== T) s.textContent = T; const c = this.box.querySelector('#ends'); if (c && !this.box.hidden) c.textContent = left(this.end - Date.now());
+    const s = this.btn.children[1], T = this.run ? `${this.found}/${EVENT.eggs}, ${clock(this.run.ms)}` : `Săn trứng, còn ${left(this.end - time()).replace(/ \d+ (giờ|phút)$/, '')}`; if (s.textContent !== T) s.textContent = T; const c = this.box.querySelector('#ends'); if (c && !this.box.hidden) c.textContent = left(this.end - time());
   }
   async sync(t) { // the shared table, once accounts are switched on
     if (this.busy || t < this.saveT) return; this.busy = true; this.saveT = t + (this.box.hidden ? 60000 : 12000); const n = this.n;
@@ -115,7 +116,7 @@ export class Hunt {
   standings() { const m = new Map(this.rows.map(r => [r.id, { ...r }])); for (const p of this.live()) if (p.egg?.r === this.n && !((m.get(p.uid)?.n || 0) > p.egg.n)) m.set(p.uid, { id: p.uid, name: p.name, n: p.egg.n, ms: p.egg.ms }); const me = this.me(); m.delete(me.id); if (this.run) m.set(me.id, { id: me.id, name: me.name, n: this.found, ms: this.run.ms, me: 1 }); return [...m.values()].sort((a, b) => b.n - a.n || a.ms - b.ms).slice(0, 20); }
   draw() {
     const e = this.eggs[this.sel], on = !!this.run, got = on && this.has(e), L = this.standings(), old = Object.keys(this.all).map(Number).filter(k => k < this.n && this.all[k]?.got).sort((a, b) => b - a).slice(0, 5), y = this.box.scrollTop;
-    this.box.innerHTML = `<button type="button" class="x" data-k="x" aria-label="Đóng"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2>Săn trứng quanh phố</h2><p>Hạn chót ${when(this.end)}. Còn <span id="ends">${left(this.end - Date.now())}</span>.${on ? '' : ` ${EVENT.eggs} quả trứng nằm rải rác khắp thành phố. Không có chỉ đường: mỗi quả chỉ có gợi ý, và luôn nấp sau một món đồ, nhìn từ đường không thấy. Gợi ý đầu miễn phí, hai gợi ý sau cộng thêm ${EVENT.cost[1]} và ${EVENT.cost[2]} phút vào đồng hồ. Ai nhặt được nhiều trứng nhất thắng, bằng nhau thì ai tốn ít thời gian chơi hơn thắng. Hết hạn sẽ có ${EVENT.eggs} chỗ giấu mới.`}</p>
+    this.box.innerHTML = `<button type="button" class="x" data-k="x" aria-label="Đóng"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2>Săn trứng quanh phố</h2><p>Hạn chót ${when(this.end)}. Còn <span id="ends">${left(this.end - time())}</span>.${on ? '' : ` ${EVENT.eggs} quả trứng nằm rải rác khắp thành phố. Không có chỉ đường: mỗi quả chỉ có gợi ý, và luôn nấp sau một món đồ, nhìn từ đường không thấy. Gợi ý đầu miễn phí, hai gợi ý sau cộng thêm ${EVENT.cost[1]} và ${EVENT.cost[2]} phút vào đồng hồ. Ai nhặt được nhiều trứng nhất thắng, bằng nhau thì ai tốn ít thời gian chơi hơn thắng. Hết hạn sẽ có ${EVENT.eggs} chỗ giấu mới.`}</p>
 <div id="eggs">${EGGS.map((q, i) => `<button type="button" data-i="${i}" aria-pressed="${on && i === this.sel}" ${on ? '' : 'disabled'} aria-label="${on && this.has(this.eggs[i]) ? q[0] : 'Trứng số ' + (i + 1)}"><canvas width="116" height="116"></canvas></button>`).join('')}</div>
 ${!on ? '<button type="button" class="go" data-k="go">Bắt đầu đua</button>' : `<div id="eggsay"><div>${got ? `<b>${EGGS[e.i][0]}</b>${EGGS[e.i][1]}` : `<b>Trứng số ${e.i + 1}</b><ul>${Array.from({ length: this.tips(e) }, (_, k) => `<li>${esc(this.hint(e, k))}</li>`).join('')}</ul>`}</div>${got || this.tips(e) > 2 ? '' : `<button type="button" class="alt" data-k="tip">Gợi ý thêm (+${EVENT.cost[this.tips(e)]} phút)</button>`}</div>`}
 ${L.length ? `<h3>Bảng đua</h3><ol id="race">${L.map((r, i) => `<li class="${r.me ? 'me' : ''}"><span>${i + 1}</span><b>${esc(r.name)}</b><span>${r.n}/${EVENT.eggs}</span><span>${clock(r.ms)}</span></li>`).join('')}</ol>` : ''}${on && !this.server.on() && L.length < 2 ? '<p style="margin:8px 0 0">Đua với người chơi khác chưa bật. Thành tích của bạn lưu trên máy này.</p>' : ''}

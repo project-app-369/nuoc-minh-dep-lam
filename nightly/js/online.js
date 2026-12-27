@@ -1,5 +1,6 @@
 // Accounts, saved progress and the live connection, all through Firebase (rules: online/firebase/database.rules.json).
 import { ONLINE } from './config.js';
+import { tell } from './gio.js';
 export const enabled = !!(ONLINE.url && ONLINE.key && ONLINE.hosts.test(location.hostname)); // pages on claude.ai cannot reach other hosts
 const LANE = /\/nightly\//.test(location.pathname) ? 'n' : 'k', FULL = 24; // nightly and stable players never meet; a channel takes about this many players
 let F = null, auth = null, db = null, user = null;
@@ -57,7 +58,7 @@ const around = c => { const m = /^z(-?\d+)_(-?\d+)$/.exec(c); if (!m) return [c]
 export class CityTransport {
   constructor() {
     this.shared = true; this.ready = false; this.pid = `${user.id}-${Array.from(crypto.getRandomValues(new Uint8Array(4)), b => 'abcdefghijklmnopqrstuvwxyz234567'[b & 31]).join('')}`; this.cell = ''; this.channel = ''; this.me = {}; this.subs = new Map(); this.near = new Map(); this.heard = new Map(); this.out = new Map(); this.seq = 0; live = this;
-    this.off = [F.onValue(R('.info/connected'), s => this.link(s.val()))]; this.boxed = false; F.goOnline(db);
+    this.off = [F.onValue(R('.info/connected'), s => this.link(s.val())), F.onValue(R('.info/serverTimeOffset'), s => { if (this.up !== undefined && this.ready || s.val()) tell(s.val() || 0); })]; this.boxed = false; F.goOnline(db);
     this.hide = () => { clearTimeout(this.nap); if (document.hidden) this.nap = setTimeout(() => F.goOffline(db), 180000); else F.goOnline(db); }; document.addEventListener('visibilitychange', this.hide); // a forgotten tab gives its place back
   }
   async link(on) {

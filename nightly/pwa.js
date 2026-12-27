@@ -3,7 +3,7 @@ const installed = matchMedia('(display-mode: standalone), (display-mode: fullscr
 const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
 const inApp = /FBAN|FBAV|FB_IAB|Instagram|Zalo|Messenger|TikTok|musical_ly|Line\//i.test(ua);
 const box = document.createElement('div'); box.id = 'pwa'; document.querySelector('#title > div').append(box);
-const ver = document.createElement('div'); ver.id = 'ver'; ver.textContent = 'nightly 27/12 16:55'; document.querySelector('#title').append(ver);
+const ver = document.createElement('div'); ver.id = 'ver'; ver.textContent = 'nightly 27/12 17:56'; document.querySelector('#title').append(ver);
 
 const state = { prompt: null, help: false, waiting: null, offline: false };
 function draw() {

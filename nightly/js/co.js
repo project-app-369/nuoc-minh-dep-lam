@@ -1,13 +1,14 @@
 // National holidays by the real calendar of Việt Nam: every house and lamp post hangs out the flag.
 // Days off by the labour code; 24/11 (Culture Day) and 27/7 were added in 2026 and 2027. Lunar dates worked out for UTC+7.
+import { now as time } from './gio.js';
 import * as THREE from 'three';
 import { AIR } from './air.js';
 
 const VN = 7 * 3600e3, DAY = 864e5, day = (y, m, d) => Math.round(Date.UTC(y, m - 1, d) / DAY);
 const TET = { 2026: [2, 17], 2027: [2, 6], 2028: [1, 26], 2029: [2, 13], 2030: [2, 2], 2031: [1, 23], 2032: [2, 11], 2033: [1, 31], 2034: [2, 19], 2035: [2, 8], 2036: [1, 28] }, GIO = { 2026: [4, 26], 2027: [4, 16], 2028: [4, 4], 2029: [4, 23], 2030: [4, 12], 2031: [4, 1], 2032: [4, 19], 2033: [4, 9], 2034: [4, 28], 2035: [4, 17], 2036: [4, 6] };
 const list = y => [['Tết Dương lịch', day(y, 1, 1)], ...(TET[y] ? [['Tết Nguyên đán', day(y, ...TET[y]) - 2, 7]] : []), ...(GIO[y] ? [['Giỗ Tổ Hùng Vương', day(y, ...GIO[y])]] : []), ['Ngày Giải phóng miền Nam', day(y, 4, 30)], ['Quốc tế Lao động', day(y, 5, 1)], ...(y > 2026 ? [['Ngày Thương binh, Liệt sĩ', day(y, 7, 27)]] : []), ['Quốc khánh', day(y, 9, 1), 3], ['Ngày Văn hóa Việt Nam', day(y, 11, 24)]].map(([n, d, k = 1]) => ({ n, d, k }));
-export function holiday(now = Date.now()) { const d = Math.floor((now + VN) / DAY), y = new Date(now + VN).getUTCFullYear(); return list(y).find(q => d >= q.d && d < q.d + q.k) || null; }
-export function nextHoliday(now = Date.now()) { const d = Math.floor((now + VN) / DAY), y = new Date(now + VN).getUTCFullYear(), q = [...list(y), ...list(y + 1)].find(q => q.d > d), t = new Date(q.d * DAY); return { ...q, in: q.d - d, at: `${t.getUTCDate()}/${t.getUTCMonth() + 1}` }; }
+export function holiday(now = time()) { const d = Math.floor((now + VN) / DAY), y = new Date(now + VN).getUTCFullYear(); return list(y).find(q => d >= q.d && d < q.d + q.k) || null; }
+export function nextHoliday(now = time()) { const d = Math.floor((now + VN) / DAY), y = new Date(now + VN).getUTCFullYear(), q = [...list(y), ...list(y + 1)].find(q => q.d > d), t = new Date(q.d * DAY); return { ...q, in: q.d - d, at: `${t.getUTCDate()}/${t.getUTCMonth() + 1}` }; }
 
 // ---------- one flag on a slanted pole; x sideways, z away from the wall ----------
 let geo, mat;

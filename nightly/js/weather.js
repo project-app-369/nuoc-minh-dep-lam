@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { AIR, SUN, LIT, HAZE } from './air.js';
 import { Out } from './out.js';
 import { icon } from './icons.js';
+import { now as time, gameTime, skyAt, until, minutes, MINUTES } from './gio.js';
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), smooth = (a, b, v) => { v = clamp((v - a) / (b - a)); return v * v * (3 - 2 * v); }, mix = (a, b, k) => a + (b - a) * k;
 // Long-term averages for Vũng Tàu, month by month (weather2travel.com): warmest and coolest of the day, wet days in the month.
@@ -15,9 +16,10 @@ export const DAWN = [
   { id: 'ngoc', n: 'Xanh ngọc', w: 8, c: ['#ffc56e', '#6fb0a8', '#12466f', '#ffa23c', '#ffe0a0'], v: .5 }, { id: 'lua', n: 'Đỏ lửa', w: 5, c: ['#ff5226', '#c22f3a', '#3a1c4e', '#ff3a10', '#ff6a3a'], v: 1 }];
 export const dawnOf = (day, am) => { let r = Math.abs(Math.sin(day * 12.9898 + (am ? 4.1 : 78.2)) * 43758.5453) % 1 * 100; return DAWN.find(q => (r -= q.w) < 0) || DAWN[0]; };
 const TIMES = { sang: ['Sáng sớm', 6.4], trua: ['Trưa', 11.5], chieu: ['Chiều', 15.75], hoang: ['Hoàng hôn', 17.55], dem: ['Đêm', 20.5] };
-const DAY = 120, NIGHT = 60; // seconds of play for one hour of daylight, and for one hour of darkness
+const DAY = 120, NIGHT = 60, OWN = 180; // seconds for one hour of daylight and of darkness in a private scene; how long such a scene lasts
 export const SAY = { mua: ['Mưa rồi, ai phơi đồ chạy vô lẹ!', 'Mưa Vũng Tàu á, ào cái rồi tạnh, đứng trú chút đi.', 'Áo mưa mười ngàn, mặc một lần nhớ một đời.', 'Trời mưa vầy là thèm bánh khọt nóng dữ thần.', 'Mưa cho mát, chứ hôm qua nóng muốn xỉu.'], bao: ['Gió vầy đi xe máy là bay luôn đó, vô nhà đi!', 'Biển động rồi, ghe vô bờ hết chưa ta?', 'Cột cái bảng hiệu lại coi chừng nó bay!', 'Bão vầy mà còn đi dạo, gan dữ ta.'], dem: ['Đêm xuống gió biển mát rượi ha.', 'Giờ này hải sản nướng mới đúng bài.', 'Đi dạo đêm mà không ăn kem là thiếu.', 'Đèn đường lên cái thấy thành phố lãng mạn liền.'], nang: ['Nắng muốn bể đầu, đội nón vô con ơi.', 'Trưa nắng vầy chỉ có mèo mới ra đường.', 'Nắng kiểu này phơi khô cá một buổi là xong.'] };
 
+const NEWS = { nang: 'Trời hửng nắng rồi', may: 'Mây kéo tới', mua: 'Trời đổ mưa', bao: 'Bão tới. Đường trơn, chạy xe chậm thôi' };
 const C = s => new THREE.Color(s), SKY = [ // height of the sun, then: sky light, ground light, how strong, sunlight, how strong, haze
   [-.2, C('#4a68b0'), C('#4a5070'), 1.7, C('#a9c0ff'), 1.0, C('#17223f')], [-.08, C('#6d78b8'), C('#64566e'), 1.75, C('#a9c0ff'), .6, C('#3b4869')], [0, C('#a898c0'), C('#a07a68'), 1.75, C('#ff9a58'), 1.2, C('#c79a92')],
   [.1, C('#b7bbdc'), C('#b88a66'), 1.45, C('#ffa659'), 3.6, C('#ecc6a4')], [.3, C('#a9cbf6'), C('#c39764'), 1.28, C('#ffd9a6'), 4.3, C('#dce0d8')], [.47, C('#a9cfff'), C('#c99a63'), 1.32, C('#ffe4bd'), 4.6, C('#d3e6e8')], [.95, C('#b4d6ff'), C('#cfa878'), 1.4, C('#fff2dc'), 4.7, C('#d5e9ee')]
@@ -28,12 +30,22 @@ const glowPicture = (w, h, f) => { const c = Object.assign(document.createElemen
 export class Weather extends Out {
   constructor(A, { sun, hemi, scene, world, paint, coarse, contact }) {
     super(A, 'troi', 'Thời tiết và giờ'); Object.assign(this, { sun, hemi, scene, W: world, paint, coarse });
-    const s = A.store.get('troi', {}) || {}; this.h = Number.isFinite(s.h) ? ((s.h % 24) + 24) % 24 : 15.75; this.day = s.day | 0; this.set = KIND[s.set] ? s.set : ''; this.stay = !!s.stay; this.kind = KIND[s.kind] ? s.kind : 'nang'; if (this.set) this.kind = this.set; this.left = Number.isFinite(s.left) ? s.left : 9; this.saveT = 0; this.bolt = 8; this.fl = 0; this.month = new Date().getMonth();
+    this.own = 0; this.slip = 0; this.set = ''; this.stay = false; this.left = 9; this.month = new Date(time() + 252e5).getUTCMonth(); const q = gameTime(); this._h = q.h; this.day = q.day; this.kind = skyAt(time(), MONTH[this.month][2]); this.bolt = 8; this.fl = 0;
     this.now = { ...KIND[this.kind] }; this.wet = this.now.rain; this.calm = matchMedia('(prefers-reduced-motion: reduce)').matches; this.x = new THREE.Vector3(); this.y = new THREE.Vector3(); this.z = new THREE.Vector3(); this.old = new THREE.Vector3();
     this.lights = Array.from({ length: coarse ? 1 : 2 }, () => { const l = new THREE.PointLight('#ffcf87', 0, 22, 1.4); scene.add(l); return l; });
-    this.pools(); this.drops(); this.gear(); this.chip(); this.light(true); addEventListener('pagehide', () => this.save());
+    this.pools(); this.drops(); this.gear(); this.chip(); this.light(true);
   }
-  save() { this.A.store.set('troi', { h: +this.h.toFixed(3), day: this.day, set: this.set, stay: this.stay, kind: this.kind, left: +this.left.toFixed(2) }); }
+  // The hour is everybody's (gio.js). Whoever writes to `h` (a bench at sunrise, a show, a photo at noon) gets a private scene: only this player's sky changes, and it goes back by itself.
+  get h() { return this._h; }
+  set h(v) { this.solo(OWN); this._h = ((v % 24) + 24) % 24; }
+  solo(s) { this.own = s; this.slip = 0; }
+  back() { if (!this.own) return; this.own = 0; this.set = ''; this.stay = false; this.rate = 1; const q = gameTime(); this.slip = ((this._h - q.h + 36) % 24) - 12; this.day = q.day; this.kind = skyAt(time(), MONTH[this.month][2]); this.lampT = 0; } // the sky runs over to the common hour
+  get held() { return !!(this.watch || this.A.G.fest?.on); }
+  run(dt, play) {
+    if (this.own) { if (play && !this.stay) { this._h += dt * (this.rate ?? 1) / (this._h > 6 && this._h < 18 ? DAY : NIGHT); if (this._h >= 24) { this._h -= 24; this.day++; } } if (!this.held && play && (this.own -= dt) <= 0) { this.own = 1; this.back(); this.A.toast(`Về lại giờ chung của cả phố, ${this.say(gameTime().h)}`); } return; }
+    const q = gameTime(); this.slip = Math.abs(this.slip) < .004 ? 0 : this.slip * Math.exp(-dt * 1.6); this._h = (q.h + this.slip + 24) % 24; this.day = q.day; const k = skyAt(time(), MONTH[this.month][2]); if (k !== this.kind) { this.kind = k; if (this.A.G.mode === 'play') this.A.toast(NEWS[k]); }
+  }
+  say(h) { const m = Math.floor(h * 12) * 5; return `${String(m / 60 | 0).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; }
   get dawn() { return this.pal || dawnOf(this.day, this.h < 12); } // today's sky at sunrise or sunset
   tint() { const q = this.dawn; if (this.tinted === q) return; this.tinted = q; ['pa', 'pb', 'pc', 'pg', 'pk'].forEach((k, i) => AIR[k].value.set(q.c[i])); AIR.veil.value = q.v; }
   get dark() { return AIR.night.value; }
@@ -41,11 +53,7 @@ export class Weather extends Out {
   get degrees() { // coolest a little before sunrise, warmest at one in the afternoon
     const [hi, lo] = MONTH[this.month], h = this.h, k = h >= 5.5 && h < 13 ? Math.sin((h - 5.5) / 7.5 * Math.PI / 2) : Math.cos(((h < 5.5 ? h + 24 : h) - 13) / 16.5 * Math.PI / 2); return Math.round(mix(lo, hi + 1.5 - this.now.cloud * 2.5, k) - this.now.rain * 3 * (.35 + .65 * k));
   }
-  get clock() { const m = Math.floor(this.h * 12) * 5; return `${String(m / 60 | 0).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; }
-  next() { // what comes after, by how wet the real month is
-    const p = MONTH[this.month][2] / 30, r = Math.random(), was = this.kind; this.kind = was === 'mua' && r < .1 + p * .1 ? 'bao' : was === 'mua' || was === 'bao' ? (r < .5 ? 'may' : 'nang') : r < p * .75 ? 'mua' : r < p * .75 + .22 ? 'may' : 'nang'; this.left = this.kind === 'nang' ? 5 + Math.random() * 6 : this.kind === 'may' ? 2 + Math.random() * 3 : this.kind === 'mua' ? 1 + Math.random() * 2 : 1 + Math.random();
-    if (this.kind !== was && this.A.G.mode === 'play') this.A.toast({ nang: 'Trời hửng nắng rồi', may: 'Mây kéo tới', mua: 'Trời đổ mưa', bao: 'Bão tới. Đường trơn, chạy xe chậm thôi' }[this.kind]);
-  }
+  get clock() { return this.say(this._h); }
   line() { const k = this.now.rain > .75 ? 'bao' : this.now.rain > .25 ? 'mua' : this.dark > .6 ? 'dem' : this.now.cloud < .3 && this.h > 10 && this.h < 14.5 ? 'nang' : null, L = k && SAY[k]; return L && Math.random() < .45 ? L[Math.random() * L.length | 0] : null; }
 
   // ---------- light ----------
@@ -125,12 +133,12 @@ export class Weather extends Out {
 
   // ---------- every frame ----------
   tick(dt, camera) {
-    const { G, me, sound } = this.A, play = G.mode !== 'title' && G.mode !== 'menu', K = KIND[this.set || this.kind], n = this.now; if (play && (!this.stay || this.watch)) { const day = this.h > 6 && this.h < 18; this.h += dt * (this.rate ?? 1) / (day ? DAY : NIGHT); if (this.h >= 24) { this.h -= 24; this.day++; } } if (play && !this.set) { this.left -= dt / 90; if (this.left < 0) this.next(); } if ((this.saveT += dt) > 10) { this.saveT = 0; if (play) this.save(); }
+    const { G, me, sound } = this.A, play = G.mode !== 'title' && G.mode !== 'menu', n = this.now; this.run(dt, play); const K = KIND[this.set || this.kind];
     const e = 1 - Math.exp(-dt / 5); for (const k of ['cloud', 'rain', 'wind']) n[k] += (K[k] - n[k]) * e; this.wet = clamp(this.wet + (n.rain > .12 ? dt * n.rain / 14 : -dt / 60)); AIR.t.value += dt * (1 + n.wind * 1.5);
     this.fl *= Math.exp(-dt * 5); if (this.storm > .5 && (this.bolt -= dt) < 0) { this.bolt = 9 + Math.random() * 15; if (!this.calm) this.fl = .55 + Math.random() * .35; const far = .5 + Math.random() * 3; sound.thunder?.(far, 1.2 - far * .25); }
     this.light(); const c = camera.position; this.lampMat.uniforms.h.value = this.A.renderer.domElement.height * .8; const lamp = AIR.lamps > .01; this.dots.visible = this.pool.visible = this.cars.visible = this.beam.visible = lamp && !G.room; if (lamp) { if ((this.lampT -= dt) < 0) { this.lampT = .5; this.lampsNear(me.x, me.z); } if (play || G.crowd.traffic.length) this.traffic(); }
     const o = G.ride || me, L = lamp ? (this.near || []).slice(0, 5).map(([, q]) => [Math.hypot(q[0] - o.x, q[2] - o.z), q]).sort((a, b) => a[0] - b[0]) : []; const ST = this.W.spot; this.lights.forEach((l, i) => { if (!i && ST && !G.room) { l.position.set(...ST.p); l.color.set('#ffe6c4').lerp(ST.c, .25); l.distance = 30; l.intensity = 105; return; } if (l.distance > 22) { l.distance = 22; l.color.set('#ffcf87'); } const q = L[i]; if (!q) { l.intensity = 0; return; } const lim = L[this.lights.length]?.[0] ?? 40; l.position.set(q[1][0], q[1][1] - .3, q[1][2]); l.intensity = 34 * AIR.lamps * smooth(0, 5, lim - q[0]) * (1 - smooth(16, 24, q[0])); });
-    this.wetness(dt, c, me); this.dress(); sound.weather?.(G.room ? n.rain * .25 : n.rain, G.room ? 0 : n.wind); G.wet = this.wet; const s = `${this.clock} ${this.degrees}°`; if (s !== this.txt || this.ic !== this.kindNow) { this.txt = s; this.ic = this.kindNow; this.chipE.innerHTML = `${SHAPE[this.ic]}<b>${this.clock}</b><span>${this.degrees}°</span>`; this.chipE.setAttribute('aria-label', `${this.clock}, ${this.degrees} độ, ${this.word}. Mở thời tiết`); }
+    this.wetness(dt, c, me); this.dress(); sound.weather?.(G.room ? n.rain * .25 : n.rain, G.room ? 0 : n.wind); G.wet = this.wet; const s = `${this.clock} ${this.degrees}°${this.own ? ' r' : ''}`; if (s !== this.txt || this.ic !== this.kindNow) { this.txt = s; this.ic = this.kindNow; this.chipE.innerHTML = `${SHAPE[this.ic]}<b>${this.clock}</b><span>${this.degrees}°</span>${this.own ? '<span>cảnh riêng</span>' : ''}`; this.chipE.setAttribute('aria-label', `${this.clock}, ${this.degrees} độ, ${this.word}. Mở thời tiết`); }
   }
   get kindNow() { const k = this.set || this.kind; return k === 'nang' && this.dark > .5 ? 'dem' : k; }
   get word() { return this.kindNow === 'dem' ? 'trời quang' : KIND[this.set || this.kind].n.toLowerCase(); }
@@ -139,9 +147,9 @@ export class Weather extends Out {
   chip() { const b = this.chipE = document.createElement('button'); b.type = 'button'; b.id = 'air'; b.title = 'Giờ, nhiệt độ, thời tiết'; const s = document.createElement('style'); s.textContent = '#air{position:absolute;left:0;top:calc(100% + 5px);display:flex;align-items:center;gap:4px;height:24px;padding:0 8px 0 5px;border-radius:12px;background:rgba(16,58,74,.62);color:#fff6df;font-size:12.5px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:auto}#air::after{content:"";position:absolute;inset:-6px -8px -12px}#air b{font-weight:700}#air svg{width:15px;height:15px}'; document.head.append(s); const m = document.querySelector('#mini'); const h = document.createElement('div'); h.style.cssText = 'position:relative;flex:none'; m.before(h); h.append(m, b); b.onclick = () => this.open(); this.txt = ''; }
   open() { this.show(); this.draw(); }
   draw() {
-    const on = (a, b) => a === b ? ' aria-pressed="true"' : '', b = this.box; this.page('Thời tiết và giờ', `<div class="list"><div class="row" style="background:#fff">${`<i style="width:52px;height:52px;display:block">${icon('troi')}</i>`}<span>${this.clock}, ${this.degrees}°C<small>${this.word[0].toUpperCase() + this.word.slice(1)}. Nhiệt độ theo giờ, theo mưa và theo mức trung bình tháng ${this.month + 1} ở Vũng Tàu.</small></span></div><p><b>Trời</b></p><div class="r">${[['', 'Tự đổi'], ...Object.entries(KIND).map(([k, v]) => [k, v.n])].map(([k, n]) => `<button type="button" data-k="kind" data-v="${k}"${on(k, this.set)}>${n}</button>`).join('')}</div><p><b>Đi tới</b></p><div class="r">${Object.entries(TIMES).map(([k, [n, h]]) => `<button type="button" data-k="hour" data-v="${k}">${n}</button>`).join('')}</div><p><b>Đồng hồ</b></p><div class="r"><button type="button" data-k="stay" data-v=""${on(false, this.stay)}>Chạy nhanh, một ngày khoảng 36 phút</button><button type="button" data-k="stay" data-v="1"${on(true, this.stay)}>Dừng ở giờ này</button></div></div>`, `<div class="r"><button type="button" class="go" data-k="x">Ra phố</button></div>`, true); b.querySelectorAll('.r [aria-pressed]').forEach(q => { q.style.outline = '3px solid #1c5fa8'; q.style.background = '#fff'; });
+    const on = (a, b) => a === b ? ' aria-pressed="true"' : '', b = this.box; this.page('Thời tiết và giờ', `<div class="list"><div class="row" style="background:#fff">${`<i style="width:52px;height:52px;display:block">${icon('troi')}</i>`}<span>${this.clock}, ${this.degrees}°C<small>${this.word[0].toUpperCase() + this.word.slice(1)}. Nhiệt độ theo giờ, theo mưa và theo mức trung bình tháng ${this.month + 1} ở Vũng Tàu.</small></span></div><p>${this.own ? `Bạn đang ở cảnh riêng, chỉ mình bạn thấy. Giờ chung của cả phố là ${this.say(gameTime().h)}.` : `Mọi người chơi đang thấy cùng giờ và cùng trời với bạn. Một ngày trong game dài khoảng ${MINUTES} phút.`}</p><p>Bình minh sau ${minutes(until(5.6))}, hoàng hôn sau ${minutes(until(17.4))}.</p>${this.own ? '<div class="r"><button type="button" data-k="chung">Về giờ chung</button></div>' : ''}<p><b>Cảnh riêng để chụp hình</b><br>Đổi giờ hoặc đổi trời trong 3 phút, chỉ trên máy bạn.</p><div class="r">${Object.entries(TIMES).map(([k, [n]]) => `<button type="button" data-k="hour" data-v="${k}">${n}</button>`).join('')}</div><div class="r">${Object.entries(KIND).map(([k, v]) => `<button type="button" data-k="kind" data-v="${k}"${on(k, this.set)}>${v.n}</button>`).join('')}</div></div>`, `<div class="r"><button type="button" class="go" data-k="x">Ra phố</button></div>`, true); b.querySelectorAll('.r [aria-pressed]').forEach(q => { q.style.outline = '3px solid #1c5fa8'; q.style.background = '#fff'; });
   }
-  tap(k, v) { if (k === 'x') return this.shut(); if (k === 'kind') { this.set = v; if (v) this.kind = v; else this.left = 3; Object.assign(this.now, KIND[this.set || this.kind], { n: undefined }); this.wet = this.now.rain > .1 ? 1 : 0; } if (k === 'hour') this.h = TIMES[v][1]; if (k === 'stay') this.stay = !!v; this.save(); this.light(); this.lampT = 0; this.draw(); }
+  tap(k, v) { if (k === 'x') return this.shut(); if (this.held) { this.A.toast('Xem xong cảnh này rồi hãy đổi trời nhé'); return; } if (k === 'chung') this.back(); if (k === 'kind') { this.solo(OWN); this.stay = true; this.set = this.kind = v; Object.assign(this.now, KIND[v], { n: undefined }); this.wet = this.now.rain > .1 ? 1 : 0; } if (k === 'hour') { this.h = TIMES[v][1]; this.stay = true; } this.light(); this.lampT = 0; this.draw(); }
 }
 const V1 = new THREE.Vector3(), V2 = new THREE.Vector3(), V3 = new THREE.Vector3(), V4 = new THREE.Vector3(), M4 = new THREE.Matrix4(), M5 = new THREE.Matrix4(), P1 = new THREE.Vector3(), E2 = new THREE.Vector3(), E1 = new THREE.Euler();
 const sv = s => `<svg viewBox="0 0 24 24" aria-hidden="true">${s}</svg>`, CL = '<path fill="#e8eef0" d="M7 17.500a4.200 4.200 0 0 1-.3-8.400A5.800 5.800 0 0 1 17.800 10a3.800 3.800 0 0 1-.3 7.500z"/>', SHAPE = {

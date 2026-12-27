@@ -35,7 +35,7 @@ export class Home {
   }
   offer() { const A = this.A, G = A.G, h = this.at; return h && !G.room && !G.perch && !G.trip && !G.ride && G.mode === 'play' && D(h, A.me) < 3 ? { n: 'Vào nhà', go: () => this.enter() } : null; }
   enter() {
-    const A = this.A, Y = A.sky, h = Y.h, dark = h >= 18 || h < 4.8, busy = Y.stay || A.fest?.on, L = []; if (dark && !busy) L.push(['Đi ngủ', () => A.night().home()]); else if (!busy) { const to = h < 16 ? 16.75 : 19; L.push([h < 16 ? 'Nghỉ tới chiều mát' : 'Nghỉ tới tối', () => A.fade('Nghỉ một lát', async () => { Y.h = to; Y.light(true); Y.lampT = 0; Y.save(); A.me.doll.emote('vuon', 'vui'); })]); }
+    const A = this.A, Y = A.sky, h = Y.h, dark = h >= 18 || h < 4.8, busy = Y.own || A.fest?.on, L = []; if (dark && !busy) L.push(['Đi ngủ', () => A.night().home()]); // the hour is everybody's, so nobody rests it away
     L.push(['Mở tủ đồ', () => A.shop().open()], ['Dắt xe máy ra', () => { this.fetch(false, 'bike'); A.toast('Xe máy của bạn ở trước nhà'); }], ['Lái ô tô ra', () => { this.fetch(false, 'car'); A.toast('Ô tô của bạn ở trước nhà'); }], ['Thôi', null]); A.life().ask('Về tới nhà rồi', h < 11 ? 'Chào buổi sáng! Bạn muốn làm gì?' : dark ? 'Tối rồi, nghỉ thôi. Bạn muốn làm gì?' : 'Bạn muốn làm gì?', L);
   }
   // ---------- how it looks ----------
