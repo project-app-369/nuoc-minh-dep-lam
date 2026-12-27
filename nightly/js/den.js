@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { now, gameTime } from './gio.js';
 import { SEEN, GUESS } from './den-at.js';
 
-const FEET = new Set(['footway', 'path', 'steps', 'pedestrian', 'service']), MAIN = new Set(['trunk', 'primary', 'secondary', 'tertiary']), T0 = 24, T1 = 20, YEL = 3, ALL = 2, ROUND = T0 + T1 + 2 * (YEL + ALL), ON = { r: '#ff3a24', y: '#ffb52e', g: '#2be07a' }, OFF = { r: '#3a1512', y: '#3a2a10', g: '#10301f' };
+const FEET = new Set(['footway', 'path', 'steps', 'pedestrian', 'service']), MAIN = new Set(['trunk', 'primary', 'secondary', 'tertiary']), T0 = 4, T1 = 3.8, YEL = 1.2, ALL = .25, /* red lasts 5 or 6 seconds (Thái, 27/12/2026) */ ROUND = T0 + T1 + 2 * (YEL + ALL), ON = { r: '#ff3a24', y: '#ffb52e', g: '#2be07a' }, OFF = { r: '#3a1512', y: '#3a2a10', g: '#10301f' };
 export class Lights {
   constructor(world, nav) {
     this.W = world; this.N = nav; this.list = []; this.at = new Map(); for (const [L, sure] of [[SEEN, 1], [GUESS, 0]]) for (const p of L) { const J = this.plan(p[0], p[1], sure); if (J) { J.id = this.list.push(J) - 1; for (const a of J.arms) { a.J = J; if (a.pole) { const k = world.ck(a.pole[0], a.pole[1]); (this.at.get(k) || this.at.set(k, []).get(k)).push(a); } const z = world.ck(...a.zebra); (this.at.get('z' + z) || this.at.set('z' + z, []).get('z' + z)).push(a); } } }
@@ -32,7 +32,7 @@ export class Lights {
   limit(o) { // how fast it may go because of the light: 99 when it is free
     const q = this.ahead(o); if (!q) return 99; const [c] = this.show(q.a.J, q.a.ph); if (c === 'g' || c === 'n') return 99; const v = Math.max(0, o.v || 0); if (q.d < -.9 || c === 'y' && q.d < v * v / 7 + .4) return 99; return q.d < .35 ? 0 : Math.min(99, (q.d - .2) * .62 + .15);
   }
-  foot(J, ph) { const [c, l] = this.show(J, ph); return c === 'n' || c === 'r' && l > 8 && l < ROUND - (ph ? T1 : T0) - YEL - 1; } // people cross this street while its traffic is held
+  foot(J, ph) { const [c, l] = this.show(J, ph); return c === 'n' || c === 'r' && l > this.held(ph) - 2 && l < this.held(ph) - .3; } // people cross this street while its traffic is held
   crossing(n) { return this.byNode ??= new Map(this.list.flatMap(J => J.arms.map(a => [a.n, J]))), this.byNode.get(n); }
   // ---------- what one sees ----------
   build(scene) {

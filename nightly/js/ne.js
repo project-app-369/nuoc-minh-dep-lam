@@ -6,6 +6,16 @@ const THANKS = ['Dạ mời qua, mời qua!', 'Từ từ, né liền nè!', 'Cò
 const segment = (R, s) => { let a = 0, b = R.at.length - 2; while (a < b) { const m = a + b + 1 >> 1; if (R.at[m] <= s) a = m; else b = m - 1; } return a; };
 const spotAt = (R, s) => { const i = segment(R, s), a = R.P[i], b = R.P[i + 1], t = clamp((s - R.at[i]) / (R.at[i + 1] - R.at[i] || 1), 0, 1); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, b[2]]; };
 const facing = (R, s, e = 1.5) => { const p = spotAt(R, Math.max(0, s - e)), q = spotAt(R, Math.min(R.len, s + e)), l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return [(q[0] - p[0]) / l, (q[1] - p[1]) / l]; };
+// Where a vehicle belongs on its street, in metres to the right of the middle: a motorbike near the kerb, a car in the middle of its own lane.
+export function laneOf(r, kind) {
+  const h = r.w / 2, car = kind === 'car'; if (r.o) { const n = Math.max(1, Math.round(r.w / 3.5)); return car ? n > 1 ? h - r.w / n / 2 : 0 : Math.max(0, h - 1); }
+  if (car) return r.w >= 11 ? h * .74 : Math.max(0, Math.min(Math.max(h * .5, 1.2), h - 1.15)); return Math.max(h * .5, h - 1);
+}
+export const kerbOf = (r, kind) => Math.max(laneOf(r, kind), r.w / 2 - (kind === 'car' ? 1.12 : .55)); // close to the kerb, to let somebody off
+// Where to pull in at the end of a way: beside the kerb, never at a corner. Metres from the start of the way.
+export function pullIn(W, R, v) {
+  if (R.pull !== undefined) return R.pull; const e = R.len - (v.kind === 'car' ? 2.5 : 1.2); for (let s = e; s > Math.max(R.s + 4, e - 45); s -= 1.5) { const p = spotAt(R, s), w = p[2]?.w || 5; if (!W.nearCross(p[0], p[1], w * .6 + 8)) return R.pull = s; } return R.pull = Math.max(R.s, e);
+}
 export class Ne {
   constructor(A) { this.A = A; this.movers = []; this.reset(); } // A: G, me, bubble, horn(kind)
   reset() { this.R = null; this.pts = []; this.lead = null; this.t = 0; this.held = 0; this.back = 0; this.squeeze = 0; this.fails = 0; this.wall = 0; this.toot = 0; }
@@ -20,7 +30,7 @@ export class Ne {
   }
   size(v) { return v ? (v.spec.r || .5) + .1 : .42; }
   base(R, s, v, lane) { // where one goes on this street: walkers on the pavement of their side, vehicles in their lane
-    const r = spotAt(R, s)[2] || { w: 5, sw: 0, k: 'residential' }, h = r.w / 2; if (FEET.has(r.k)) return [0, r, h]; if (!v) return [this.side * (h + (r.sw > 1 ? Math.min(1.3, r.sw * .5) : -.6)), r, h]; return [lane ?? (r.o ? 0 : r.w >= 12 ? r.w * .34 : Math.min(3, r.w * .22)), r, h];
+    const r = spotAt(R, s)[2] || { w: 5, sw: 0, k: 'residential' }, h = r.w / 2; if (FEET.has(r.k)) return [0, r, h]; if (!v) return [this.side * (h + (r.sw > 1 ? Math.min(1.3, r.sw * .5) : -.6)), r, h]; const k = laneOf(r, v.kind), t = Math.max(R.pull !== undefined ? clamp((s - R.pull + 24) / 14, 0, 1) : 0, v.halt ? clamp(1.6 - Math.abs(s - v.halt) / 14, 0, 1) : 0), b = lane ?? k; return [b + (kerbOf(r, v.kind) - b) * t, r, h];
   }
   // The clear line ahead: for each metre the place across the street that is free, near the usual lane, and without sharp jumps.
   plan(R, o, v, lane) {
@@ -29,7 +39,7 @@ export class Ne {
     if (!v) { const n2 = [0, 0]; for (let k = 2; k < 32; k += 3) { const s = Math.min(R.len, s0 + k), p = spotAt(R, s), d = facing(R, s), r = p[2]; if (!r || FEET.has(r.k)) continue; const q = r.w / 2 + (r.sw > 1 ? Math.min(1.3, r.sw * .5) : .6); [-1, 1].forEach((e, i) => { const c = W.code(p[0] - d[1] * q * e, p[1] + d[0] * q * e); if (c !== 3 && c !== 1) n2[i] += c === 2 ? 1 : .6; }); } const i = this.side > 0 ? 1 : 0; if (n2[1 - i] > n2[i] + 3) this.side = -this.side; } // walk on the side that has a pavement, not in the flower beds between two carriageways
     const rows = [], mine = v ? (v.kind === 'car' ? 1 : .42) : .3; let prev = null, first = -1;
     for (let k = 0; k < n; k++) { const s = Math.min(R.len, s0 + k), p = spotAt(R, s), d = facing(R, s, v ? 1.5 : 1), [b, r, h] = this.base(R, s, v, k < 26 ? lane : undefined), foot = FEET.has(r.k), hi = v ? Math.max(b, h - mine * .8) + (this.squeeze > 0 && h < 4 ? .5 : 0) : foot ? Math.max(h + 1.2, 2.5) : h + Math.max(r.sw, .8) + .4, lo = v && r.o ? -hi : -hi, C = [], m = Math.max(2, Math.ceil((hi - lo) / step));
-      let any = false; for (let j = 0; j <= m; j++) { const off = lo + (hi - lo) * j / m, x = p[0] - d[1] * off, z = p[1] + d[0] * off, ok = free(x, z); let c = Math.abs(off - b) * (v ? .8 : .5); if (!ok) c += BAD; else { any = true; if (v && k < 24 && W.resolve({ x, z }, rad + .35)) c += 2.2; } if (v) { if (!r.o && off < mine) c += r.w >= 11 ? 6 : 2.5; } else if (!foot) { if (Math.abs(off) < h - .2) c += r.w > 7 ? 1.6 : .5; else if (W.code(x, z) === 3) c += 5; } let best = 1e9, from = 0; if (prev) for (let i = 0; i < prev.length; i++) { const q = prev[i], dd = Math.hypot(q.x - x, q.z - z), e = q.c + Math.max(0, dd - 1) * (v ? 3.2 : 1.6) + (dd > (v ? 1.45 : 2.2) ? (dd - (v ? 1.45 : 2.2)) * 14 : 0); if (e < best) { best = e; from = i; } } else best = Math.abs(off - here) * (v ? 3 : 1.5); C.push({ x, z, c: c + best, from, ok, off }); }
+      let any = false; for (let j = 0; j <= m; j++) { const off = lo + (hi - lo) * j / m, x = p[0] - d[1] * off, z = p[1] + d[0] * off, ok = free(x, z); let c = Math.abs(off - b) * (v ? .8 : .5); if (!ok) c += BAD; else { any = true; if (v && k < 24 && W.resolve({ x, z }, rad + .35)) c += 2.2; } if (v) { if (!r.o && off < mine) c += r.w >= 11 ? 9 : lane < mine || this.squeeze > 0 || r.w < 5 ? 2.5 : 7; } else if (!foot) { if (Math.abs(off) < h - .2) c += r.w > 7 ? 1.6 : .5; else if (W.code(x, z) === 3) c += 5; } let best = 1e9, from = 0; if (prev) for (let i = 0; i < prev.length; i++) { const q = prev[i], dd = Math.hypot(q.x - x, q.z - z), e = q.c + Math.max(0, dd - 1) * (v ? 3.2 : 1.6) + (dd > (v ? 1.45 : 2.2) ? (dd - (v ? 1.45 : 2.2)) * 14 : 0); if (e < best) { best = e; from = i; } } else best = Math.abs(off - here) * (v ? 3 : 1.5); C.push({ x, z, c: c + best, from, ok, off }); }
       if (!any && first < 0 && k) first = k; rows.push(C); prev = C; }
     let j = 0; for (let i = 1; i < prev.length; i++) if (prev[i].c < prev[j].c) j = i; const L = []; for (let k = n - 1; k >= 0; k--) { const q = rows[k][j]; L.push(q); j = q.from; } L.reverse(); L[0] = { x: o.x, z: o.z, ok: true, off: here };
     for (let q = 0; q < (v ? 5 : 3); q++) for (let k = 1; k < L.length - 1; k++) { const a = L[k - 1], b = L[k], c = L[k + 1], x = (a.x + b.x * 2 + c.x) / 4, z = (a.z + b.z * 2 + c.z) / 4; if (b.ok && Math.hypot(x - b.x, z - b.z) > .02 && free(x, z)) { b.x = x; b.z = z; } } // round the steps off

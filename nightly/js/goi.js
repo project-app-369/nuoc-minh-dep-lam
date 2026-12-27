@@ -3,6 +3,7 @@
 import { Person, randomLook } from './person.js';
 import { sit } from './people.js';
 import { vnd } from './bag.js';
+import { laneOf, kerbOf } from './ne.js';
 import { team, dressed } from './mau.js';
 
 const D = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), pick = a => a[Math.random() * a.length | 0], K1 = n => Math.round(n / 1000) * 1000;
@@ -32,11 +33,11 @@ export class Rides {
     const A = this.A, G = A.G, K = A.kit(); if (G.room || G.perch || this.v) return; if (K.money < cost) { A.toast(`Còn thiếu ${vnd(cost - K.money)}. Thử tìm việc trong điện thoại`); return; } const q = G.world.nearestRoad((G.ride || A.me).x, (G.ride || A.me).z); if (!q || q.d > 90) { A.toast('Ở đây xa đường quá, xe không vào được. Ra gần đường rồi gọi nhé'); return; }
     await A.fade(`${r.n} đang tới`, async () => {
       if (G.ride) A.dismount(true); G.follow = null; const T = r.c ? null : team(), v = A.addVehicle(r.kind, T ? T[r.kind] : r.c, q.x, q.z, q.a, T?.w === 50 || r.type === 'evo' && Math.random() < .4 ? r.type : r.kind === 'bike' ? 'ga' : r.type === 'vf8' ? 'nho' : r.type), look = T ? dressed(randomLook(Math.random, 'lon'), T, r.kind === 'bike') : { ...randomLook(Math.random, 'lon'), topC: r.top, print: '', ao: 'sot', hat: '', gear: [], bag: '', cane: 0 }, w = new Person(look, true); v.own = false; v.hired = { p, r, cost, m, w }; this.v = v; this.t = 0; this.say = 14;
-      const S = Math.sin(v.a), C = Math.cos(v.a), e = q.r.o ? 0 : Math.min(3, q.r.w * .22); v.x -= C * e; v.z += S * e; v.lean.add(w.root); sit(w, v.seat); w.root.visible = r.kind === 'bike'; v.own = true; A.mount(v); v.own = false; if (r.kind === 'bike') { sit(A.me.doll, v.seat2); v.pose = 'pill'; } A.me.x = v.x; A.me.z = v.z; A.settle(v, 0, true); A.cam.yaw = v.a; if (!A.setRoute(p, true)) { this.v = null; A.dismount(true); this.drop(v); return; } G.auto = true; K.pay(-cost, r.n); A.sound.chime();
+      const S = Math.sin(v.a), C = Math.cos(v.a), e = laneOf(q.r, r.kind); v.x -= C * e; v.z += S * e; v.lean.add(w.root); sit(w, v.seat); w.root.visible = r.kind === 'bike'; v.own = true; A.mount(v); v.own = false; if (r.kind === 'bike') { sit(A.me.doll, v.seat2); v.pose = 'pill'; } A.me.x = v.x; A.me.z = v.z; A.settle(v, 0, true); A.cam.yaw = v.a; if (!A.setRoute(p, true)) { this.v = null; A.dismount(true); this.drop(v); return; } G.auto = true; K.pay(-cost, r.n); A.sound.chime();
     }); if (this.v) setTimeout(() => this.v && A.bubble(this.head(), pick(HELLO)), 600);
   }
   head() { const v = this.v || this.last; return this.h ??= { npc: true, name: 'Tài xế', get x() { return v.x; }, x0: 0, p: v.hired.w, look: v.hired.w.look, get z() { return v.z; }, get y() { return v.y + (v.kind === 'bike' ? .3 : .1); } }; }
-  skip() { const A = this.A, G = A.G, v = this.v, R = G.route; if (!v || !R || G.busy) return; const e = R.along(R.len - 3), f = R.along(R.len); A.fade(v.hired.p.n, async () => { v.x = e[0]; v.z = e[1]; v.a = Math.atan2(f[0] - e[0], f[1] - e[1]); v.v = 0; await A.settleWorld(v.x, v.z); A.settle(v, 0, true); A.me.x = v.x; A.me.z = v.z; A.cam.yaw = v.a; this.end(true); }); }
+  skip() { const A = this.A, G = A.G, v = this.v, R = G.route; if (!v || !R || G.busy) return; const e = R.along(R.len - 3), f = R.along(R.len); A.fade(v.hired.p.n, async () => { v.a = Math.atan2(f[0] - e[0], f[1] - e[1]); const q = G.world.nearestRoad(e[0], e[1]), k = q ? kerbOf(q.r, v.kind) : 0; v.x = e[0] - Math.cos(v.a) * k; v.z = e[1] + Math.sin(v.a) * k; v.v = 0; await A.settleWorld(v.x, v.z); A.settle(v, 0, true); A.me.x = v.x; A.me.z = v.z; A.cam.yaw = v.a; this.end(true); }); }
   leave() { // before the end: the rest of the money comes back
     const v = this.v, R = this.A.G.route; if (!v) return; const H = v.hired, left = R ? Math.min(1, Math.max(0, (R.len - R.s) / Math.max(1, H.m))) : 0, back = K1((H.cost - H.r.f[0]) * left); this.end(false); if (back > 0) this.A.kit().pay(back, 'Trả lại phần chưa đi');
   }
@@ -44,7 +45,7 @@ export class Rides {
   drop(v) { const G = this.A.G, i = G.vehicles.indexOf(v); if (i >= 0) G.vehicles.splice(i, 1); for (const w of v.hired.all || [v.hired.w]) w.dispose(); this.A.scrap(v); }
   tick(dt) {
     const A = this.A, G = A.G, v = this.v; for (const g of [...this.gone]) { g.v.hired.w.update(dt, { mode: g.v.kind === 'bike' ? 'bike' : 'seat' }); if ((g.t -= dt) > 0) continue; const far = D(g.v, A.me), a = Math.atan2(g.v.x - A.me.x, g.v.z - A.me.z) - A.cam.yaw; if (far > 50 || Math.cos(a) < .2 || g.t < -30) { this.gone.splice(this.gone.indexOf(g), 1); this.drop(g.v); } }
-    document.documentElement.classList.toggle('hired', !!v); if (!v) return; if (G.ride !== v) { this.end(false); return; } this.t += dt; v.hired.w.update(dt, { mode: v.kind === 'bike' ? 'bike' : 'seat' }); if (!G.route) { this.end(D(v, v.hired.p) < 120 || this.t > 5); return; } G.auto = true; if ((this.say -= dt) < 0) { this.say = 22 + Math.random() * 20; A.bubble(this.head(), pick(v.hired.say || CHAT)); }
+    document.documentElement.classList.toggle('hired', !!v); if (!v) return; if (G.ride !== v) { this.end(false); return; } this.t += dt; v.hired.w.update(dt, { mode: v.kind === 'bike' || !v.open ? 'bike' : 'seat' }); if (!G.route) { this.end(D(v, v.hired.p) < 120 || this.t > 5); return; } G.auto = true; if ((this.say -= dt) < 0) { this.say = 22 + Math.random() * 20; A.bubble(this.head(), pick(v.hired.say || CHAT)); }
   }
   // ---------- your own vehicle ----------
   own(kind) {

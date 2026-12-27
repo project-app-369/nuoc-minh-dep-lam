@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { INK as LINE } from './avatar.js';
 import { Geo, rgb, at } from './geo.js';
+import { note } from './denxe.js';
 
 export const PAINT = 0, MATTE = 1, CHROME = 2, GLASS = 3, LAMP = 4;
 export const vehicleMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .3, metalness: .1, envMapIntensity: .75 });
@@ -17,7 +18,10 @@ export const tube = (pts, r, n = 10, s = 7) => new THREE.TubeGeometry(new THREE.
 export const mesh = (g, line) => { const o = new THREE.Mesh(g.build(), vehicleMaterial); o.castShadow = true; if (line) o.add(new THREE.Mesh(o.geometry, LINE)); return o; };
 const INK = rgb('#17181a'), GREY = rgb('#43474b'), STEEL = rgb('#c4c9cd'), DARK = rgb('#26282b'), RED = rgb('#d01f16'), AMBER = rgb('#f29a1c'), WHITE = rgb('#fffaf0'), PLATE = rgb('#f3f3ee');
 export const OWN = {}; // more types, filled in by xeviet.js
-export class Kit extends Geo { put(kind, col, g, m) { this.L = kind; return this.add(g, m, col); } }
+export class Kit extends Geo {
+  put(kind, col, g, m) { this.L = kind; if (kind === LAMP) (this.lamps ||= []).push(note(g, m, col)); return this.add(g, m, col); }
+  build() { const g = super.build(); if (this.lamps) g.userData.lamps = this.lamps; return g; }
+}
 
 // Skin over rounded sections. rows: [z, [x, y]...] from the underside round one side to the top; mirrored, with smooth shading.
 export function loft(G, rows, kind, col, pick) {

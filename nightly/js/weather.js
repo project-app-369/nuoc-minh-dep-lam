@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { AIR, SUN, LIT, HAZE } from './air.js';
 import { Out } from './out.js';
 import { icon } from './icons.js';
+import { shine } from './denxe.js';
 import { now as time, gameTime, skyAt, until, minutes, MINUTES } from './gio.js';
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), smooth = (a, b, v) => { v = clamp((v - a) / (b - a)); return v * v * (3 - 2 * v); }, mix = (a, b, k) => a + (b - a) * k;
@@ -80,7 +81,7 @@ export class Weather extends Out {
       vertexShader: 'attribute vec4 c;varying vec3 vC;uniform float h,on,fog;void main(){vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_Position.z-=.0004*gl_Position.w;float d=-p.z;gl_PointSize=clamp(c.w*h/max(d,1.),2.,130.);vC=c.rgb*on*exp(-d*d*fog*fog)*smoothstep(1.,4.,d);}',
       fragmentShader: 'varying vec3 vC;void main(){float r=length(gl_PointCoord-.5)*2.;float k=pow(max(0.,1.-r),2.4)*.8,q=smoothstep(.2,.08,r);gl_FragColor=vec4(vC*k+(vC*.6+.4*max(vC.r,vC.b))*q*vC.r,1.);\n#include <colorspace_fragment>\n}' });
     const pts = n => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('c', new THREE.BufferAttribute(new Float32Array(n * 4), 4)); g.setDrawRange(0, 0); const o = new THREE.Points(g, this.lampMat); o.frustumCulled = false; o.renderOrder = 3; o.max = n; this.scene.add(o); return o; };
-    this.dots = pts(900); this.cars = pts(200); this.lampT = 0;
+    this.dots = pts(900); this.cars = pts(360); this.lampT = 0;
   }
   lie(o, i, x, z, w, l, a, f = 0) { // lay a picture on the ground, following the slope
     const W = this.W, s = Math.sin(a), c = Math.cos(a), cx = x + s * f, cz = z + c * f, d = Math.min(3, l * .35), e = Math.min(3, w * .35), h = W.top(cx, cz), t = v => clamp(v, -.6, .6), F = t((W.top(cx + s * d, cz + c * d) - W.top(cx - s * d, cz - c * d)) / (2 * d)), R = t((W.top(cx + c * e, cz - s * e) - W.top(cx - c * e, cz + s * e)) / (2 * e)), Z = V1.set(s, F, c).normalize(), X = V2.set(c, R, -s).normalize(), Y = V3.crossVectors(Z, X).normalize(); M4.makeBasis(X, Y, Z).scale(V4.set(w, 1, l)).setPosition(cx, h + .06, cz); o.setMatrixAt(i, M4);
@@ -91,7 +92,7 @@ export class Weather extends Out {
   }
   traffic() {
     const G = this.A.G, me = this.A.me, P = this.cars.geometry.attributes.position, K = this.cars.geometry.attributes.c; let n = 0, b = 0; const dot = (x, y, z, r, g, l, s) => { if (n < this.cars.max) { P.setXYZ(n, x, y, z); K.setXYZW(n++, r, g, l, s); } }, L = []; if (G.ride) L.push([G.ride, 0]); for (const v of G.crowd.traffic) if (v.root.visible) { const d = Math.hypot(v.x - me.x, v.z - me.z); if (d < 230) L.push([v, d]); } L.sort((p, q) => p[1] - q[1]);
-    for (const [v, d] of L) { if (/xichlo|bagac/.test(v.type)) continue; const s = Math.sin(v.a), c = Math.cos(v.a), car = v.kind === 'car', f = car ? v.spec.half * 1.62 : .62, y = v.y + (car ? .72 : .92), slow = (v.acc || 0) < -1 || Math.abs(v.v || 0) < .5; for (const e of car ? [-.62, .62] : [0]) { dot(v.x + s * f + c * e, y, v.z + c * f - s * e, 1, .93, .74, car ? .8 : .7); dot(v.x - s * f * 1.05 + c * e, y - .05, v.z - c * f * 1.05 - s * e, slow ? 1 : .6, .05, .03, slow ? .55 : .36); } if (d < 75 && b < 40) this.lie(this.beam, b++, v.x, v.z, car ? 6.5 : 4.6, car ? 15 : 11.5, v.a, (car ? 7.5 : 5.75) + f - .8); }
+    const eye = this.A.camera.position, blink = G.t % .8 < .45; for (const [v, d] of L) { const s = Math.sin(v.a), c = Math.cos(v.a), car = v.kind === 'car', f = shine(v, G, eye, dot, blink); if (f && !v.down && d < 75 && b < 40) this.lie(this.beam, b++, v.x, v.z, car ? 6.5 : 4.6, car ? 15 : 11.5, v.a, (car ? 7.5 : 5.75) + f - .8); }
     P.needsUpdate = K.needsUpdate = true; this.cars.geometry.setDrawRange(0, n); this.beam.count = b; this.beam.instanceMatrix.needsUpdate = true;
   }
 

@@ -55,7 +55,7 @@ export class Civic {
     if (n?.r !== this.road) { this.road = n?.r; this.t.nguoc = this.t.vach = this.t.lan = 0; } // start counting afresh on every street, so a junction is never held against anyone
     { // which side of which street
       const r = n?.r, ux = n ? Math.sin(n.a) : 0, uz = n ? Math.cos(n.a) : 0, off = n ? (v.x - n.x) * -uz + (v.z - n.z) * ux : 0, dir = n ? Math.sin(v.a) * ux + Math.cos(v.a) * uz : 0, on = r && !fine && code === 1 && Math.abs(off) < r.w / 2 + .4 && Math.abs(dir) > .8, wrong = on && !r.o && off * Math.sign(dir) < -(r.w >= 11 ? .75 : 1.1);
-      hold('nguoc', on && r.o && dir < 0, 1.6); hold('vach', wrong && r.w >= 11, 1.1); hold('lan', wrong && r.w < 11 && r.w >= 6.4 && !this.passing(v), 4.5); hold('he', !fine && code === 2 && r?.sw > .8 && Math.abs(off) > r.w / 2 + .5, 1);
+      hold('nguoc', on && r.o && dir < 0, 1.6); hold('vach', wrong && r.w >= 11, 5); hold('lan', wrong && r.w < 11 && r.w >= 6.4 && !this.passing(v), 5); hold('he', !fine && code === 2 && r?.sw > .8 && Math.abs(off) > r.w / 2 + .5, 1);
     }
     { // over the stop line on red
       const D = G.den, q = v.v > 1.2 ? D?.ahead(v, 25) : null, p = this.line; this.line = q && { a: q.a, d: q.d }; if (q && p?.a === q.a && p.d > 0 && q.d <= 0) { const [c, left] = D.show(q.a.J, q.a.ph); if (c === 'r' && left < D.held(q.a.ph) - .8) this.fault('den'); }
