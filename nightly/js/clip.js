@@ -6,8 +6,9 @@ const W = 720, H = 1280, BPM = 128, BEAT = 60 / BPM, BAR = BEAT * 4, BARS = 8, E
 const PRE = 1.9, POST = 3.6, CUTS = { 1: [7], 2: [3, 4], 3: [2, 2, 3] };
 const WORDS = {
   nga: ['Tay lái lụa mà rách', 'Ôm đường cho đỡ nhớ', 'Té có nghệ thuật', 'Mặt đường: ủa quen quen', 'Hạ cánh hơi gấp'],
+  sao: ['Gặp người nổi tiếng thiệt', 'Có chữ ký trong tay', 'Tay run mà mặt tỉnh', 'Đi chợ cũng gặp sao'],
   bien: ['Ra biển là có chuyện vui', 'Hôm nay biển nhộn ghê', 'Đứng coi ké mà cười theo', 'Chuyện chỉ có ở bãi biển']
-}, NAME = { nga: 'Té xe', bien: 'Chuyện ngoài bãi' };
+}, NAME = { sao: 'Gặp người nổi tiếng', nga: 'Té xe', bien: 'Chuyện ngoài bãi' };
 const pick = a => a[Math.random() * a.length | 0], ease = t => 1 - (1 - t) ** 3;
 export const kindOf = () => typeof MediaRecorder === 'undefined' || !HTMLCanvasElement.prototype.captureStream ? '' : ['video/mp4;codecs=avc1.42E01F,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t)) || '';
 

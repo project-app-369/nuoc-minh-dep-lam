@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { Geo, at, rgb } from './geo.js';
 import { GEAR } from './avatar.js';
 import { CUTS } from './toc.js';
+import { SAO } from './sao-do.js';
 const C = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, rgb(v)])), c = C({ gold: '#ffc93c', goldD: '#d99a1c', red: '#d8231c', wood: '#8a5a34', woodD: '#5f3a1f', white: '#fbf7ec', ink: '#1d222b', pink: '#f0567d', pinkL: '#ffc2d2', blue: '#1c7fd0', sky: '#8fd8ee', green: '#3fae6b', greenD: '#1f7a48', orange: '#f2692b', violet: '#7b4a9e', grey: '#aab4ba' });
 const ball = (r, w = 12, h = 9) => new THREE.SphereGeometry(r, w, h), rod = (r, l, n = 8, r2 = r) => new THREE.CylinderGeometry(r2, r, l, n), ring = (r, t, n = 24, a) => new THREE.TorusGeometry(r, t, 6, n, a), cone = (r, l, n = 10) => new THREE.ConeGeometry(r, l, n), cap = (r, a = 1.57) => new THREE.SphereGeometry(r, 22, 10, 0, 6.2832, 0, a), shape = (pts, depth = .012) => { const s = new THREE.Shape(pts.map(p => new THREE.Vector2(...p))); return new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: false }); };
 const heart = r => { const p = []; for (let i = 0; i < 28; i++) { const t = i / 28 * 6.2832; p.push([r * .062 * 16 * Math.sin(t) ** 3, r * .062 * (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t))]); } return p; }, star = (R, r, n = 5) => Array.from({ length: n * 2 }, (_, i) => { const a = i * Math.PI / n, q = i % 2 ? r : R; return [Math.sin(a) * q, Math.cos(a) * q]; });
@@ -92,6 +93,7 @@ STOCK.push(
   ...[['#f0dfbd', 'Kem'], ['#2b5c9c', 'Xanh jean'], ['#262a33', 'Đen'], ['#8a6a45', 'Nâu'], ['#4f7040', 'Rêu'], ['#8b95a3', 'Xám'], ['#c4543a', 'Gạch']].map(([c, n], i) => B('quan-' + i, 'quan', 'Quần ' + n.toLowerCase(), 40000, { botC: c })),
   ...[['song', 'Sóng biển'], ['hoa', 'Hoa'], ['soc', 'Sọc'], ['caro', 'Ca rô'], ['bi', 'Chấm bi']].map(([k, n]) => B('in-' + k, 'in', 'In ' + n.toLowerCase(), 30000, { print: k })),
   ...[['nonla', 'Nón lá', 35000], ['luoitrai', 'Mũ lưỡi trai', 60000], ['baohiem', 'Mũ bảo hiểm', 120000], ['taibeo', 'Mũ tai bèo', 50000], ['coi', 'Mũ cối', 70000]].map(([k, n, p]) => B('mu-' + k, 'mu', n, p, { hat: k })), B('kinh', 'kinh', 'Kính mát', 60000, { glasses: 1 }), B('balo', 'balo', 'Ba lô', 150000, { bag: '#f2692b' }));
+STOCK.push(...SAO);
 const by = new Map(STOCK.map(q => [q.id, q]));
 export const item = id => by.get(id), SLOTS = ['toc', 'dau', 'mat', 'nguoi', 'lung', 'tay'];
 export function cleanGear(L) { const out = []; for (const s of SLOTS) { const id = Array.isArray(L) && L.find(id => typeof id === 'string' && by.get(id)?.slot === s); if (id) out.push(id); } return out; }

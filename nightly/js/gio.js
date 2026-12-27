@@ -15,6 +15,7 @@ export function gameTime(ms = now()) { // h: hour of the day, day: number of the
 }
 const into = h => { h = (h - 6 + 48) % 24 + 6; let s = 0; for (const [a, b, k] of PART) { if (h < b) return s + (h - a) * k; s += (b - a) * k; } return s; };
 export const until = (h, from = gameTime().h) => (into(h) - into(from) + ROUND) % ROUND; // seconds of life until that hour
+export const when = (day, h) => START + ((h < 6 ? day - 1 : day) * ROUND + into(h)) * 1000; // the moment that hour of that day of the game comes, for everybody
 export const minutes = s => s < 60 ? 'chưa tới 1 phút' : `khoảng ${Math.round(s / 60)} phút`;
 
 const SLOT = 240, chance = (n, k) => { let x = Math.imul(n ^ k * 0x9e3779b1, 0x85ebca6b); x = Math.imul(x ^ x >>> 13, 0xc2b2ae35); return ((x ^ x >>> 16) >>> 0) / 4294967296; };
