@@ -3,6 +3,7 @@ const installed = matchMedia('(display-mode: standalone), (display-mode: fullscr
 const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
 const inApp = /FBAN|FBAV|FB_IAB|Instagram|Zalo|Messenger|TikTok|musical_ly|Line\//i.test(ua);
 const box = document.createElement('div'); box.id = 'pwa'; document.querySelector('#title > div').append(box);
+const ver = document.createElement('div'); ver.id = 'ver'; ver.textContent = 'stable.v1'; document.querySelector('#title').append(ver);
 
 const state = { prompt: null, help: false, waiting: null, offline: false };
 function draw() {
@@ -23,15 +24,17 @@ addEventListener('appinstalled', () => { state.prompt = null; draw(); });
 draw();
 
 if ('serviceWorker' in navigator) {
-  const had = !!navigator.serviceWorker.controller; let reloading = false;
+  // The stable app's worker also covers the nightly folder until nightly has its own: only our own counts.
+  const mine = () => navigator.serviceWorker.controller?.scriptURL === new URL('sw.js', location.href).href;
+  const had = mine(); let reloading = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !reloading) { reloading = true; location.reload(); } });
   const start = async () => {
     const reg = await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
     const watch = w => w && w.addEventListener('statechange', () => {
-      if (w.state === 'installed' && navigator.serviceWorker.controller) { state.waiting = w; draw(); }
+      if (w.state === 'installed' && mine()) { state.waiting = w; draw(); }
       if (w.state === 'activated' && !had) { state.offline = true; draw(); }
     });
-    if (reg.waiting && navigator.serviceWorker.controller) { state.waiting = reg.waiting; draw(); }
+    if (reg.waiting && mine()) { state.waiting = reg.waiting; draw(); }
     watch(reg.installing); reg.addEventListener('updatefound', () => watch(reg.installing));
     document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
   };

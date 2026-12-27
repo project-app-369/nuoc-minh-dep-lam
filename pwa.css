@@ -8,3 +8,5 @@
 #pwa:empty{display:none}
 #pwa button{min-height:46px;padding:0 16px;border-radius:10px;background:var(--cream);color:var(--ink);font-weight:700}
 #title #pwa p{display:block;margin:0;flex:1 1 100%;font-size:15px;line-height:1.4}
+
+#ver{position:absolute;left:calc(24px + var(--l));bottom:calc(8px + var(--b));font-size:13px;font-weight:700;opacity:.85}
