@@ -14,6 +14,7 @@ export function gameTime(ms = now()) { // h: hour of the day, day: number of the
   const t = (ms - START) / 1000, n = Math.floor(t / ROUND); let s = t - n * ROUND; for (const [a, b, k] of PART) { if (s < (b - a) * k) { const h = a + s / k; return { h: h % 24, day: n + (h >= 24 ? 1 : 0) }; } s -= (b - a) * k; } return { h: 6, day: n + 1 };
 }
 const into = h => { h = (h - 6 + 48) % 24 + 6; let s = 0; for (const [a, b, k] of PART) { if (h < b) return s + (h - a) * k; s += (b - a) * k; } return s; };
+export const timeOf = (day, h) => START + (day * ROUND + into(h)) * 1000; // the moment, in the time of now(), when the game reaches this hour of this day
 export const until = (h, from = gameTime().h) => (into(h) - into(from) + ROUND) % ROUND; // seconds of life until that hour
 export const when = (day, h) => START + ((h < 6 ? day - 1 : day) * ROUND + into(h)) * 1000; // the moment that hour of that day of the game comes, for everybody
 export const minutes = s => s < 60 ? 'chưa tới 1 phút' : `khoảng ${Math.round(s / 60)} phút`;

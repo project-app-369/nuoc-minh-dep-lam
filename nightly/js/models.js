@@ -10,7 +10,7 @@ const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
 const paint = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 70, specular: 0x665544 });
 const mesh = (g, m = mat) => { const o = new THREE.Mesh(g.build(), m); o.castShadow = true; return o; };
 
-export const BIKES = [{ id: 'evo', n: 'Máy điện' }, { id: 'dapdien', n: 'Đạp điện' }, { id: 'so', n: 'Xe số' }, { id: 'ga', n: 'Xe tay ga' }, { id: 'con', n: 'Xe côn tay' }, { id: 'cub', n: 'Xe cổ 50' }], CARS = [{ id: 'vf3', n: 'VF 3' }, { id: 'vf8', n: 'VF 8' }, { id: 'taxidien', n: 'Taxi điện' }, { id: 'xedien', n: 'Xe điện' }, { id: 'xichlo', n: 'Xích lô' }, { id: 'bagac', n: 'Ba gác' }, { id: 'nho', n: 'Xe nhỏ' }, { id: 'suv', n: 'Gầm cao' }, { id: 'bantai', n: 'Bán tải' }, { id: 'mui', n: 'Mui trần' }];
+export const BIKES = [{ id: 'evo', n: 'Máy điện' }, { id: 'dapdien', n: 'Đạp điện' }, { id: 'so', n: 'Xe số' }, { id: 'ga', n: 'Xe tay ga' }, { id: 'con', n: 'Xe côn tay' }, { id: 'cub', n: 'Xe cổ 50' }], CARS = [{ id: 'vf3', n: 'VF 3' }, { id: 'vf8', n: 'VF 8' }, { id: 'taxidien', n: 'Taxi điện' }, { id: 'xedien', n: 'Xe điện' }, { id: 'nho', n: 'Xe nhỏ' }, { id: 'suv', n: 'Gầm cao' }, { id: 'bantai', n: 'Bán tải' }, { id: 'mui', n: 'Mui trần' }];
 export const PAINTS = ['#c8232c', '#2c5da8', '#f4f0e4', '#3a3d42', '#3f7f6b', '#d98a1f', '#e58aa0', '#6fb7b0'];
 export { makeBike, makeCar, parkedBikeGeometry, parkedCarGeometry, vehicleMaterial } from './vehicles.js';
 export { LOAD, addLoad } from './xeviet.js';

@@ -137,7 +137,7 @@ export function poleGeometry() { // concrete power pole with its cross-arm, tran
 }
 export function signalGeometry() {
   const g = new Geo(), k = rgb('#23272a'), p = rgb('#8b9496'); g.add(Cy(.07, .1, 5.4, 8), at(0, 2.7, 0), p).add(Cy(.045, .06, 3.4, 7), at(-1.6, 5.3, 0, 0, 0, Math.PI / 2 - .06), p);
-  for (const [x, y] of [[0, 3.3], [-3.1, 5.15]]) { g.add(Bx(.34, .98, .24), at(x, y, .14), k); g.add(Bx(.5, 1.14, .02), at(x, y, .02), rgb('#e8e6de')); [['#ff4a36', .31], ['#7a5a1c', 0], ['#1d5a38', -.31]].forEach(([c, u]) => g.add(Cy(.105, .105, .03, 14), at(x, y + u, .27, Math.PI / 2), rgb(c))); } return g.build();
+  for (const [x, y] of [[0, 3.3], [-3.1, 5.15]]) { g.add(Bx(.34, .98, .24), at(x, y, .14), k); g.add(Bx(.5, 1.14, .02), at(x, y, .02), rgb('#e8e6de')); [['#3a1512', .31], ['#3a2a10', 0], ['#10301f', -.31]].forEach(([c, u]) => g.add(Cy(.105, .105, .03, 14), at(x, y + u, .27, Math.PI / 2), rgb(c))); } g.add(Bx(.5, .42, .2), at(0, 2.55, .14), k); return g.build();
 }
 export function busStopGeometry() { return new Geo().add(Cy(.04, .05, 2.7, 7), at(0, 1.35, 0), rgb('#8b9496')).add(Bx(.62, .74, .04), at(0, 2.5, 0), rgb('#1f6fb0')).add(Bx(.46, .3, .06), at(0, 2.56, 0), rgb('#ffffff')).add(Bx(.38, .1, .07), at(0, 2.6, 0), rgb('#1f6fb0')).build(); }
 export function tankGeometry() { return new Geo().add(Cy(1, 1, 1, 26), at(0, .5, 0), rgb('#ffffff')).add(new THREE.ConeGeometry(1, .12, 26), at(0, 1.06, 0), rgb('#e4e4e0')).build(); }

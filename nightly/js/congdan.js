@@ -9,6 +9,7 @@ export const RULES = {
   nguoc: [5, 'Đi ngược chiều đường một chiều', 'Quay đầu ở chỗ rộng nha, đừng đấu mắt với cả con đường', 12],
   vach: [5, 'Lấn qua vạch liền đôi', 'Hai vạch liền là không được đè, không được qua', 12],
   lan: [3, 'Chạy mãi bên làn ngược chiều', 'Vạch liền đơn thì được qua để vượt, vượt xong về lại bên phải liền nha', 12],
+  den: [5, 'Vượt đèn đỏ', 'Đèn đỏ thì dừng trước vạch, chờ vài giây mà về nhà nguyên vẹn', 10],
   he: [3, 'Leo vỉa hè', 'Vỉa hè để người ta đi bộ và bán bánh khọt', 10],
 };
 const TIPS = ['Đoạn này có camera phạt nguội, nhớ chạy đúng tốc độ nha', 'Phía trước có cảnh sát giao thông, đội mũ bảo hiểm và giữ đúng làn nha', 'Hãy chấp hành an toàn giao thông, má đang đợi cơm ở nhà', 'Sắp tới ngã tư, giảm ga nhìn hai bên trước đã', 'Đường gần biển hay có cát, ôm cua từ từ thôi', 'Đã uống rượu bia thì gọi xe, đừng lái', 'Muốn rẽ thì xi nhan trước, đừng để người sau phải đoán'];
@@ -19,6 +20,7 @@ const QUIZ = [
   ['Muốn vượt xe phía trước thì làm sao?', ['Bấm còi rồi lách sát', 'Xi nhan, nhìn trước nhìn sau, vượt khi đủ rộng', 'Leo vỉa hè cho lẹ'], 1],
   ['Đường một chiều, lỡ chạy quá nhà bạn mình thì sao?', ['Quay đầu chạy ngược lại', 'Dắt bộ trên vỉa hè hoặc chạy vòng lại', 'Đi lùi là hợp lệ'], 1],
   ['Kẹt xe, vỉa hè đang trống, bạn làm gì?', ['Chạy lên vỉa hè', 'Chờ tới lượt mình', 'Bấm còi liên tục'], 1],
+  ['Đèn vừa chuyển sang vàng mà xe còn xa vạch dừng, bạn làm gì?', ['Giảm ga, dừng trước vạch', 'Tăng ga cho kịp', 'Bấm còi rồi chạy luôn'], 0],
   ['Trời mưa, đường trơn thì nên làm gì?', ['Chạy nhanh cho đỡ ướt', 'Phanh gấp cho chắc', 'Chạy chậm lại, giữ khoảng cách xa hơn'], 2],
 ];
 const CSS = `#toast b.down,#toast b.up{display:block;width:max-content;margin:0 auto 5px;padding:2px 12px;border-radius:9px;background:#c8291f;color:#fff}#toast b.up{background:#2f7d4d}
@@ -54,6 +56,9 @@ export class Civic {
     { // which side of which street
       const r = n?.r, ux = n ? Math.sin(n.a) : 0, uz = n ? Math.cos(n.a) : 0, off = n ? (v.x - n.x) * -uz + (v.z - n.z) * ux : 0, dir = n ? Math.sin(v.a) * ux + Math.cos(v.a) * uz : 0, on = r && !fine && code === 1 && Math.abs(off) < r.w / 2 + .4 && Math.abs(dir) > .8, wrong = on && !r.o && off * Math.sign(dir) < -(r.w >= 11 ? .75 : 1.1);
       hold('nguoc', on && r.o && dir < 0, 1.6); hold('vach', wrong && r.w >= 11, 1.1); hold('lan', wrong && r.w < 11 && r.w >= 6.4 && !this.passing(v), 4.5); hold('he', !fine && code === 2 && r?.sw > .8 && Math.abs(off) > r.w / 2 + .5, 1);
+    }
+    { // over the stop line on red
+      const D = G.den, q = v.v > 1.2 ? D?.ahead(v, 25) : null, p = this.line; this.line = q && { a: q.a, d: q.d }; if (q && p?.a === q.a && p.d > 0 && q.d <= 0) { const [c, left] = D.show(q.a.J, q.a.ph); if (c === 'r' && left < D.held(q.a.ph) - .8) this.fault('den'); }
     }
     { // swinging left and right again and again at speed
       const w = v.r || 0, T = this.turns, side = Math.abs(w) > .42 && s > 7.5 ? Math.sign(w) : 0; if (side && side !== T.at(-1)?.[0]) T.push([side, G.t]); while (T.length && G.t - T[0][1] > 5.5) T.shift(); if (T.length >= 5 && this.fault('vong')) T.length = 0;
