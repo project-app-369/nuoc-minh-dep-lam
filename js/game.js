@@ -9,6 +9,7 @@ import { KINDS } from './spots.js';
 import { makeBike, makeCar, makeKey, BIKES, CARS, PAINTS, vehicleMaterial } from './models.js';
 import { Contact } from './contact.js';
 import { limitAt, EASY, HARD, KMH } from './speed.js';
+import { Pass } from './vuot.js';
 import { CUTS } from './toc.js';
 import { Person, HERO, FOLK, PRINTS, INKS, MOODS, EMOTES, BUILDS, TALL, SKINS, HAIRS, HATS, OUTFITS, portrait, randomLook, TUMBLE_T } from './person.js';
 import { Crowd, ACTS, bond, nameOf, sit } from './people.js';
@@ -234,6 +235,7 @@ function setRoute(dest, quiet) { // dest: { x, z, n }
 function stopRoute() { G.route = null; G.auto = false; ribbon.visible = beacon.visible = false; $('#route').hidden = true; }
 let guideT = 0;
 function guide(dt) {
+  if (passer.jam && !(G.auto && G.ride && G.route)) passer.off();
   const R = G.route, on = !!R && !G.room && !G.perch; ribbon.visible = beacon.visible = on; if (!on) return; ribbon.material.map.offset.y = -(G.t * .7 % 1); if ((guideT -= dt) > 0) return; guideT = .2; const o = G.ride || me; if (R.drive !== !!G.ride && !G.auto) { const d = { x: R.x, z: R.z, n: R.n }; setRoute(d, true); return; }
   const off = G.nav.follow(R, o.x, o.z), direct = Math.hypot(R.x - o.x, R.z - o.z); if (direct < 9 || R.len - R.s < (G.ride ? 9 : 5)) { const far = direct > 25; toast(far ? `Hết đường xe. ${R.n} ở ngay phía trước` : `Đã tới ${R.n}`); sound.chime(); if (far && G.ride) { G.auto = false; stopRoute(); } else stopRoute(); return; }
   if (off > 32 && G.t > (R.retry || 0)) { const a = G.auto; if (!setRoute({ x: R.x, z: R.z, n: R.n }, true)) R.retry = G.t + 4; else { G.route.retry = G.t + 4; G.auto = a; } return; }
@@ -242,12 +244,13 @@ function guide(dt) {
 function pilot(dt) { // steer along the route: returns controls for the vehicle, or a heading for walking
   const R = G.route, v = G.ride, o = v || me; if (!v?.hired && (Math.hypot(input.mx, input.my) > .35 || input.brake)) { G.auto = false; toast('Bạn cầm lái rồi nhé'); guideT = 0; return null; } G.nav.follow(R, o.x, o.z);
   if (!v) { const p = R.along(Math.min(R.len, R.s + 2.6)); stuck(dt, me.v, R); return { a: Math.atan2(p[0] - me.x, p[1] - me.z), go: 1, pace: 5 }; }
-  const s = Math.sin(v.a), c = Math.cos(v.a), L = 5 + Math.abs(v.v) * .55, p = R.along(Math.min(R.len, R.s + L)), q = R.along(Math.min(R.len, R.s + L + 2)), dx = q[0] - p[0], dz = q[1] - p[1], l = Math.hypot(dx, dz) || 1, r = G.world.nearestRoad(v.x, v.z), lane = r ? (r.r.o ? 0 : Math.min(3, r.r.w * .22)) : 0, da = wrap(Math.atan2(p[0] - dz / l * lane - v.x, p[1] + dx / l * lane - v.z) - v.a);
-  let want = v.kind === 'bike' ? 11.5 : 12.5; for (const t of R.turns) if (t.s > R.s - 2 && t.s < R.s + 60) want = Math.min(want, Math.max(3.6, (t.s - R.s) * .28 + 3.2)); want = Math.min(want, Math.max(2, (R.len - R.s) * .4)); want *= 1 - Math.min(.65, Math.abs(da) * .8);
-  for (const t of [...solid(), ...G.crowd.list]) if (t !== v) { const ex = t.x - v.x, ez = t.z - v.z, f = ex * s + ez * c, w = Math.abs(ex * -c + ez * s); if (f > 0 && f < 5 + v.v * 1.3 && w < 1.3 + (t.kind === 'car' ? .7 : 0)) want = Math.min(want, Math.max(0, (f - 4) * .7)); } stuck(dt, Math.abs(v.v), R);
+  const s = Math.sin(v.a), c = Math.cos(v.a), L = 5 + Math.abs(v.v) * .55, p = R.along(Math.min(R.len, R.s + L)), q = R.along(Math.min(R.len, R.s + L + 2)), dx = q[0] - p[0], dz = q[1] - p[1], l = Math.hypot(dx, dz) || 1, r = G.world.nearestRoad(v.x, v.z), base = r ? (r.r.o ? 0 : r.r.w >= 12 ? r.r.w * .34 : Math.min(3, r.r.w * .22)) : 0;
+  let want = v.kind === 'bike' ? 11.5 : 12.5; if (v.lim) want = Math.min(want, (v.lim + EASY * .8) / KMH); for (const t of R.turns) if (t.s > R.s - 2 && t.s < R.s + 60) want = Math.min(want, Math.max(3.6, (t.s - R.s) * .28 + 3.2)); want = Math.min(want, Math.max(2, (R.len - R.s) * .4));
+  if (passer.v !== v) { passer.off(); passer.v = v; } const all = solid(), P = passer.step(dt, v, R, r, base, want, all), lane = P.lane, da = wrap(Math.atan2(p[0] - dz / l * lane - v.x, p[1] + dx / l * lane - v.z) - v.a); want = Math.min(P.go ? want + 1.2 : want, P.max) * (1 - Math.min(.65, Math.abs(da) * .8));
+  for (const t of [...all, ...G.crowd.list]) if (t !== v && t !== P.jam) { const ex = t.x - v.x, ez = t.z - v.z, f = ex * s + ez * c, w = Math.abs(ex * -c + ez * s); if (f > 0 && f < 5 + v.v * 1.3 && w < 1.3 + (t.kind === 'car' ? .7 : 0)) want = Math.min(want, Math.max(0, (f - 4) * .7)); } stuck(dt, Math.abs(v.v), R);
   return { gas: clamp((want - v.v) * .7, -1, 1), turn: clamp(-da * 2.1, -1, 1) };
 }
-let still = 0; function stuck(dt, v, R) { still = v < .5 ? still + dt : 0; if (still < 4.5) return; still = 0; const o = G.ride || me, p = R.along(Math.min(R.len, R.s + 7)), q = R.along(Math.min(R.len, R.s + 9)); o.x = p[0]; o.z = p[1]; o.a = Math.atan2(q[0] - p[0], q[1] - p[1]); o.v = 1; if (G.ride) settle(o, 0, true); }
+const passer = G.passer = new Pass(() => G.world); let still = 0; function stuck(dt, v, R) { still = v < .5 ? still + dt : 0; if (still < 4.5) return; still = 0; const o = G.ride || me, p = R.along(Math.min(R.len, R.s + 7)), q = R.along(Math.min(R.len, R.s + 9)); o.x = p[0]; o.z = p[1]; o.a = Math.atan2(q[0] - p[0], q[1] - p[1]); o.v = 1; if (G.ride) settle(o, 0, true); }
 
 // ---------- keys: only your own vehicles, or one whose key you found ----------
 const HUE = { '#c8232c': 'đỏ', '#2c5da8': 'xanh dương', '#6a7480': 'xám', '#e9e6de': 'trắng', '#3f7f6b': 'xanh lá', '#d98a1f': 'cam' }, vname = p => `${[...BIKES, ...CARS].find(q => q.id === p.type)?.n.toLowerCase() || 'xe'} ${HUE[p.c] || ''}`.trim(), cap = s => s[0].toUpperCase() + s.slice(1);

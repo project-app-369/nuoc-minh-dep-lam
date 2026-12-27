@@ -140,10 +140,10 @@ export class World {
         if (i % 6 === 3) { let e = i % 12 === 3 ? 1 : -1, q = this.kerbside(r, i, e) || this.kerbside(r, i, e = -e); if (q) ch.lamps.push([q[0], q[1], Math.atan2(uz * e, -ux * e)]); }
         if (cube || this.nearCross(x, z, r.w * .75 + 2)) continue;
         const dash = (off, len, wd, c) => { const V = (u, v) => { const X = x + ux * u - uz * (off + v), Z = z + uz * u + ux * (off + v); return [X, H(X, Z, .165), Z]; }; G.L = 5; G.quad(V(-len / 2, wd), V(len / 2, wd), V(len / 2, -wd), V(-len / 2, -wd), c); };
-        const wide = r.w >= 11, half = r.w / 2, solid = !r.o && wide; // lanes: yellow between directions, white between lanes and at the edge
-        if (r.w >= 6.4) { if (r.o) { const n = Math.max(2, Math.round(r.w / 3.5)); if (i % 2 === 0) for (let q = 1; q < n; q++) dash(-half + r.w * q / n, 2.6, .07, C.white); } else if (solid) { dash(-.14, l, .06, C.yellow); dash(.14, l, .06, C.yellow); if (i % 2 === 0) for (const e of [-1, 1]) dash(e * half / 2, 2.6, .07, C.white); } else if (i % 2 === 0) dash(0, 2.6, .07, C.yellow); }
+        const wide = r.w >= 11, half = r.w / 2, solid = !r.o && wide; // lanes: a double yellow line down the big streets, a single one on the others (one may overtake across it here), white between lanes and at the edge
+        if (r.w >= 6.4) { if (r.o) { const n = Math.max(2, Math.round(r.w / 3.5)); if (i % 2 === 0) for (let q = 1; q < n; q++) dash(-half + r.w * q / n, 2.6, .07, C.white); } else if (solid) { dash(-.14, l, .06, C.yellow); dash(.14, l, .06, C.yellow); if (i % 2 === 0) for (const e of [-1, 1]) dash(e * half / 2, 2.6, .07, C.white); } else dash(0, l + .1, .07, C.yellow); }
         for (const e of [-1, 1]) dash(e * (half - .3), l, .06, C.white);
-      } else if (!f && r.w >= 5.6 && i % 2 === 0 && !this.nearCross(x, z, r.w * .75 + 3)) { const V = (u, v) => { const X = x + ux * u - uz * v, Z = z + uz * u + ux * v; return [X, H(X, Z, .14), Z]; }; G.L = 5; G.quad(V(-1, .05), V(1, .05), V(1, -.05), V(-1, -.05), C.white); }
+      } else if (!f && r.w >= 5.6 && !r.o && !this.nearCross(x, z, r.w * .75 + 3)) { const V = (u, v) => { const X = x + ux * u - uz * v, Z = z + uz * u + ux * v; return [X, H(X, Z, .14), Z]; }, h = l / 2 + .05; G.L = 5; G.quad(V(-h, .05), V(h, .05), V(h, -.05), V(-h, -.05), C.yellow); }
     }
   }
   middle(r, i) { // Lê Hồng Phong lost its planted middle: [side, metres to pave] between its two carriageways

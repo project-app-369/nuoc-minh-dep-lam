@@ -8,12 +8,13 @@ export const RULES = {
   vong: [5, 'Lạng lách, đánh võng', 'Chạy thẳng cho đẹp, đường này không có ban giám khảo đâu', 14],
   nguoc: [5, 'Đi ngược chiều đường một chiều', 'Quay đầu ở chỗ rộng nha, đừng đấu mắt với cả con đường', 12],
   vach: [5, 'Lấn qua vạch liền đôi', 'Hai vạch liền là không được đè, không được qua', 12],
-  lan: [3, 'Chạy bên làn ngược chiều', 'Vượt xong thì về lại bên phải liền nha', 12],
+  lan: [3, 'Chạy mãi bên làn ngược chiều', 'Vạch liền đơn thì được qua để vượt, vượt xong về lại bên phải liền nha', 12],
   he: [3, 'Leo vỉa hè', 'Vỉa hè để người ta đi bộ và bán bánh khọt', 10],
 };
 const TIPS = ['Đoạn này có camera phạt nguội, nhớ chạy đúng tốc độ nha', 'Phía trước có cảnh sát giao thông, đội mũ bảo hiểm và giữ đúng làn nha', 'Hãy chấp hành an toàn giao thông, má đang đợi cơm ở nhà', 'Sắp tới ngã tư, giảm ga nhìn hai bên trước đã', 'Đường gần biển hay có cát, ôm cua từ từ thôi', 'Đã uống rượu bia thì gọi xe, đừng lái', 'Muốn rẽ thì xi nhan trước, đừng để người sau phải đoán'];
 const WET = 'Đường ướt dễ trượt, giữ khoảng cách và phanh sớm hơn nha';
 const QUIZ = [
+  ['Trong game này, vạch vàng nào được qua để vượt xe chậm?', ['Vạch đơn, khi phía trước trống', 'Vạch đôi, nếu bấm còi', 'Vạch nào cũng được'], 0],
   ['Hai vạch vàng liền ở giữa đường nghĩa là gì?', ['Không được đè vạch, không được qua', 'Được qua nếu chạy nhanh', 'Chỗ để dựng xe'], 0],
   ['Muốn vượt xe phía trước thì làm sao?', ['Bấm còi rồi lách sát', 'Xi nhan, nhìn trước nhìn sau, vượt khi đủ rộng', 'Leo vỉa hè cho lẹ'], 1],
   ['Đường một chiều, lỡ chạy quá nhà bạn mình thì sao?', ['Quay đầu chạy ngược lại', 'Dắt bộ trên vỉa hè hoặc chạy vòng lại', 'Đi lùi là hợp lệ'], 1],
@@ -39,6 +40,9 @@ export class Civic {
   school() { // at zero points: one question about the rules gives twenty back
     const life = this.A.life(), q = this.q = pick(QUIZ.filter(q => q !== this.q)); life.ask('Hết điểm công dân, ôn luật một câu', q[0], q[1].map((a, i) => [a, () => { if (i === q[2]) { this.exam = 0; this.A.sound.chime(); this.change(20, 'Đúng rồi! Nhớ chạy đàng hoàng nha'); } else { this.wait = 1.2; this.A.toast(`Chưa đúng. Đáp án là: ${q[1][q[2]]}`); } }]));
   }
+  passing(v) { // beside or just behind something slower going the same way: a proper overtake, whatever time it takes
+    const s = Math.sin(v.a), c = Math.cos(v.a); return this.A.G.crowd.traffic.some(o => { const x = o.x - v.x, z = o.z - v.z, f = x * s + z * c, w = x * -c + z * s; return f > -8 && f < 16 && w > .4 && w < 6 && Math.cos(o.a - v.a) > .7 && (o.v || 0) < v.v; });
+  }
   near() { return this.fault('sat'); }
   tick(dt) {
     const A = this.A, G = A.G, v = G.ride;
@@ -49,7 +53,7 @@ export class Civic {
     if (n?.r !== this.road) { this.road = n?.r; this.t.nguoc = this.t.vach = this.t.lan = 0; } // start counting afresh on every street, so a junction is never held against anyone
     { // which side of which street
       const r = n?.r, ux = n ? Math.sin(n.a) : 0, uz = n ? Math.cos(n.a) : 0, off = n ? (v.x - n.x) * -uz + (v.z - n.z) * ux : 0, dir = n ? Math.sin(v.a) * ux + Math.cos(v.a) * uz : 0, on = r && !fine && code === 1 && Math.abs(off) < r.w / 2 + .4 && Math.abs(dir) > .8, wrong = on && !r.o && off * Math.sign(dir) < -(r.w >= 11 ? .75 : 1.1);
-      hold('nguoc', on && r.o && dir < 0, 1.6); hold('vach', wrong && r.w >= 11, 1.1); hold('lan', wrong && r.w < 11 && r.w >= 6.4, 4.5); hold('he', !fine && code === 2 && r?.sw > .8 && Math.abs(off) > r.w / 2 + .5, 1);
+      hold('nguoc', on && r.o && dir < 0, 1.6); hold('vach', wrong && r.w >= 11, 1.1); hold('lan', wrong && r.w < 11 && r.w >= 6.4 && !this.passing(v), 4.5); hold('he', !fine && code === 2 && r?.sw > .8 && Math.abs(off) > r.w / 2 + .5, 1);
     }
     { // swinging left and right again and again at speed
       const w = v.r || 0, T = this.turns, side = Math.abs(w) > .42 && s > 7.5 ? Math.sign(w) : 0; if (side && side !== T.at(-1)?.[0]) T.push([side, G.t]); while (T.length && G.t - T[0][1] > 5.5) T.shift(); if (T.length >= 5 && this.fault('vong')) T.length = 0;
