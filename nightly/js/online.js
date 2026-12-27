@@ -2,7 +2,7 @@
 import { ONLINE } from './config.js';
 import { tell } from './gio.js';
 export const enabled = !!(ONLINE.url && ONLINE.key && ONLINE.hosts.test(location.hostname)); // pages on claude.ai cannot reach other hosts
-const LANE = /\/nightly\//.test(location.pathname) ? 'n' : 'k', FULL = 24; // nightly and stable players never meet; a channel takes about this many players
+export const LANE = /\/nightly\//.test(location.pathname) ? 'n' : 'k', FULL = 24; // nightly and stable players never meet; a channel takes about this many players
 let F = null, auth = null, db = null, user = null;
 const SAY = { 'invalid-credential': 'Email hoặc mật khẩu chưa đúng.', 'wrong-password': 'Email hoặc mật khẩu chưa đúng.', 'user-not-found': 'Email hoặc mật khẩu chưa đúng.', 'email-already-in-use': 'Email này đã có tài khoản. Bạn chọn Đăng nhập nhé.', 'credential-already-in-use': 'Email này đã có tài khoản. Bạn chọn Đăng nhập nhé.', 'weak-password': 'Mật khẩu cần ít nhất 8 ký tự.', 'password-does-not-meet-requirements': 'Mật khẩu này chưa đủ mạnh.', 'too-many-requests': 'Bạn thử lại sau ít phút nhé.', 'invalid-email': 'Email này chưa đúng.', 'missing-email': 'Bạn điền email trước nhé.', 'operation-not-allowed': 'Đăng nhập bằng email chưa bật. Bạn cứ vào chơi với tư cách khách nhé.', 'popup-closed-by-user': 'Bạn chưa chọn tài khoản Google.', 'cancelled-popup-request': 'Bạn chưa chọn tài khoản Google.', 'popup-blocked': 'Trình duyệt đang chặn cửa sổ đăng nhập. Bạn cho phép rồi thử lại, hoặc dùng email.', 'operation-not-supported-in-this-environment': 'Máy này không mở được cửa sổ Google. Bạn dùng email nhé.', 'user-disabled': 'Tài khoản này đang bị khóa.' };
 const why = e => SAY[String(e?.code || '').replace('auth/', '')] || 'Chưa kết nối được máy chủ. Bạn thử lại nhé.', take = u => user = u ? { id: u.uid, email: u.email || '', guest: u.isAnonymous } : null;
@@ -34,7 +34,7 @@ export async function forgot(email) { try { await open(); await F.sendPasswordRe
 export async function signOut() { if (auth) await F.signOut(auth); user = null; }
 export const who = () => user;
 
-const R = p => F.ref(db, p); let uses = 0;
+const R = p => F.ref(db, p); let uses = 0; export const fb = () => ({ F, R, live }), hooks = new Set(); // hooks: called with (connection, true) after every connection and with (connection, false) when it closes; used by ban.js and dip.js
 async function awake(f) { uses++; F.goOnline(db); try { let t; return await Promise.race([f(), new Promise((_, no) => { t = setTimeout(() => no(new Error('timeout')), 12000); })]).finally(() => clearTimeout(t)); } finally { if (!--uses && !live) F.goOffline(db); } } // a short visit to the database while not playing
 export async function load() { if (!user || user.guest) return null; const s = (await awake(() => F.get(R(`profiles/${user.id}/${LANE}`)))).val(); return s && { name: s.name, save: JSON.parse(s.save) }; }
 let timer = 0, waiting = null;
@@ -70,7 +70,7 @@ export class CityTransport {
   get number() { return +this.channel.slice(1) || 0; }
   async enter() { // after every (re)connection: the server has forgotten this player
     const on = R('on/' + this.pid), box = R('box/' + this.pid); F.onDisconnect(on).remove(); F.onDisconnect(box).remove(); const ok = F.set(on, { k: this.channel, n: this.me.n || 'Khách' });
-    if (!this.boxed) { this.boxed = true; const f = s => this.hear(s.key, s.val()?.q, true); this.off.push(F.onChildAdded(box, f, e => this.fail(e)), F.onChildChanged(box, f, () => { })); } if (this.cell) this.settle(); await ok;
+    if (!this.boxed) { this.boxed = true; const f = s => this.hear(s.key, s.val()?.q, true); this.off.push(F.onChildAdded(box, f, e => this.fail(e)), F.onChildChanged(box, f, () => { })); } if (this.cell) this.settle(); await ok; for (const h of hooks) try { h(this, true); } catch (e) { console.warn('hook', e); }
   }
   fail(e) { console.warn('online', e.message); this.set(false); }
   path(c = this.cell) { return `live/${this.channel}/${c}/${this.pid}`; }
@@ -88,7 +88,7 @@ export class CityTransport {
     if (!v || typeof v !== 'object') return; let p = this.near.get(i); if (!p) { if (!v.n) return; this.near.set(i, p = { c }); this.hear(i, v.e?.q, false, true); } p.c = c; clearTimeout(p.t);
     if (v.n !== p.n || v.l !== p.l) { p.n = v.n; p.l = v.l; this.onmessage?.({ t: 'hi', id: i, name: v.n, look: parse(v.l, null) }); } if (v.s && v.s !== p.s) { p.s = v.s; this.onmessage?.({ ...decode(v.s), t: 'st', id: i }); } if (v.e?.q) this.hear(i, v.e.q);
   }
-  hear(i, q, priv, skip) { const k = (priv ? '>' : '') + i, L = parse(q || '[]', []); let n = this.heard.get(k) || 0; if (Array.isArray(L)) for (const e of L.slice(0, 6)) if (Array.isArray(e) && Number.isFinite(e[0]) && e[0] > n) { n = e[0]; if (!skip && e[1] && typeof e[1] === 'object') this.onmessage?.({ ...e[1], id: i, ...(priv ? { to: this.pid } : { to: undefined }) }); } this.heard.set(k, n); }
+  hear(i, q, priv, skip) { const k = (priv ? '>' : '') + i, L = parse(q || '[]', []); let n = this.heard.get(k) || 0; if (Array.isArray(L)) for (const e of L.slice(0, 6)) if (Array.isArray(e) && Number.isFinite(e[0]) && e[0] > n) { n = e[0]; if (!skip && e[1] && typeof e[1] === 'object') if (priv && (e[1].t === 'moi' || !this.near.has(i))) this.far?.(i, e[1]); else this.onmessage?.({ ...e[1], id: i, ...(priv ? { to: this.pid } : { to: undefined }) }); } this.heard.set(k, n); }
   send(m) {
     if (m.t === 'hi') { const l = Object.fromEntries(Object.entries(m.look).filter(([, v]) => v !== '' && v !== 0 && v !== null)); let s = JSON.stringify(l); if (s.length > 900) { delete l.gear; s = JSON.stringify(l); } const old = this.me.n; if (this.me.l === s && old === m.name) return; Object.assign(this.me, { n: m.name, l: s }); if (this.ready) { if (old !== m.name) F.update(R('on/' + this.pid), { n: m.name }).catch(() => { }); if (this.cell) F.update(R(this.path()), { n: m.name, l: s }).catch(() => { }); } return; }
     if (m.t === 'st') { this.me.s = encode(m); if (this.ready && this.cell) F.set(R(this.path() + '/s'), this.me.s).catch(() => { }); return; } if (m.t === 'bye' || !this.ready) return;
@@ -97,5 +97,5 @@ export class CityTransport {
   post(k, b) { // several things within a moment go out together; the last five are repeated, so none is lost when two writes come close
     if (b.t) return; b.t = setTimeout(async () => { b.t = 0; b.next = Date.now() + 320; while (b.q.length > 1 && JSON.stringify(b.q).length > 1200) b.q.shift(); try { if (this.cell) await F.set(R(k ? `box/${k}/${this.pid}` : this.path() + '/e'), { q: JSON.stringify(b.q), t: F.serverTimestamp() }); } catch { if (b.left-- > 0 && live === this) this.post(k, b); } }, Math.max(0, b.next - Date.now()));
   }
-  close() { if (live !== this) return; live = null; this.run++; clearTimeout(this.nap); document.removeEventListener('visibilitychange', this.hide); if (this.cell && this.channel) this.gone(); F.remove(R('on/' + this.pid)).catch(() => { }); for (const c of [...this.subs.keys()]) for (const f of this.subs.get(c)) f(); this.subs.clear(); for (const p of this.near.values()) clearTimeout(p.t); this.near.clear(); for (const f of this.off) f(); this.set(false); setTimeout(() => { if (!live && !uses) F.goOffline(db); }, 500); }
+  close() { if (live !== this) return; for (const h of hooks) try { h(this, false); } catch (e) { console.warn('hook', e); } live = null; this.run++; clearTimeout(this.nap); document.removeEventListener('visibilitychange', this.hide); if (this.cell && this.channel) this.gone(); F.remove(R('on/' + this.pid)).catch(() => { }); for (const c of [...this.subs.keys()]) for (const f of this.subs.get(c)) f(); this.subs.clear(); for (const p of this.near.values()) clearTimeout(p.t); this.near.clear(); for (const f of this.off) f(); this.set(false); setTimeout(() => { if (!live && !uses) F.goOffline(db); }, 500); }
 }

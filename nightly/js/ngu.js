@@ -23,7 +23,7 @@ export class Night {
   get free() { const A = this.A, G = A.G, L = A.life(); return G.mode === 'play' && !G.busy && !G.trip && !G.fall && !G.talk && !G.watch?.on && !G.fest?.on && !L.job && !L.cop && !A.kit().mode; }
   tick(dt) {
     const A = this.A, G = A.G, Y = A.sky; if (this.st) { this.play(dt); return; } const h = Y.h, late = h >= LATE || h < MORN; if (G.crowd) G.crowd.busy = busyAt(h);
-    const n = h >= 12 ? Y.day : Y.day - 1; /* the evening this hour belongs to */ const held = Y.own || G.fest?.on; let v = 0; if (late && !held && G.mode === 'play' && !G.watch?.on) { v = smooth(23.2, 24, h < 12 ? 24 : h) * .8; if ((this.yawn -= dt) < 0 && h > 23.25 && this.free && !G.ride) { this.yawn = 14; A.me.doll.emote('vuon', 'thuong'); A.bubble(A.me, pick(['Oáp… buồn ngủ quá', 'Mắt díp lại rồi nè', TV])); } } if (Math.abs(v - (this.v || 0)) > .01) this.veil.style.opacity = this.v = v;
+    const n = h >= 12 ? Y.day : Y.day - 1; /* the evening this hour belongs to */ const held = Y.own || G.fest?.on || G.dip?.street; let v = 0; if (late && !held && G.mode === 'play' && !G.watch?.on) { v = smooth(23.2, 24, h < 12 ? 24 : h) * .8; if ((this.yawn -= dt) < 0 && h > 23.25 && this.free && !G.ride) { this.yawn = 14; A.me.doll.emote('vuon', 'thuong'); A.bubble(A.me, pick(['Oáp… buồn ngủ quá', 'Mắt díp lại rồi nè', TV])); } } if (Math.abs(v - (this.v || 0)) > .01) this.veil.style.opacity = this.v = v;
     if (!late || held) return; if (h >= 12 && this.asked !== n && this.free && A.life().card.hidden) { this.asked = n; A.life().ask('Mười một giờ rồi', 'Phố sắp ngủ hết. Tới nửa đêm là bạn cũng phải về ngủ.', [['Về ngủ luôn', () => this.home()], ['Dạo thêm chút, nửa đêm mới về', null]]); }
     if (h < 12 && this.free && this.slept !== n) this.home(true);
   }

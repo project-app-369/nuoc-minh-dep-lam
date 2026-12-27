@@ -228,7 +228,10 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;align-items
   <div class="row"><label for="quality">Đồ họa <select id="quality"><option value="auto">Tự động</option><option value="low">Thấp</option><option value="mid">Vừa</option><option value="high">Cao</option></select></label><label for="sound"><input type="checkbox" id="sound"> Âm thanh</label></div>
   <p style="margin-top:16px;font-size:14px">Đường phố, bờ biển và nền nhà: © OpenStreetMap contributors và Overture Maps Foundation (ODbL), gồm nền nhà của Microsoft và Google Open Buildings. Hình người: Microsoft Rocketbox Avatar Library (giấy phép MIT). Chiều cao nhà ước tính từ Google Open Buildings 2.5D Temporal (CC BY 4.0). Màu mái và cây xanh: contains modified Copernicus Sentinel data 2024–2026. Độ cao địa hình: AWS Terrain Tiles / SRTM, NASA/USGS. Mặt tiền, hẻm nhỏ, bên trong các công trình và người dân là phỏng dựng.</p>
 </section></div>
-<script type="module" src="js/game.js"></script>
+<script>window.again = () => { // one file did not arrive (weak network, busy server): without it the game would hang on the loading screen
+  let n = 0; try { n = +sessionStorage.getItem('nuoc-minh-dep-lam-nightly-lai') || 0; sessionStorage.setItem('nuoc-minh-dep-lam-nightly-lai', n + 1); } catch { n = 9; } if (n < 2) { setTimeout(() => location.reload(), 1500 * (n + 1)); return; }
+  try { sessionStorage.removeItem('nuoc-minh-dep-lam-nightly-lai'); } catch { } const b = document.createElement('button'); b.type = 'button'; b.id = 'lai'; b.textContent = 'Mạng yếu, chưa tải xong. Bấm để thử lại'; b.onclick = () => location.reload(); document.body.append(b); };</script>
+<script type="module" src="js/game.js" onerror="again()"></script>
 <script type="module" src="pwa.js"></script>
 </body>
 </html>

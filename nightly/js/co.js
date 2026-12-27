@@ -21,6 +21,7 @@ function kit() {
   mat = new THREE.MeshLambertMaterial({ map: t, side: 2, emissive: '#3a0a06', emissiveIntensity: .5 }); mat.onBeforeCompile = s => { s.uniforms.airT = AIR.t; s.uniforms.wind = AIR.wind; s.vertexShader = 'attribute float fly;uniform float airT,wind;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       { float q=airT*(3.+wind*5.)+instanceMatrix[3].x*.7+instanceMatrix[3].z*.5;transformed.z+=sin(q-fly*5.)*fly*(.07+.12*wind);transformed.y+=(sin(q*.8-fly*4.)*.05+wind*.25)*fly; }`); };
 }
+export function flagKit() { kit(); return mat; } // the same waving cloth for flags that people carry
 export function hang(W, ch) { // put out this block's flags, if it is a day for them
   if (!W.flags || !ch.flags?.length || ch.mFlag) return; kit(); ch.mFlag = W.instance(ch, geo, ch.flags, 190, false, mat);
 }
@@ -30,7 +31,7 @@ export function setFlags(W, on) {
 export class Holidays {
   constructor(A) { this.A = A; this.t = 0; this.show = false; this.told = ''; }
   tick(dt) { // asks the calendar twice a minute, so that midnight is not missed
-    if ((this.t -= dt) > 0) return; this.t = 5; const h = holiday(), A = this.A; setFlags(A.G.world, !!h || this.show); if (h && this.told !== h.n && A.G.mode === 'play' && !A.G.room) { this.told = h.n; A.toast(`Hôm nay là ${h.n}. Nhà nhà treo cờ`); }
+    if ((this.t -= dt) > 0) return; this.t = 5; const h = holiday(), A = this.A; setFlags(A.G.world, !!h || this.show || !!this.party); if (h && this.told !== h.n && A.G.mode === 'play' && !A.G.room) { this.told = h.n; A.toast(`Hôm nay là ${h.n}. Nhà nhà treo cờ`); }
   }
   toggle() { const A = this.A, h = holiday(); if (h) { A.toast(`Hôm nay là ${h.n}, cờ đang treo khắp phố`); return; } this.show = !this.show; this.t = 0; this.tick(0); A.toast(this.show ? 'Phố xá đã treo cờ như ngày lễ' : 'Đã cất cờ, phố như ngày thường'); }
   row() { const h = holiday(), n = nextHoliday(); return h ? [`Hôm nay: ${h.n}`, 'Nhà nhà đang treo cờ'] : [this.show ? 'Cất cờ' : 'Xem phố treo cờ ngày lễ', `Tự treo vào ngày lễ. Gần nhất: ${n.n}, ${n.at}${n.in === 1 ? ', ngày mai' : `, còn ${n.in} ngày`}`]; }
