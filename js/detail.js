@@ -1,12 +1,17 @@
 // Surfaces and small street things: asphalt and pavers, painted walls, power lines, signals, shop signs.
 import * as THREE from 'three';
 import { Geo, rgb, rng, at } from './geo.js';
+import { AIR } from './air.js';
 
 const NOISE = `
 float h21(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
 float seen(float px,float size){return 1.-smoothstep(size*.35,size*1.1,px);}
 `; // detail finer than a pixel is faded out, so nothing shimmers
+
+// Rain: darker, and in the puddles the sky shows, more so at a flat angle.
+const WET = (k, soft) => `float wT2=wet*${k};if(wT2>.01){vec2 rq=wP.xz;float rp=length(fwidth(rq)),pd=smoothstep(.5,.66,vn(rq*.33+4.)*.7+vn(rq*1.3)*.3)${soft ? '*.3' : ''};vec2 rc=floor(rq*2.2);float ph=fract(airT*1.3+h21(rc)*7.),rr=length(fract(rq*2.2)-.5-(vec2(h21(rc+3.),h21(rc+8.))-.5)*.5),rg=smoothstep(.06,.0,abs(rr-ph*.42))*(1.-ph)*seen(rp,.12)*pd;float fr=pow(1.-clamp(normalize(cameraPosition-wP).y,0.,1.),3.);outgoingLight=mix(outgoingLight*(1.-.42*wT2),sheen,wT2*clamp(.05+(.1+.55*pd)*fr+.1*pd+rg*.5,0.,.72));}`;
+function wetten(s, k, soft) { s.uniforms.wet = AIR.wet; s.uniforms.sheen = AIR.sheen; s.uniforms.airT = AIR.t; s.fragmentShader = 'uniform float wet,airT;uniform vec3 sheen;\n' + s.fragmentShader.replace('#include <opaque_fragment>', WET(k, soft) + '\n#include <opaque_fragment>'); }
 
 function addPosition(s) {
   s.vertexShader = 'varying vec3 wP;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nwP=(modelMatrix*vec4(transformed,1.)).xyz;');
@@ -33,7 +38,7 @@ export function roadMaterial() {
         k=(.9+.16*vn(q*.35))*(1.+(h21(floor(b))-.5)*.2*seen(px,.45))*(1.-.32*g*seen(px,.16));
       }else if(L==5.){k=.82+.26*vn(q*3.)*seen(px,.6)+.1;}
       else{k=.82+.22*vn(q*.5)+.2*(vn(q*5.)-.4)*seen(px,.3)+.24*(h21(floor(q*24.))-.5)*seen(px,.08);}
-      diffuseColor.rgb*=k;`);
+      diffuseColor.rgb*=k;`); wetten(s, '(rL>7.5||rL<.5?.35:1.)');
   };
   return m;
 }
@@ -46,7 +51,7 @@ export function groundMaterial(map) {
       vec2 q=wP.xz;float px=length(fwidth(q)),green=clamp((diffuseColor.g-diffuseColor.r)*9.,0.,1.);
       float k=.84+.2*vn(q*.09)+.16*vn(q*.7+3.)*seen(px,2.5);
       k*=1.+(vn(q*vec2(11.,9.))-.5)*mix(.18,.5,green)*seen(px,.16);k*=1.+(h21(floor(q*30.))-.5)*mix(.2,.3,green)*seen(px,.06);
-      float e=max(.03,min(.4,px*.5)),p1=smoothstep(.5-e,.5+e,vn(q*.16+vn(q*.5)*.5)),p2=smoothstep(.62-e,.62+e,vn(q*.33+20.+vn(q*.9)*.4));k=mix(k,mix(1.,k,.35)*(.9+.14*p1+.12*p2),green);diffuseColor.rgb*=k;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,1.02,.74),green*p1*.55);`);
+      float e=max(.03,min(.4,px*.5)),p1=smoothstep(.5-e,.5+e,vn(q*.16+vn(q*.5)*.5)),p2=smoothstep(.62-e,.62+e,vn(q*.33+20.+vn(q*.9)*.4));k=mix(k,mix(1.,k,.35)*(.9+.14*p1+.12*p2),green);diffuseColor.rgb*=k;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,1.02,.74),green*p1*.55);`); wetten(s, '.4', 1);
   };
   return m;
 }
@@ -57,6 +62,10 @@ export function leafMaterial() {
   m.onBeforeCompile = s => {
     addPosition(s);
     s.vertexShader = s.vertexShader.replace('wP=(modelMatrix*vec4(transformed,1.)).xyz;', '#ifdef USE_INSTANCING\nwP=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;\n#else\nwP=(modelMatrix*vec4(transformed,1.)).xyz;\n#endif');
+    s.uniforms.wind = AIR.wind; s.uniforms.airT = AIR.t; s.vertexShader = 'uniform float wind,airT;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      #ifdef USE_INSTANCING
+      { float hy=max(0.,position.y-1.2),q=airT*1.7+instanceMatrix[3].x*.21+instanceMatrix[3].z*.17;transformed.xz+=(vec2(-.8,.45)*wind*wind*.5+vec2(sin(q),cos(q*.83))*(.12+.9*wind)*.12+sin(q*3.1+position.xz*2.)*wind*.05)*min(hy*.22,1.6); }
+      #endif`);
     s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
       float px=length(fwidth(wP)),leafy=step(diffuseColor.r,diffuseColor.g*1.02);vec3 j=vec3(vn(wP.xz*5.+wP.y*3.),vn(wP.zy*5.+9.),vn(wP.xy*5.+wP.z*3.+4.))-.5;normal=normalize(normal+j*1.5*leafy*seen(px,.4));
       float c=vn(vec2(wP.x+wP.y*.7,wP.z-wP.y*.6)*2.2)*.6+vn(vec2(wP.x-wP.y,wP.z+wP.y*.8)*7.)*.4*seen(px,.3)+.2*(1.-seen(px,.3));float b=c*5.,e=max(.06,min(.5,px*4.));c=(floor(b)+smoothstep(.5-e,.5+e,fract(b)))/5.;diffuseColor.rgb*=mix(vec3(1.),mix(vec3(.42,.62,.78),vec3(1.5,1.42,1.0),c),leafy); // cut-paper clumps`);
@@ -112,7 +121,9 @@ export function wallMaterial() { // one material for every wall and roof: the te
     addPosition(s); s.uniforms.walls = { value: t };
     s.vertexShader = 'attribute float layer;varying float vL;varying vec2 vW;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvL=layer;vW=uv;');
     s.fragmentShader = 'uniform sampler2DArray walls;varying float vL;varying vec2 vW;\n' + s.fragmentShader.replace('#include <map_fragment>', `vec4 wT=texture(walls,vec3(vW,floor(vL+.5)));diffuseColor*=wT;
-      float px=length(fwidth(wP)),n1=vn(wP.xz*.5+wP.y*.7),n2=vn(vec2(wP.x+wP.z,wP.y)*3.1);diffuseColor.rgb*=1.+.11*(n1-.4)+.07*(n2-.5)*seen(px,.5);`);
+      float px=length(fwidth(wP)),n1=vn(wP.xz*.5+wP.y*.7),n2=vn(vec2(wP.x+wP.z,wP.y)*3.1);diffuseColor.rgb*=1.+.11*(n1-.4)+.07*(n2-.5)*seen(px,.5);
+      if(night>.02){float wl=floor(vL+.5);if(wl==6.)totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.15,.9,.6)*night;else{ // windows with somebody at home
+        float gl=step(length(fwidth(wP)),6.*length(fwidth(vW)))*step(.26,(wT.b-wT.r)/(wT.b+.02))*step(wT.g,wT.b)*step(.5,wl),ho=h21(floor(vW)+floor(vColor.rg*61.)*3.+wl*7.),tn=h21(floor(vW)+11.+floor(vColor.b*37.));totalEmissiveRadiance+=gl*step(ho,lit)*night*mix(vec3(1.,.62,.26),vec3(.8,.9,1.),step(.78,tn))*(.42+.4*tn);}}`); s.uniforms.night = AIR.night; s.uniforms.lit = AIR.lit; s.fragmentShader = 'uniform float night,lit;\n' + s.fragmentShader;
   };
   return m;
 }

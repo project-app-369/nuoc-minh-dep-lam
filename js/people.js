@@ -73,7 +73,7 @@ export class Crowd {
   }
   friend(w) { // some people are out with a child or a friend
     const a = w.look.age, kid = a === 'lon' && Math.random() < .55, look = pick(CAST[kid ? 'be' : a].filter(l => l !== w.look)), p = new Person(look, true), side = -w.side; p.setMood(w.p.mood === 'vui' || kid ? 'vui' : 'thuong');
-    const q = { npc: true, p, look, name: nameOf(look), path: null, lead: w, sx: kid ? .5 : .6, x: w.x + Math.cos(w.a) * side * .7, z: w.z - Math.sin(w.a) * side * .7, y: 0, a: w.a, v: 0, pace: w.pace, t: 9, state: 'walk', k: 0, like: 0, push: 0 }; this.scene.add(p.root); this.list.push(q);
+    const q = { npc: true, p, look, name: nameOf(look), path: null, lead: w, sx: kid ? .58 : .68, x: w.x + Math.cos(w.a) * side * .7, z: w.z - Math.sin(w.a) * side * .7, y: 0, a: w.a, v: 0, pace: w.pace, t: 9, state: 'walk', k: 0, like: 0, push: 0 }; this.scene.add(p.root); this.list.push(q);
   }
   join(w) { // back onto the street graph from wherever someone stands
     const r = this.W.nearestRoad(w.x, w.z, true), N = this.nav; if (!r) return false; let i = -1; for (let u = 0; u <= r.i; u++) if (r.r.vert[u]) i++; const a = r.r.nodes[i], e = N.E[a]?.find(e => e[2] === r.r && e[4] === i); if (!e) return false; const b = e[0], l = e[1] || 1; let p = this.walk(a, e, 1); const sd = p.beside(w.x, w.z) < 0 ? -1 : 1; if (sd < 0) p = this.walk(a, e, this.paved(e, -1) || !this.paved(e, 1) ? -1 : 1); else if (!this.paved(e, 1) && this.paved(e, -1)) p = this.walk(a, e, -1); p.s = clamp(((w.x - N.X[a]) * (N.X[b] - N.X[a]) + (w.z - N.Z[a]) * (N.Z[b] - N.Z[a])) / l, 0, e[1]); w.path = p; w.wild = p.who.wild; w.back = 1; return true;
@@ -115,11 +115,18 @@ export class Crowd {
   }
   gossip(dt, x, z) { // people talk among themselves as well
     if (this.lines?.length) { this.next -= dt; if (this.next < 0) { const [w, s] = this.lines.shift(); if (this.list.includes(w) && w.state !== 'talk') this.hooks?.say?.(w, s); this.next = 2.2 + s.length * .03; } return; }
-    this.quiet = (this.quiet ?? 6) - dt; if (this.quiet > 0) return; this.quiet = 9 + Math.random() * 12; const N = this.list.filter(w => w.d < 14 && !w.local && !w.keep && (w.state === 'walk' || w.state === 'look')); if (!N.length) return; const q = N.find(w => w.lead && N.includes(w.lead)); this.next = 0; if (q && Math.random() < .75) { const D = T.chatter(); this.lines = D.map((s, i) => [i % 2 ? q.lead : q, s]); } else this.lines = (w => [[w, T.alone(w)]])(pick(N));
+    this.quiet = (this.quiet ?? 6) - dt; if (this.quiet > 0) return; this.quiet = 9 + Math.random() * 12; const N = this.list.filter(w => w.d < 14 && !w.local && !w.keep && (w.state === 'walk' || w.state === 'look')); if (!N.length) return; const q = N.find(w => w.lead && N.includes(w.lead)); this.next = 0; if (q && Math.random() < .75) { const D = T.chatter(); this.lines = D.map((s, i) => [i % 2 ? q.lead : q, s]); } else this.lines = (w => [[w, this.sky?.line() || T.alone(w)]])(pick(N));
   }
   lod(v, d) { // far away: no cast shadow (the soft one underneath stays), then no small parts either
     const k = (d < 42 ? 0 : d < 80 ? 1 : 2) + (v.rider?.mesh ? 4 : 0) + (v.rider2?.mesh ? 8 : 0); if (k === v.far) return; v.far = k; const q = k & 3;
     v.root.traverse(m => { if (!m.isMesh) return; const u = m.userData; u.cast ??= m.castShadow; m.castShadow = u.cast && !q; if (m.isSkinnedMesh || m.isInstancedMesh) return; if (u.tiny === undefined) { m.geometry.boundingSphere || m.geometry.computeBoundingSphere(); u.tiny = m.visible && m.geometry.boundingSphere.radius * m.scale.x < .24; } if (u.tiny) m.visible = q < 2; });
+  }
+  girth(w) { const L = w.look || {}, D = w.p || w.doll; return (L.build === 'map' || L.build === 'bia' ? .33 : L.age === 'be' ? .22 : .285) * Math.min(1.1, (D?.h || 1.68) / 1.68) + (D?.umb ? .1 : 0) + (D?.em && /^(nhay|mung|vay|vuon|doa)$/.test(D.em.id) ? .09 : 0); } // half the room somebody takes up
+  part(dt, me, ride, x, z) { // nobody walks into anybody: whoever stands too close is eased aside, shoulder to shoulder at the most
+    const L = this.list.filter(w => w.d < 60 && !(w.push > 0)), k = 1 - Math.exp(-14 * dt), W = this.W; if (!ride && me.doll && !this.apart) L.push(me); for (const w of L) w.wide = this.girth(w); for (let r = 0; r < 2; r++) for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
+      const a = L[i], b = L[j]; let ex = b.x - a.x, ez = b.z - a.z; const need = a.wide + b.wide; if (Math.abs(ex) > need || Math.abs(ez) > need) continue; let d = Math.hypot(ex, ez); if (d >= need) continue; if ((a.state === 'talk' || b.state === 'talk') && (a === me || b === me) && /^(om|bat|dapTay)$/.test(me.doll?.em?.id || '')) continue; if (d < .02) { ex = Math.cos(a.a || 0); ez = -Math.sin(a.a || 0); d = 1; ex *= .02; ez *= .02; d = .02; }
+      const h = w => w === me ? .5 : w.local || w.keep || w.legend || w.state === 'talk' ? .15 : 1, ha = h(a), hb = h(b), o = (need - d) * k / d / (ha + hb); a.x -= ex * o * ha; a.z -= ez * o * ha; b.x += ex * o * hb; b.z += ez * o * hb; a.moved = b.moved = 1; }
+    for (const w of L) if (w.moved) { w.moved = 0; W.resolve(w, w === me ? .3 : .24); }
   }
   freeCar(v) { v.root.removeFromParent(); v.root.traverse(o => { if (o.isMesh && !o.isSkinnedMesh && o.geometry && !o.parent?.isBone && !o.userData.keep) o.geometry.dispose(); }); v.rider?.dispose(); v.rider2?.dispose(); }
   local(x, z) {
@@ -131,6 +138,7 @@ export class Crowd {
   clear() { for (const w of this.list) w.p.dispose(); for (const v of this.traffic) this.freeCar(v); this.list = []; this.traffic = []; this.locals.clear(); this.first = true; }
   update(dt, me, cam, ride, hooks) {
     const W = this.W, x = me.x, z = me.z; this.hooks = hooks; this.gossip(dt, x, z); this.tk = (this.tk || 0) - dt; if (this.tk <= 0) { this.tk = .25; this.local(x, z); let k = this.first ? this.n : 2; while (k-- && this.list.length - this.locals.size < this.n) this.addWalker(x, z, cam, this.first); k = this.first ? this.cars : 1; while (k-- && this.traffic.length < this.cars) this.addTraffic(x, z, cam); this.first = false; }
+    this.part(dt, me, ride, x, z);
     for (let i = this.list.length - 1; i >= 0; i--) {
       const w = this.list[i], dx = x - w.x, dz = z - w.z, d = Math.hypot(dx, dz); if (!w.local && d > 135) { w.p.dispose(); this.list.splice(i, 1); continue; } w.d = d; w.t -= dt; w.hush = (w.hush || 0) - dt; let go = 0, face = null; const ox = w.x, oz = w.z;
       if (ride && d < 26 && Math.abs(ride.v) > 3) { const s = Math.sin(ride.a), c = Math.cos(ride.a), sg = Math.sign(ride.v), f = (-dx * s - dz * c) * sg, side = dx * -c + dz * s; if (f > 0 && f < Math.abs(ride.v) * 1.15 && Math.abs(side) < 1.9 && !(w.push > 0)) { const e = side > 0 ? 1 : -1; const near = Math.abs(ride.v) > 8 && Math.random() < .3; w.push = near ? TUMBLE_T : LEAP_T; w.px = c * e; w.pz = -s * e; w.leap = { t: 0, near, hop: 0, side: near ? (Math.random() < .5 ? 1 : -1) : w.px * Math.cos(w.a) - w.pz * Math.sin(w.a) > 0 ? 1 : -1 }; w.p.em = null; w.p.setMood('ngac'); hooks.scare?.(w, near); w.state = w.local || w.legend ? 'stay' : 'look'; w.t = 2.4; } }

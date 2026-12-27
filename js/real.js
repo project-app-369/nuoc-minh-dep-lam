@@ -2,6 +2,7 @@
 // shapes, heights and colours follow published descriptions. What no source tells (faces, ornaments) is our own drawing.
 import * as THREE from 'three';
 import { Lod } from './lod.js';
+import { AIR } from './air.js';
 import { Geo, View, rgb, at, rng, shape, DRY } from './geo.js';
 import { LAYER, weather } from './detail.js';
 import { EAT } from './eats-at.js';
@@ -38,7 +39,7 @@ class Signs {
     for (const s of this.L) { if (s.bg) { g.fillStyle = s.bg; g.fillRect(s.x, s.y, s.w, h); g.strokeStyle = s.fg; g.globalAlpha = .6; g.lineWidth = 2; g.strokeRect(s.x + 4, s.y + 4, s.w - 8, h - 8); g.globalAlpha = 1; } let z = s.bg ? 40 : 54; g.fillStyle = s.fg; do g.font = `800 ${z}px "Be Vietnam Pro",system-ui,sans-serif`; while (g.measureText(s.t).width > s.w - (s.bg ? 26 : 6) && --z > 12); g.fillText(s.t, s.x + s.w / 2, s.y + h / 2 + 2);
       const k = P.length / 3, e = .5; for (const q of s.q) { P.push(...q); N.push(s.n[0], 0, s.n[1]); } const u0 = (s.x + e) / W, u1 = (s.x + s.w - e) / W, v0 = 1 - (s.y + h - e) / H, v1 = 1 - (s.y + e) / H; U.push(u0, v0, u1, v0, u1, v1, u0, v1); I.push(k, k + 1, k + 2, k, k + 2, k + 3); }
     const T = new THREE.CanvasTexture(c); T.colorSpace = THREE.SRGBColorSpace; T.anisotropy = 8; const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); G.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); G.setIndex(I);
-    const m = new THREE.Mesh(G, new THREE.MeshLambertMaterial({ map: T, alphaTest: .4, emissive: '#ffffff', emissiveMap: T, emissiveIntensity: .14 })); m.frustumCulled = false; return m;
+    const m = new THREE.Mesh(G, new THREE.MeshLambertMaterial({ map: T, alphaTest: .4, emissive: '#ffffff', emissiveMap: T, emissiveIntensity: .14 })); AIR.glow.push(m.material); m.frustumCulled = false; return m;
   }
 }
 

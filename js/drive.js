@@ -25,7 +25,7 @@ function push(v, gas, brake, hand, ground, hill) {
 
 export function drive(v, { gas = 0, brake = 0, turn = 0, hand = false }, dt, env) {
   const S = v.spec, W = env.W, car = v.kind === 'car'; v.vy ??= 0; v.r ??= 0; v.phi ??= 0; v.dphi ??= 0; v.up ??= 0;
-  const code = W.code(v.x, v.z), ground = code === 0 || code === 3 ? { grip: .62, roll: 1.1, pull: .75 } : { grip: 1, roll: 0, pull: 1 }; v.dirt = ground.roll > 0 && Math.abs(v.v) > 3;
+  const code = W.code(v.x, v.z), ground = code === 0 || code === 3 ? { grip: .62, roll: 1.1, pull: .75 } : { grip: 1 - .2 * (W.wet || 0), roll: 0, pull: 1 }; v.dirt = ground.roll > 0 && Math.abs(v.v) > 3;
   const lim = S.steer / (1 + Math.abs(v.v) * (car ? .075 : .16)), rate = (car ? 3.2 : 4.2) / (1 + Math.abs(v.v) * .03), want = -turn * lim; v.st += clamp(want - v.st, -rate * dt * lim / S.steer * 1.6 - .001, rate * dt * lim / S.steer * 1.6 + .001);
   if (brake > .02) { if (v.v > .4) v.halt = .45; else if (v.halt > 0) { v.halt -= dt; if (v.v < .2) { v.v = 0; brake = 0; } } } else v.halt = 0; // the brake first stops, and only then reverses
   const s0 = Math.sin(v.a), c0 = Math.cos(v.a), hill = v.air ? 0 : clamp((W.height(v.x + s0 * 2, v.z + c0 * 2) - W.height(v.x - s0 * 2, v.z - c0 * 2)) / 4, -.45, .45), n = Math.max(1, Math.ceil(dt * 120)), h = dt / n, L = S.base, x0 = v.v; let hard = 0, slide = 0;

@@ -4,11 +4,13 @@ import { DAI, rise, drawn, inRing } from './real.js';
 import { Geo, View, rgb, rng, at } from './geo.js';
 import * as M from './models.js';
 import { buildLandmarks } from './landmarks.js';
+import { fillHoMay } from './homay.js';
+import { AIR, SUN, HAZE } from './air.js';
 import { roadMaterial, groundMaterial, wallMaterial, LAYER, poleGeometry, signalGeometry, busStopGeometry, tankGeometry, wire, signBoard } from './detail.js';
 export { LAYER, wallMaterial };
 
 export const CHUNK = 220, CELL = 11;
-export const SUN = new THREE.Vector3(-.80, .47, .37).normalize(), HAZE = new THREE.Color('#d3e6e8');
+export { SUN, HAZE };
 import { BURIED, lookAt } from './zones.js';
 import { KE } from './ke.js';
 import { OSM } from './osm.js';
@@ -29,6 +31,7 @@ export class World {
   constructor(base, roads) {
     const g = this.g = base[0]; this.x0 = g.x; this.z0 = g.z; this.x1 = g.x + g.nrx * g.r; this.z1 = g.z + g.nrz * g.r;
     this.H = new Float32Array(g.nx * g.nz); for (let j = 0; j < g.nz; j++) { const r = base[1 + j].h; for (let i = 0; i < g.nx; i++) this.H[j * g.nx + i] = r[i] / 10; }
+    fillHoMay(this);
     for (const [x, z, r] of [[1064, 1991, 36], [-470, -3326, 32], [-1353, -2981, 24], [311, 1150, 20]]) { // level ground under the hilltop landmarks
       const h = this.height(x, z), i0 = Math.round((x - g.x) / g.s), j0 = Math.round((z - g.z) / g.s); for (let j = j0 - 6; j <= j0 + 6; j++) for (let i = i0 - 6; i <= i0 + 6; i++) { const d = Math.hypot(g.x + i * g.s - x, g.z + j * g.s - z), t = Math.min(1, Math.max(0, (d - r) / (r * 1.5))), k = j * g.nx + i; this.H[k] = h + (this.H[k] - h) * t * t * (3 - 2 * t); } }
     this.tall = base[1 + g.nz].tall; this.mapAreas = base[2 + g.nz].map; this.sites = base[3 + g.nz]?.sites || []; this.green = base[4 + g.nz].green; this.regs = new Set(g.regs);
@@ -114,7 +117,7 @@ export class World {
   }
   streets(ch) { // what is seen from afar: flat strips
     const C = this.tone ??= { main: rgb('#59595c'), lane: rgb('#6b6966'), foot: rgb('#b9a68a'), walk: rgb('#a9a196'), white: rgb('#efece2'), yellow: rgb('#e9b93c'), kerb: rgb('#c2bdb2'), pave: rgb('#b8a897'), pave2: rgb('#a89a90'), bed: rgb('#6d8a46'), plaza: rgb('#cbbfae'), gran: rgb('#d6d1c6'), cube: rgb('#d3cfc6') }, G = ch.road, H = (x, z, o) => this.height(x, z) + o + Math.min(.5, this.slope(x, z) * .9);
-    const list = this.roadAt.get(ch.k) || []; ch.lamps = []; ch.poles = [];
+    const list = this.roadAt.get(ch.k) || []; ch.lamps = []; ch.poles = []; ch.lit = [];
     for (const [r, i] of list) {
       const P = r.fine, a = P[i], b = P[i + 1], ea = r.nor[i], eb = r.nor[i + 1], f = FOOT.has(r.k), main = MAIN.has(r.k), col = f ? r.g ? C.gran : C.foot : main ? C.main : C.lane, o = f ? .07 : main ? .13 : .1;
       const strip = (w, off, c) => { const W = w / 2, V = (p, e, q) => { const x = p[0] + e[0] * q, z = p[1] + e[1] * q; return [x, H(x, z, off), z]; }; for (const [l, q] of w > 5 ? [[-W, 0], [0, W]] : [[-W, W]]) G.quad(V(a, ea, q), V(b, eb, q), V(b, eb, l), V(a, ea, l), c); };
@@ -284,7 +287,7 @@ export class World {
           else if (u > .955 && r.w >= 6) { const k = r.w / 2 + 1.5, X = a[0] + e[0] * k * s, Z = a[1] + e[1] * k * s, dx = e[1] * s, dz = -e[0] * s; if (![-2, 0, 2].some(t => busy(X + dx * t, Z + dz * t) || busy(X + dx * t + e[0] * s, Z + dz * t + e[1] * s)) && !parked.some(p => Math.hypot(p.x - X, p.z - Z) < 4)) add('car', ['nho', 'nho', 'suv', 'vf3', 'vf3', 'vf8', 'vf8', 'xichlo', 'xedien'][R() * 9 | 0], X, Z, Math.atan2(dx, dz), [-1.2, 0, 1.2].map(t => [X + dx * t, Z + dz * t])); } } } }
     ch.key = null; if (parked.length && (R() < .42 || Math.hypot(ch.x - 8, ch.z - 60) < 190)) { // somebody dropped the key of one of these on the pavement nearby
       const first = this.ck(8, 60) === ch.k, p = parked[R() * parked.length | 0], L = this.roadAt.get(ch.k) || []; for (let q = 0; q < (first ? 260 : 24) && !ch.key; q++) { const [r, i] = L[R() * L.length | 0], a = r.fine[i], e = r.nor[i], s = R() < .5 ? 1 : -1, k = r.w / 2 + Math.min(.9, Math.max(.4, r.sw * .5)), x = a[0] + e[0] * k * s, z = a[1] + e[1] * k * s, d = Math.hypot(x - p.x, z - p.z); if (d > 18 && d < 130 && (!first || Math.abs(Math.hypot(x - 17, z - 58) - 45) < 25) && this.height(x, z) > .6 && !busy(x, z) && !parked.some(o => Math.hypot(o.x - x, o.z - z) < 3)) ch.key = { x, z, p }; } }
-    ch.stood = []; for (const [x, z, a] of ch.lamps) if (this.code(x, z) !== 1) { ch.stood.push(['lamp', x, z]); lamps.push([x, this.top(x, z) - .05, z, a + Math.PI / 2, 1]); this.addPost(x, z, .15); }
+    ch.stood = []; for (const [x, z, a] of ch.lamps) if (this.code(x, z) !== 1) { ch.stood.push(['lamp', x, z]); const y = this.top(x, z) - .05; lamps.push([x, y, z, a + Math.PI / 2, 1]); ch.lit.push([x + Math.cos(a) * 1.7, y + 7.38, z - Math.sin(a) * 1.7]); this.addPost(x, z, .15); }
     const poles = [], dark = rgb('#1f1f21'), wires = new Geo(); for (const [x, z, a, next] of ch.poles) { if (this.code(x, z) === 1 || this.height(x, z) < .4) continue; ch.stood.push(['pole', x, z]); const y = this.top(x, z) - .05; poles.push([x, y, z, a, 1]); this.addPost(x, z, .2); if (next) { const y2 = this.top(...next) - .05, cx = Math.cos(a), cz = -Math.sin(a); for (const [o, h, sag, t] of [[-.66, 8.3, .5, .018], [0, 8.3, .55, .018], [.66, 8.3, .5, .018], [-.25, 6.6, .75, .05], [.2, 6.45, .95, .035], [0, 6.1, 1.1, .06]]) wire(wires, [x + cx * o, y + h, z + cz * o], [next[0] + cx * o, y2 + h, next[1] + cz * o], sag, t, dark); } }
     ch.mWire = this.mesh(ch, wires, M.sharedMaterial, false); if (ch.mWire) { ch.mWire.receiveShadow = false; ch.inst.push({ o: ch.mWire, d: 60 }); }
     ch.signals = ch.signals.filter(q => !this.lane(q[0], q[2], .3)); ch.stops = ch.stops.filter(q => !this.lane(q[0], q[2], .3)); for (const L of [ch.signals, ch.stops]) for (const q of L) { q[1] = this.top(q[0], q[2]) - .05; this.addPost(q[0], q[2], .15); } this.instance(ch, K.pole, poles, 230); this.instance(ch, K.signal, ch.signals, 260); this.instance(ch, K.stop, ch.stops, 160); this.instance(ch, K.shrub, ch.shrubs, 130, false, M.leaves);
@@ -385,29 +388,36 @@ export class World {
   fleet() { const B = M.boatGeometry(), R = rng(21); this.boats = []; for (const [X, Z, r, n] of [[-430, 40, 260, 30], [-650, 0, 420, 12], [-1700, -3700, 500, 10], [600, -4300, 500, 14], [-900, 1900, 500, 6], [3400, 500, 700, 8], [2200, -5900, 500, 10], [6600, -2600, 700, 6]]) for (let i = 0; i < n; i++) { const x = X + (R() - .5) * 2 * r, z = Z + (R() - .5) * 2 * r; if (this.height(x, z) > -2.4) continue; const m = new THREE.Mesh(B, M.sharedMaterial); m.position.set(x, 0, z); m.rotation.y = R() * 6.28; m.scale.setScalar(.7 + R() * .6); m.userData.p = R() * 6; this.root.add(m); this.boats.push(m); } }
 
   sky() {
-    const dome = new THREE.Mesh(new THREE.SphereGeometry(3800, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { s: { value: SUN }, t: { value: 0 } },
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(3800, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { s: { value: SUN }, t: { value: 0 }, m: AIR.moon, ni: AIR.night, du: AIR.dusk, cl: AIR.cloud, fl: AIR.flash, hz: AIR.haze },
       vertexShader: 'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader: `varying vec3 d;uniform vec3 s;uniform float t;
+      fragmentShader: `varying vec3 d;uniform vec3 s,m,hz;uniform float t,ni,du,cl,fl;
       float h(vec2 p){return fract(sin(dot(p,vec2(12.98,78.23)))*43758.5);}
       float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
       void main(){vec3 v=normalize(d);float y=max(v.y,0.),a=max(dot(v,s),0.);
       vec3 c=mix(mix(vec3(.66,.83,.87),vec3(1.,.84,.58),pow(a,3.)),vec3(.26,.60,.86),smoothstep(0.,.32,y));c=mix(c,vec3(.05,.27,.66),smoothstep(.2,.95,y));
       c+=vec3(1.,.55,.22)*pow(a,7.)*.32;
-      if(v.y>.02){vec2 p=v.xz/(v.y+.12)*1.7+t*.006;float q=n(p)*.5+n(p*2.1)*.28+n(p*4.3)*.15+n(p*8.7)*.07;q=smoothstep(.5,.78,q)*smoothstep(.02,.2,v.y);c=mix(c,mix(vec3(.90,.93,.98),vec3(1.,.96,.86),.3+.7*a),q*.9);}
-      c+=vec3(1.,.9,.65)*(smoothstep(.9990,.9994,a)+pow(a,220.)*.45);
+      vec3 E=mix(mix(vec3(.93,.52,.34),vec3(.42,.36,.55),smoothstep(0.,.34,y)),vec3(.10,.17,.40),smoothstep(.25,.9,y))+vec3(1.,.42,.12)*pow(a,4.)*.55;c=mix(c,E,du*.85);
+      vec3 K=mix(vec3(.030,.052,.125),vec3(.006,.012,.045),smoothstep(0.,.6,y));c=mix(c,K,ni);
+      if(ni>.05&&y>.01){vec3 q=v*210.;vec3 i=floor(q);float r=fract(sin(dot(i,vec3(12.98,78.23,37.71)))*43758.5);c+=step(.9962,r)*smoothstep(.75,.1,length(fract(q)-.5))*(.35+.65*fract(r*913.))*(.75+.25*sin(t*2.+r*900.))*ni*smoothstep(.02,.25,y)*1.1;
+        float mo=dot(v,m);c+=vec3(.9,.92,1.)*(smoothstep(.99945,.99965,mo)*(.75+.25*n(v.xy*90.))+pow(max(mo,0.),420.)*.16)*ni;}
+      if(v.y>.02){vec2 p=v.xz/(v.y+.12)*1.7+t*.006;float q=n(p)*.5+n(p*2.1)*.28+n(p*4.3)*.15+n(p*8.7)*.07;q=smoothstep(.5-cl*.55,.78-cl*.35,q)*smoothstep(.02-cl*.1,.2-cl*.14,v.y);vec3 W=mix(vec3(.90,.93,.98),vec3(1.,.96,.86),.3+.7*a);W=mix(W,vec3(1.,.62,.42),du*.75);W=mix(W,mix(vec3(.52,.57,.62),vec3(.30,.34,.39),n(p*1.6)*.7+cl*.3),cl*cl);W=mix(W,vec3(.045,.06,.11),ni*.93);c=mix(c,W+fl*vec3(.55,.6,.8)*(.4+n(p*2.)),q*(.9+.1*cl));}
+      c=mix(c,hz,smoothstep(.16,.0,y)*(.35+.6*max(cl*cl,ni)));
+      c+=vec3(1.,mix(.9,.55,du),mix(.65,.25,du))*(smoothstep(.9990,.9994,a)+pow(a,220.)*.45)*(1.-ni)*(1.-cl*cl);
       gl_FragColor=vec4(c,1.);
       #include <colorspace_fragment>
       }` }));
     dome.renderOrder = -10; this.dome = dome; this.root.add(dome);
-    const sea = new THREE.Mesh(new THREE.PlaneGeometry(7600, 7600, 1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, uniforms: { t: { value: 0 }, s: { value: SUN }, f: { value: HAZE }, d: { value: .0006 } },
+    const sea = new THREE.Mesh(new THREE.PlaneGeometry(7600, 7600, 1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, uniforms: { t: { value: 0 }, s: { value: SUN }, f: { value: HAZE }, d: { value: .0006 }, ni: AIR.night, du: AIR.dusk, cl: AIR.cloud, wi: AIR.wind, m: AIR.moon },
       vertexShader: 'varying vec3 w;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}',
-      fragmentShader: `varying vec3 w;uniform float t,d;uniform vec3 s,f;
+      fragmentShader: `varying vec3 w;uniform float t,d,ni,du,cl,wi;uniform vec3 s,f,m;
       float fp;vec2 g(vec2 p,vec2 d,float k,float v){float a=dot(p,d)*k+t*v;return d*cos(a)*(1.-smoothstep(.5,2.2,k*fp));}
       void main(){vec3 V=cameraPosition-w;float L=length(V);V/=L;vec2 p=w.xz;fp=length(fwidth(p));p+=vec2(sin(p.y*.05),cos(p.x*.045))*3.;
       vec2 q=g(p,vec2(.8,.6),.21,1.1)*.9+g(p,vec2(-.5,.86),.37,1.5)*.7+g(p,vec2(.96,-.28),.83,2.1)*.5+g(p,vec2(.2,.98),1.7,2.9)*.4+g(p,vec2(-.77,.64),3.1,3.6)*.3;
-      vec3 N=normalize(vec3(q.x*.075,1.,q.y*.075));float F=pow(1.-max(dot(N,V),0.),4.);
+      q*=.8+wi*1.6;vec3 N=normalize(vec3(q.x*.075,1.,q.y*.075));float F=pow(1.-max(dot(N,V),0.),4.);
       vec3 c=mix(vec3(.0,.22,.34),vec3(.02,.44,.50),N.x*2.+.5);c=mix(c,mix(vec3(.45,.74,.86),vec3(1.,.82,.55),pow(max(dot(-V,s),0.),3.)),clamp(F,0.,.8));
-      vec3 H=normalize(V+s);c+=vec3(1.,.74,.42)*pow(max(dot(N,H),0.),240.)*1.6;
+      c=mix(c,mix(vec3(.10,.17,.20),vec3(.40,.46,.50),clamp(F,0.,.8)),cl*cl*.8);c=mix(c,c*vec3(1.05,.62,.55)+vec3(.12,.04,.03),du*.7);c=mix(c,vec3(.006,.020,.042)+vec3(.03,.045,.08)*clamp(F,0.,1.),ni);
+      c+=mix(.75,.12,ni)*smoothstep(.62,.95,wi)*smoothstep(.55,1.1,q.x*.35+g(p,vec2(.5,.86),.53,1.9).y*.5+.35);
+      vec3 H=normalize(V+s);c+=vec3(1.,.74,.42)*pow(max(dot(N,H),0.),240.)*1.6*(1.-ni)*(1.-cl*cl);H=normalize(V+m);c+=vec3(.7,.8,1.)*pow(max(dot(N,H),0.),160.)*.55*ni*(1.-cl);
       c=mix(c,f,min(.88,1.-exp(-L*L*d*d)));gl_FragColor=vec4(c,mix(.72,.97,smoothstep(4.,60.,L)));
       #include <colorspace_fragment>
       }` })); sea.renderOrder = 1; this.sea = sea; this.root.add(sea);
@@ -416,7 +426,7 @@ export class World {
   update(t, cam, view) {
     this.eye = cam; this.lod?.update(cam, view.k * (cam.y > 70 ? 1.6 : 1));
     this.sea.material.uniforms.t.value = t; this.dome.material.uniforms.t.value = t; this.dome.position.set(cam.x, 0, cam.z); this.sea.position.set(cam.x, 0, cam.z);
-    for (const b of this.boats) { b.visible = Math.hypot(b.position.x - cam.x, b.position.z - cam.z) < 1500; if (!b.visible) continue; b.position.y = Math.sin(t * .9 + b.userData.p) * .16; b.rotation.z = Math.sin(t * .7 + b.userData.p) * .05; b.rotation.x = Math.sin(t * .6 + b.userData.p * 2) * .03; }
+    for (const b of this.boats) { b.visible = Math.hypot(b.position.x - cam.x, b.position.z - cam.z) < 1500; if (!b.visible) continue; b.position.y = Math.sin(t * .9 + b.userData.p) * (.16 + AIR.wind.value * .3); b.rotation.z = Math.sin(t * .7 + b.userData.p) * (.05 + AIR.wind.value ** 2 * .12); b.rotation.x = Math.sin(t * .6 + b.userData.p * 2) * .03; }
     for (const r of this.spin) r.rotation.y = t * .5; for (const f of this.anim) f(t);
     const fine = cam.y > 70 ? 260 : view.near; for (const c of this.chunks.values()) { const d = Math.hypot(c.x - cam.x, c.z - cam.z), on = (was, r) => d < r + (was ? 14 : 0), f = c.fine = c.stage === 2 && on(c.fine, fine + 120); if (c.mFar) c.mFar.visible = f; if (c.mWalk) c.mWalk.visible = f; if (c.mSign) c.mSign.visible = f && on(c.mSign.visible, 250); if (c.mNear) c.mNear.visible = f && on(c.mNear.visible, 270); if (c.mThin) c.mThin.visible = f && on(c.mThin.visible, 190); if (c.mLod) c.mLod.visible = !f; if (c.mRoad) c.mRoad.visible = f || on(c.mRoad.visible, 470 * Math.max(1, view.k)); /* further off the ground picture shows the streets */ c.inst.forEach((q, i) => { q.o.visible = i >= c.i1 ? f && on(q.o.visible, q.d * view.k + 110) : true; if (!(i >= c.i1)) { const K = this.K, close = d < (q.o.geometry === K.bush ? 250 : 225) * Math.max(.7, view.k); q.o.geometry = close ? K.bush : K.bushFar; q.o.castShadow = close; q.o.count = Math.ceil(q.n * (d < 330 ? 1 : d < 560 ? .6 : .34)); } }); } // a little slack, so a swaying camera never flips a block back and forth
     for (const l of this.labels) { const d = l.position.distanceTo(cam); const near = l.reach > 200 ? (d - 12) / 8 : d > 1 ? 1 : 0; l.material.opacity = Math.max(0, Math.min(1, (l.reach - d) / (l.reach * .25), near)); l.visible = view.labels && l.material.opacity > 0; }
