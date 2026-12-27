@@ -18,7 +18,7 @@ export function lampsOf(v) {
 }
 export function signal(v, G) { // 1 left, -1 right, 0 none
   if (v === G.ride) { const R = G.route; if (G.auto && R) { if (R.pull !== undefined && R.pull - R.s < 26) return -1; const t = R.turns.find(t => t.s > R.s - 4 && t.s < R.s + 24); if (t) return t.d > 0 ? 1 : -1; } return Math.abs(v.r || 0) > .32 && Math.abs(v.v) > 1 ? Math.sign(v.r) : 0; }
-  const p = v.path, n = p?.nx; if (v.dodge) return v.dodge.o > 0 ? -1 : 1; if (!n || n.back || p.end - p.s > 22 || !n.e) return 0; const [dx, dz] = p.way(p.a, p.e), [ex, ez] = p.way(p.e[0], n.e), c = dx * ez - dz * ex; return Math.abs(c) > .5 ? c > 0 ? -1 : 1 : 0;
+  const p = v.path, n = p?.nx; if (v.sig) return v.sig; if (!n || n.back || p.end - p.s > 22 || !n.e) return 0; const [dx, dz] = p.way(p.a, p.e), [ex, ez] = p.way(p.e[0], n.e), c = dx * ez - dz * ex; return Math.abs(c) > .5 ? c > 0 ? -1 : 1 : 0;
 }
 export function shine(v, G, eye, dot, blink) { // puts a light on each lamp; returns how far ahead of the middle the headlights sit
   const L = lampsOf(v), car = v.kind === 'car', push = /xichlo/.test(v.type), slow = (v.acc || 0) < -1 || Math.abs(v.v || 0) < .5, turn = blink ? signal(v, G) : 0, s = Math.sin(v.a), c = Math.cos(v.a); let ahead = 0, was = null;
