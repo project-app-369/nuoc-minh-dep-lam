@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Nước mình đẹp lắm</title>
+<script>addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.__bip = e; dispatchEvent(new Event('bip')); });</script>
 <meta name="description" content="Trò chơi 3D thế giới mở trên bản đồ Việt Nam, bắt đầu từ thành phố Vũng Tàu.">
 <meta name="theme-color" content="#103a4a">
 <link rel="manifest" href="manifest.webmanifest">
@@ -159,6 +160,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;align-items
 .touch[data-ride]:not([data-ride=""]) #act{right:calc(90px + var(--r));bottom:calc(112px + var(--b))}.touch[data-ride]:not([data-ride=""]) #act2{bottom:calc(182px + var(--b))}
 @media(max-height:460px){.touch #act{right:calc(86px + var(--r));bottom:calc(34px + var(--b))}.touch #act2{right:calc(86px + var(--r));bottom:calc(84px + var(--b))}.touch[data-ride]:not([data-ride=""]) #act{right:calc(164px + var(--r));bottom:calc(32px + var(--b))}.touch[data-ride]:not([data-ride=""]) #act2{right:calc(90px + var(--r));bottom:calc(136px + var(--b))}}
 @media(max-width:560px){:root:has(#route:not([hidden])) #toast{top:calc(206px + var(--t))}}
+#pedals{pointer-events:none}#pedals button{pointer-events:auto}
 </style>
 <script type="importmap">{"imports":{"three":"./js/three.js"}}</script>
 </head>
@@ -226,7 +228,10 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;align-items
   <div class="row"><label for="quality">Đồ họa <select id="quality"><option value="auto">Tự động</option><option value="low">Thấp</option><option value="mid">Vừa</option><option value="high">Cao</option></select></label><label for="sound"><input type="checkbox" id="sound"> Âm thanh</label></div>
   <p style="margin-top:16px;font-size:14px">Đường phố, bờ biển và nền nhà: © OpenStreetMap contributors và Overture Maps Foundation (ODbL), gồm nền nhà của Microsoft và Google Open Buildings. Hình người: Microsoft Rocketbox Avatar Library (giấy phép MIT). Chiều cao nhà ước tính từ Google Open Buildings 2.5D Temporal (CC BY 4.0). Màu mái và cây xanh: contains modified Copernicus Sentinel data 2024–2026. Độ cao địa hình: AWS Terrain Tiles / SRTM, NASA/USGS. Mặt tiền, hẻm nhỏ, bên trong các công trình và người dân là phỏng dựng.</p>
 </section></div>
-<script type="module" src="js/game.js"></script>
+<script>window.again = () => { // one file did not arrive (weak network, busy server): without it the game would hang on the loading screen
+  let n = 0; try { n = +sessionStorage.getItem('nuoc-minh-dep-lam-lai') || 0; sessionStorage.setItem('nuoc-minh-dep-lam-lai', n + 1); } catch { n = 9; } if (n < 2) { setTimeout(() => location.reload(), 1500 * (n + 1)); return; }
+  try { sessionStorage.removeItem('nuoc-minh-dep-lam-lai'); } catch { } const b = document.createElement('button'); b.type = 'button'; b.id = 'lai'; b.textContent = 'Mạng yếu, chưa tải xong. Bấm để thử lại'; b.onclick = () => location.reload(); document.body.append(b); };</script>
+<script type="module" src="js/game.js" onerror="again()"></script>
 <script type="module" src="pwa.js"></script>
 </body>
 </html>
