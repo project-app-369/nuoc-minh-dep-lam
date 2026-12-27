@@ -42,10 +42,6 @@ let KIT = null; const kit = () => KIT ??= (() => {
 const inP = (P, x, z) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > z) !== (P[j][1] > z) && x < (P[j][0] - P[i][0]) * (z - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; };
 
 // ---------- called by World ----------
-export function yardGround(g, e, X, Z, s) { // beaten concrete round the houses instead of bare earth
-  g.lineJoin = 'round'; const box = (h, i, m) => { g.save(); g.translate((h[i] / 10 - X) * s, (h[i + 1] / 10 - Z) * s); g.rotate(-h[i + 4] / 100); const w = (h[i + 2] / 10 + m * 2) * s, d = (h[i + 3] / 10 + m * 2) * s; g.fillRect(-w / 2, -d / 2, w, d); g.restore(); };
-  for (const [m, c] of [[4, 'rgba(172,164,152,.42)'], [2.2, 'rgba(178,172,162,.85)']]) { g.fillStyle = g.strokeStyle = c; for (const q of e.by.values()) { for (let i = 0; i < q.h.length; i += 6) if (oldTown(q.h[i] / 10, q.h[i + 1] / 10)) box(q.h, i, m); for (const b of q.b) { if (!oldTown(b[4] / 10, b[5] / 10)) continue; g.beginPath(); for (let i = 4; i < b.length - 1; i += 2) g[i > 4 ? 'lineTo' : 'moveTo']((b[i] / 10 - X) * s, (b[i + 1] / 10 - Z) * s); g.closePath(); g.lineWidth = m * 2 * s; g.stroke(); g.fill(); } } }
-}
 export function dressWard(W, ch) {
   if (!oldTown(ch.x, ch.z)) return; const R = rng(ch.k * 13 + 5), pick = L => L[R() * L.length | 0], busy = W.mask(ch), K = kit(), Q = {}, put = (k, x, y, z, a = 0, s = 1, c) => (Q[k] ||= []).push([x, y, z, a, s, c]), N = new View(ch.near, 0), thin = new View(ch.thin, 0), F = new View(ch.far, LAYER.window), F2 = new View(ch.far, LAYER.shutter);
   const quiet = [...W.sites.filter(s => s.clear && Math.abs(s.x - ch.x) < 150 && Math.abs(s.z - ch.z) < 150).map(s => [s.x, s.z, s.clear + 3]), ...W.portals.filter(p => Math.abs(p.x - ch.x) < 130 && Math.abs(p.z - ch.z) < 130).map(p => [p.x, p.z, 9])], calm = (x, z) => quiet.some(q => Math.hypot(q[0] - x, q[1] - z) < q[2]);

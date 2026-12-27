@@ -240,7 +240,6 @@ export function pressed(d, S, hat) {
 // ---------- things people wear and carry ----------
 const PI2 = Math.PI * 2, plain = new THREE.MeshToonMaterial({ vertexColors: true, side: THREE.DoubleSide, gradientMap: RAMP }), dark = (c, k) => c.map(v => v * k), worn = new Map();
 export const GEAR = {}; // what the shop sells, filled in by js/gear.js in the same way
-export const PROPS = {}; // costumes of the rare characters, filled in by js/legends.js: name -> [[bone, maker]]
 const HAIRY = new Set(['mohican', 'xu', 'cutoi', 'haibui', 'duoingua', 'haibim', 'dai', 'nhim']), HEADS = ['taimeo', 'vonghoa', 'tainghe', 'cuop', 'ca', 'dendau', 'vua'], COVER = new Set(['mohican', 'xu', 'cutoi', 'haibui', 'nhim', 'dai', ...HEADS]), NOLID = new Set(['lan', 'longden', 'kem', 'bong', 'cancau', 'mic', 'phaovit', 'duoingua']);
 export function smallHeart() { // floats just above the crossed fingertips
   const g = new Geo(), h = new THREE.Shape(); h.moveTo(0, -.03); h.bezierCurveTo(-.05, .004, -.03, .04, 0, .018); h.bezierCurveTo(.03, .04, .05, .004, 0, -.03); g.add(new THREE.ExtrudeGeometry(h, { depth: .01, bevelEnabled: true, bevelSize: .003, bevelThickness: .003, bevelSegments: 2 }), at(0, 0, 0), rgb('#e2231a')); const m = new THREE.Mesh(g.build(), plain); m.castShadow = true; return m;
@@ -269,7 +268,6 @@ export function wearables(L, d, tier = 1) { // [bone, mesh]
   const cut = cutOf(L); if (cut) { const hc = L.hairC || '', own = L.hairC ? rgb(hc) : hairTone(d), hair = own.map((v, i) => v * 1.25 + [.011, .0105, .012][i]), hat = UNDER[L.hat] ? L.hat : L.hat === 'nonla' || L.gear?.some(id => id === 'ca' || id === 'cuop' || id === 'moc-khot') ? 'taibeo' : '', q = { d, T, ey, k: skull(d), hair, hairD: dark(own, .62), lite: tier < 2 }; add(4, 'toc' + (tier < 2 ? 0 : 1) + cut + d.id + hc + hat, () => ({ build: () => under(shine(TOC[cut](q).build(), q, cut), d, hat) }));
     if (d.id[0] === 'n' && d.id[1] === 'u' || d.id === 'ba1') add(4, 'gay' + d.id + L.skin, () => new Geo().add(new THREE.CylinderGeometry(.05, .051, .115, 20, 1, true, PI2 * .22, PI2 * .56), at(0, ey - .103, -.012, .12), dark(L.skin ? rgb(L.skin) : d.skin, 1.2))); } // the nape, which the long scanned hair used to hide
   if (L.gear?.length) { const lid = L.hat === 'baohiem', hc = L.hairC || (d.hairMean ||= '#' + new THREE.Color().setRGB(...hairOf(d)).getHexString()), hair = rgb(hc); for (const id of L.gear) { if ((L.hat && COVER.has(id)) || lid && NOLID.has(id)) continue; for (const [bone, make] of GEAR[id] || []) add(bone, 'gear' + id + bone + d.id + (HAIRY.has(id) ? hc : ''), () => make({ d, T, ey, ez, z0, hair, hairD: dark(hair, .72) })); } }
-  if (L.prop) for (const [bone, make] of PROPS[L.prop] || []) add(bone, L.prop + bone + d.id, () => make({ d, T, ey, ez, z0 }));
   if (L.cane) add(10, 'cane', () => new Geo().add(new THREE.CylinderGeometry(.011, .009, .86, 8), at(0, -.42, .07), rgb('#6b4527')).add(new THREE.TorusGeometry(.035, .011, 6, 12, Math.PI), at(0, .01, .035, 0, Math.PI / 2, 0), rgb('#6b4527')));
   return out;
 }

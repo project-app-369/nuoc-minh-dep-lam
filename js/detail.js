@@ -51,7 +51,8 @@ export function groundMaterial(map) {
       vec2 q=wP.xz;float px=length(fwidth(q)),green=clamp((diffuseColor.g-diffuseColor.r)*9.,0.,1.);
       float k=.84+.2*vn(q*.09)+.16*vn(q*.7+3.)*seen(px,2.5);
       k*=1.+(vn(q*vec2(11.,9.))-.5)*mix(.18,.5,green)*seen(px,.16);k*=1.+(h21(floor(q*30.))-.5)*mix(.2,.3,green)*seen(px,.06);
-      float e=max(.03,min(.4,px*.5)),p1=smoothstep(.5-e,.5+e,vn(q*.16+vn(q*.5)*.5)),p2=smoothstep(.62-e,.62+e,vn(q*.33+20.+vn(q*.9)*.4));k=mix(k,mix(1.,k,.35)*(.9+.14*p1+.12*p2),green);diffuseColor.rgb*=k;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,1.02,.74),green*p1*.55);`); wetten(s, '.4', 1);
+      float e=max(.03,min(.4,px*.5)),p1=smoothstep(.5-e,.5+e,vn(q*.16+vn(q*.5)*.5)),p2=smoothstep(.62-e,.62+e,vn(q*.33+20.+vn(q*.9)*.4));k=mix(k,mix(1.,k,.35)*(.9+.14*p1+.12*p2),green);diffuseColor.rgb*=k;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,1.02,.74),green*p1*.55);
+      float kind=diffuseColor.a;diffuseColor.a=1.;if(kind<.96){float T=kind<.85?.4:2.6,w=T<1.?.012:.018;vec2 f=q/T,c=floor(f),d=(.5-abs(fract(f)-.5))*T;float j=1.-smoothstep(w,w+max(.006,px),min(d.x,d.y));diffuseColor.rgb*=T<1.?1.+(h21(c)-.5)*.13*seen(px,.4):1.+(h21(c)-.5)*.07;diffuseColor.rgb*=1.-j*(T<1.?.3:.38)*seen(px,T*.3);}`); wetten(s, '.4', 1);
   };
   return m;
 }

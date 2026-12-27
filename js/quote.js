@@ -9,7 +9,7 @@ export class Quote extends Out {
     const b = this.b = document.createElement('button'); b.type = 'button'; b.id = 'quote'; b.textContent = 'Chia sẻ câu này'; b.hidden = true; b.onclick = () => this.quick(); document.querySelector('#said').after(b); const s = document.createElement('style'); s.textContent = '#quote{margin-top:6px;min-height:36px;padding:0 12px;border-radius:10px;background:#f6e2b9;font-weight:700;font-size:14px}#quote[hidden]{display:none}'; document.head.append(s);
   }
   heard(w, text, talk) { // called for every line a stranger says
-    const ok = w && !w.peer && w.look && (w.npc || w.legend) && text && text.length > 14; if (talk) { this.b.hidden = !ok; this.now = null; } if (!ok) return; if (this.L[0]?.s === text) { if (talk) this.now = this.L[0]; return; }
+    const ok = w && !w.peer && w.look && w.npc && text && text.length > 14; if (talk) { this.b.hidden = !ok; this.now = null; } if (!ok) return; if (this.L[0]?.s === text) { if (talk) this.now = this.L[0]; return; }
     const { mat, ...look } = w.look, q = { s: text, n: w.name || 'Người qua đường', r: (r => r && r[0].toUpperCase() + r.slice(1))(this.A.role(w) || ''), look, m: w.p?.mood || 'vui', p: this.A.here() || 'Vũng Tàu' }; this.L = [q, ...this.L.filter(o => o.s !== text)].slice(0, KEEP); if (talk) this.now = q;
   }
   open() { this.show(); this.list(); }

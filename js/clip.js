@@ -5,8 +5,9 @@ import { Out, esc, wrap, fit, TAG, INK, CREAM, RED, GOLD, HEAD, BODY } from './o
 const W = 720, H = 1280, BPM = 128, BEAT = 60 / BPM, BAR = BEAT * 4, BARS = 8, END = 7 * BAR, TOTAL = BARS * BAR, MAX = 6; // 8 bars at 128 beats a minute are 15 seconds sharp
 const PRE = 1.9, POST = 3.6, CUTS = { 1: [7], 2: [3, 4], 3: [2, 2, 3] };
 const WORDS = {
-  nga: ['Tay lái lụa mà rách', 'Ôm đường cho đỡ nhớ', 'Té có nghệ thuật', 'Mặt đường: ủa quen quen', 'Hạ cánh hơi gấp'], hiem: ['Ủa ai kìa?!', 'Hên hết phần năm sau', 'Nói không ai tin luôn', 'Gặp ngoài đường nha']
-}, NAME = { nga: 'Té xe', hiem: 'Gặp nhân vật hiếm' };
+  nga: ['Tay lái lụa mà rách', 'Ôm đường cho đỡ nhớ', 'Té có nghệ thuật', 'Mặt đường: ủa quen quen', 'Hạ cánh hơi gấp'],
+  bien: ['Ra biển là có chuyện vui', 'Hôm nay biển nhộn ghê', 'Đứng coi ké mà cười theo', 'Chuyện chỉ có ở bãi biển']
+}, NAME = { nga: 'Té xe', bien: 'Chuyện ngoài bãi' };
 const pick = a => a[Math.random() * a.length | 0], ease = t => 1 - (1 - t) ** 3;
 export const kindOf = () => typeof MediaRecorder === 'undefined' || !HTMLCanvasElement.prototype.captureStream ? '' : ['video/mp4;codecs=avc1.42E01F,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t)) || '';
 
@@ -35,7 +36,7 @@ export class Clip extends Out {
   open() { this.sel = new Set(this.M.slice(0, 3)); this.show(); this.list(); }
   shut() { this.stop(); super.shut(); }
   list() {
-    const n = this.sel.size, can = !!kindOf(); this.page('Clip 15 giây', this.c, !can ? '<p>Trình duyệt này chưa quay được video. Bạn cập nhật máy, hoặc mở bằng Chrome hay Safari mới nhé.</p>' : `${this.M.length ? `<div class="strip">${this.M.map((m, i) => `<button type="button" data-k="pick" data-v="${i}" aria-pressed="${this.sel.has(m)}"><img alt="" src="${m.url}">${esc(m.sub && m.kind === 'hiem' ? m.sub : NAME[m.kind])}</button>`).join('')}</div>` : ''}<p>${this.M.length ? 'Chọn tối đa 3 cảnh. Dựng mất đúng 15 giây, bạn xem và nghe luôn trong lúc chờ.' : this.on ? 'Chưa có cảnh nào. Cứ chơi đi: té xe, bị tuýt còi hoặc gặp nhân vật hiếm là game tự giữ lại.' : 'Đang tắt tự giữ cảnh.'}</p><div class="r"><button type="button" class="go" data-k="make" ${n ? '' : 'disabled'}>Dựng clip</button><button type="button" data-k="auto">${this.on ? 'Tắt tự giữ cảnh' : 'Bật tự giữ cảnh'}</button></div>`);
+    const n = this.sel.size, can = !!kindOf(); this.page('Clip 15 giây', this.c, !can ? '<p>Trình duyệt này chưa quay được video. Bạn cập nhật máy, hoặc mở bằng Chrome hay Safari mới nhé.</p>' : `${this.M.length ? `<div class="strip">${this.M.map((m, i) => `<button type="button" data-k="pick" data-v="${i}" aria-pressed="${this.sel.has(m)}"><img alt="" src="${m.url}">${esc(NAME[m.kind])}</button>`).join('')}</div>` : ''}<p>${this.M.length ? 'Chọn tối đa 3 cảnh. Dựng mất đúng 15 giây, bạn xem và nghe luôn trong lúc chờ.' : this.on ? 'Chưa có cảnh nào. Cứ chơi đi: té xe là game tự giữ lại.' : 'Đang tắt tự giữ cảnh.'}</p><div class="r"><button type="button" class="go" data-k="make" ${n ? '' : 'disabled'}>Dựng clip</button><button type="button" data-k="auto">${this.on ? 'Tắt tự giữ cảnh' : 'Bật tự giữ cảnh'}</button></div>`);
     this.cover();
   }
   async cover() { const g = this.c.getContext('2d'), m = [...this.sel][0]; if (!m) { this.end(g, 9); return; } const f = await createImageBitmap(m.F.find(f => f.t > .3)?.b || m.F.at(-1).b); if (!this.run) { this.back(g, f, 1); this.title(g, m, 1, 0); } f.close(); }
@@ -71,7 +72,7 @@ export class Clip extends Out {
   }
   back(g, v, z, x = 0, y = 0) { const k = Math.max(W / v.width, H / v.height) * z, w = v.width * k, h = v.height * k; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(v, (W - w) / 2 + x, (H - h) / 2 + y, w, h); }
   title(g, m, k, t) {
-    g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.lineJoin = 'round'; if (k > 0) { let px = 88, L; do { px -= 2; g.font = `${px}px ${HEAD}`; L = wrap(g, m.w, W - 90); } while ((L.length > 2 || L.some(l => g.measureText(l).width > W - 90)) && px > 40); g.save(); g.translate(W / 2, 216); g.rotate(-.03 + Math.sin(t * 3) * .008); const s = .5 + .5 * ease(k) + (k < 1 ? .12 * Math.sin(k * 3.14) : 0); g.scale(s, s); g.globalAlpha = Math.min(1, k * 2); L.forEach((l, i) => { const y = i * px * 1.22; g.lineWidth = 22; g.strokeStyle = INK; g.strokeText(l, 0, y); g.fillStyle = i % 2 ? GOLD : CREAM; g.fillText(l, 0, y); }); const s2 = m.kind === 'hiem' && m.sub ? m.sub : NAME[m.kind]; g.font = `700 36px ${BODY}`; const w = g.measureText(s2).width, y = L.length * px * 1.22 - px * .5; g.fillStyle = RED; g.fillRect(-w / 2 - 22, y - 20, w + 44, 58); g.fillStyle = '#fff'; g.fillText(s2, 0, y + 22); g.restore(); }
+    g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.lineJoin = 'round'; if (k > 0) { let px = 88, L; do { px -= 2; g.font = `${px}px ${HEAD}`; L = wrap(g, m.w, W - 90); } while ((L.length > 2 || L.some(l => g.measureText(l).width > W - 90)) && px > 40); g.save(); g.translate(W / 2, 216); g.rotate(-.03 + Math.sin(t * 3) * .008); const s = .5 + .5 * ease(k) + (k < 1 ? .12 * Math.sin(k * 3.14) : 0); g.scale(s, s); g.globalAlpha = Math.min(1, k * 2); L.forEach((l, i) => { const y = i * px * 1.22; g.lineWidth = 22; g.strokeStyle = INK; g.strokeText(l, 0, y); g.fillStyle = i % 2 ? GOLD : CREAM; g.fillText(l, 0, y); }); const s2 = NAME[m.kind]; g.font = `700 36px ${BODY}`; const w = g.measureText(s2).width, y = L.length * px * 1.22 - px * .5; g.fillStyle = RED; g.fillRect(-w / 2 - 22, y - 20, w + 44, 58); g.fillStyle = '#fff'; g.fillText(s2, 0, y + 22); g.restore(); }
     g.fillStyle = 'rgba(16,58,74,.82)'; g.fillRect(0, H - 150, W, 74); g.fillStyle = CREAM; g.textAlign = 'left'; fit(g, 'Nước mình đẹp lắm', 40, H - 101, 380, 34, HEAD); g.textAlign = 'right'; g.fillStyle = GOLD; fit(g, m.p, W - 40, H - 102, 260, 27, BODY); g.textAlign = 'left';
   }
   end(g, t) { // last bar: the name of the game
@@ -92,6 +93,6 @@ function music(c, to, t0, P) {
     const f = N[BASS[b]]; if (!last) for (const k of [2, 3, 6, 7, 10, 11, 14, 15]) { osc(T + k * s16, 'sawtooth', f * (k % 4 === 3 ? 2 : 1), .12, .11); osc(T + k * s16, 'sine', f, .28, .13); } else { osc(T, 'sine', f, .5, 1.5); for (const x of ['A4', 'C5', 'E5', 'A5']) osc(T, 'triangle', N[x], .1, 1.6); }
     TUNE[b].split(' ').forEach((n, k) => { if (n === '.') return; const t = T + k * s16, h = N[n], o = osc(t, 'triangle', h * 1.03, .3, .42); o.frequency.exponentialRampToValueAtTime(h, t + .035); osc(t, 'square', h * 2, .035, .12); if (b > 3) osc(t + s16 * 1.5, 'triangle', h, .08, .3); });
   }
-  for (const p of P) { if (p.hit < 0 || p.a + p.hit > p.z) continue; const t = t0 + p.a + p.hit, k = p.m.kind; if (k === 'nga') { noise(t, 300, .5, .9, .4, 'lowpass'); osc(t, 'sine', 190, .7, .35).frequency.exponentialRampToValueAtTime(36, t + .3); noise(t + .05, 3200, 1.5, .4, .25); } if (k === 'hiem') ['E5', 'A5', 'C6'].forEach((n, i) => osc(t + i * .07, 'triangle', N[n] * 2, .22, .5)); }
+  for (const p of P) { if (p.hit < 0 || p.a + p.hit > p.z) continue; const t = t0 + p.a + p.hit, k = p.m.kind; if (k === 'nga') { noise(t, 300, .5, .9, .4, 'lowpass'); osc(t, 'sine', 190, .7, .35).frequency.exponentialRampToValueAtTime(36, t + .3); noise(t + .05, 3200, 1.5, .4, .25); } }
   return all;
 }

@@ -60,16 +60,16 @@ export function soul(w) { // made once for each person, the first time somebody 
   return w.soul = { from, speak: FROM[from][1], temper: age === 'be' ? 'hoạt bát' : pick(Object.keys(TEMPER)), now: D, part: 0, topics: Object.keys(SAY).slice(0, age === 'be' ? 2 : 9).sort(() => Math.random() - .5), n: 0 };
 }
 const recent = [];
-export const voice = (w, s) => { if (w.legend || w.peer || !w.look || w.local) return s; const S = soul(w); s = S.speak(s); if (++S.n % 3 === 0 && s.length < 110 && !/\?$/.test(s)) s += ' ' + S.speak(pick(TEMPER[S.temper])); return s; };
+export const voice = (w, s) => { if (w.peer || !w.look || w.local) return s; const S = soul(w); s = S.speak(s); if (++S.n % 3 === 0 && s.length < 110 && !/\?$/.test(s)) s += ' ' + S.speak(pick(TEMPER[S.temper])); return s; };
 export const about = w => { const S = soul(w); return w.look.age === 'be' ? '' : `${S.from}, ${S.temper}`; };
-export const want = w => { const S = !w.legend && w.soul; return S && S.part > 0 && !S.given ? S.now[5] || null : null; };
+export const want = w => { const S = w.soul; return S && S.part > 0 && !S.given ? S.now[5] || null : null; };
 export function life(w) { // the next part of their story; the last one waits until time has passed or help has come
   const S = soul(w), D = S.now; if (S.given && !S.told) { S.told = 1; S.part = 3; return D[4]; } if (S.part === 0) { S.part = 1; return D[2]; } if (S.part === 1) { S.part = 2; return D[3]; } if (S.part === 2) { S.part = 3; return D[4]; } return pick(['Chuyện của mình kể hết rồi đó. Giờ tới lượt bạn kể đi!', 'Hết chuyện rồi. Mai có chuyện mới, mai ghé lại nha!', 'Kể nữa là phải thu tiền vé đó nha.']);
 }
 export const helped = w => { const S = soul(w); S.given = 1; return S.now[6] || 'Trời ơi, đúng thứ mình đang cần! Cảm ơn bạn nhiều nha!'; };
 export function opinion(w) { const S = soul(w), t = S.topics[(S.op = (S.op ?? -1) + 1) % S.topics.length]; return { ask: { 'món ăn': 'Ở đây ăn gì ngon?', 'biển': 'Bạn thấy biển thế nào?', 'giao thông': 'Đường sá ở đây sao?', 'tình yêu': 'Chuyện tình cảm sao rồi?', 'tiền bạc': 'Làm ăn được không?' }[t], s: SAY[t][S.temper] }; }
 export function around(w, list, me) { // about the street right now: other people, the nearest sight, how the player looks or drives
-  const o = pick(list.filter(q => q !== w && q !== w.lead && q.lead !== w && Math.hypot(q.x - w.x, q.z - w.z) < 25 && !q.legend)), p = PLACES.reduce((a, b) => Math.hypot(b.x - w.x, b.z - w.z) < Math.hypot(a.x - w.x, a.z - w.z) ? b : a), d = Math.round(Math.hypot(p.x - w.x, p.z - w.z) / 10) * 10, L = [];
+  const o = pick(list.filter(q => q !== w && q !== w.lead && q.lead !== w && Math.hypot(q.x - w.x, q.z - w.z) < 25)), p = PLACES.reduce((a, b) => Math.hypot(b.x - w.x, b.z - w.z) < Math.hypot(a.x - w.x, a.z - w.z) ? b : a), d = Math.round(Math.hypot(p.x - w.x, p.z - w.z) / 10) * 10, L = [];
   if (o) L.push(`Bạn thấy ${o.name} đằng kia không? Nãy giờ đi qua đây ba lần, chắc đang tìm gì đó.`, `${o.name} kìa. Hồi nãy có hỏi mình mấy giờ, mà tay đeo đồng hồ.`, `Nói nhỏ nha, ${o.name} đằng kia mới hát một mình đó. Hát cũng được.`);
   if (d < 900) L.push(`${p.n} gần đây nè, cỡ ${Math.max(50, d)} mét. Mình hẹn ai cũng hẹn ở đó, tại chỗ khác mình không biết tên.`, `Khách nào cũng hỏi đường tới ${p.n}. Mình tính in sẵn tờ giấy phát luôn.`);
   if (me.low) L.push('Nghe nói bạn chạy xe ghê lắm hả? Từ từ thôi, tui còn đi bộ ở đây.'); if (me.fell) L.push('Mới thấy bạn té xe hồi nãy. Bò dậy đẹp lắm, mình chấm chín điểm.'); if (me.money > 1500000) L.push('Nghe đồn bạn mới khá lên. Đồn thôi nha, mà mời nước mía cũng được.'); return pick(L.length ? L : ['Hôm nay phố êm ghê. Êm quá mình lại thấy lo.']);

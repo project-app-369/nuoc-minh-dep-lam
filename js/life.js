@@ -1,8 +1,7 @@
-// What happens on the street: rare visitors, small incidents, and paid jobs.
+// What happens on the street: small incidents, and paid jobs.
 // Everything stays light: nobody is hurt.
 import * as THREE from 'three';
 import { PLACES } from './landmarks.js';
-import { roll, rarity, RANK } from './legends.js';
 import { ITEMS, vnd } from './bag.js';
 import { icon } from './icons.js';
 
@@ -15,7 +14,7 @@ const el = (tag, id, host) => { const e = document.createElement(tag); e.id = id
 export class Life {
   constructor(A) {
     this.A = A; const st = document.createElement('style'); st.textContent = CSS; document.head.append(st); const top = document.querySelector('#top>div'); this.task = el('div', 'task', top); this.card = el('div', 'deal', document.querySelector('#hud')); this.card.setAttribute('role', 'dialog');
-    this.task.onclick = e => { if (e.target.closest('button')) this.fail('Đã bỏ việc này'); }; this.seen = 0; this.next = 45; this.rollT = 25; this.fast = 0; this.debts = 0; this.combo = 0;
+    this.task.onclick = e => { if (e.target.closest('button')) this.fail('Đã bỏ việc này'); }; this.seen = 0; this.next = 45; this.fast = 0; this.debts = 0; this.combo = 0;
   }
   get busy() { return !!(this.job || !this.card.hidden || this.ev); }
   ask(who, text, B) { // pick an answer first, then confirm it: a stray press decides nothing
@@ -24,17 +23,6 @@ export class Life {
     const key = e => { if (c.hidden || !c.checkVisibility() || /INPUT|TEXTAREA|SELECT/.test(e.target?.tagName || '')) return; const n = +(/^(?:Digit|Numpad)([1-9])$/.exec(e.code)?.[1] || 0); if (n && n <= B.length) pick(n - 1); else if (/Enter$/.test(e.code) && on >= 0 && !c.contains(e.target)) done(); else return; e.preventDefault(); e.stopImmediatePropagation(); }; addEventListener('keydown', key, true); this.unask = () => { removeEventListener('keydown', key, true); this.unask = null; }; c.classList.remove('two'); c.hidden = false;
   }
   open() { const G = this.A.G; return G.mode === 'play' && !G.room && !G.perch && !G.busy; }
-  // ---------- rare visitors ----------
-  legend(dt) {
-    const A = this.A, G = A.G, L = this.star; if (L) { const w = L.w; L.t -= dt; if (!G.crowd.list.includes(w)) { this.gone(); return; } L.tag.position.set(w.x, w.y + w.p.h + .75, w.z); L.ring.position.set(w.x, w.y + .06, w.z); L.ring.scale.setScalar(1 + Math.sin(G.t * 3) * .12); if (w.d < 12 && !L.hi) { L.hi = 1; A.bubble(w, w.legend.hi); w.p.emote(w.legend.em || 'vay', 'vui'); } if (L.t < 0 && G.talk !== w && !(A.kit().mode && w.d < 8)) { if (w.d < 40) { A.bubble(A.me, 'Ủa, mới đứng đây mà…'); A.sound.chime(); } w.dead = 1; this.gone(); } return; }
-    if (G.room || G.perch || (this.rollT -= dt) > 0) return; this.rollT = 40; const q = roll(); if (q) this.appear(q);
-  }
-  appear(q) {
-    const A = this.A, p = this.spotNear(16, 36); if (!p) { this.rollT = 5; return null; } const [r, c] = RANK(rarity(q)), w = A.G.crowd.put(q.look, q.n, p.x, p.z, { legend: q, keep: 1, state: 'stay', t: 3, say: [q.hi, ...q.ke] }); w.p.setMood('vui'); w.a = Math.atan2(A.me.x - p.x, A.me.z - p.z); w.p.upgrade?.(1);
-    this.star = { w, t: 170, tag: A.G.world.label(q.n, p.x, 0, p.z, 120), ring: gold(c) }; A.scene.add(this.star.ring); A.toast(`${r}: có ai đó khác thường quanh đây, cách ${Math.round(dist(w, A.me))} m`); A.sound.chime(); return w;
-  }
-  gone() { const L = this.star; if (!L) return; this.A.G.world.unlabel(L.tag); L.ring.removeFromParent(); L.ring.geometry.dispose(); L.ring.material.dispose(); this.star = null; }
-  meet(w) { const K = this.A.kit(), id = w.legend.id; if (w.counted) return; w.counted = 1; if (this.star) this.star.t = Math.max(this.star.t, 60); const first = !K.met[id]; K.met[id] = (K.met[id] || 0) + 1; K.save('gap'); this.A.mark?.('hiem', w.name); if (first) this.A.toast(`Ghi vào sổ kỳ ngộ: ${w.name}`); }
   spotNear(r0, r1, ahead = true) { // a free place on or beside a street, in view when possible
     const { me, cam, G } = this.A, W = G.world; for (let i = 0; i < 40; i++) { const a = cam.yaw + (ahead && i < 24 ? (Math.random() - .5) * 1.3 : Math.random() * 6.28), d = r0 + Math.random() * (r1 - r0), r = W.nearestRoad(me.x + Math.sin(a) * d, me.z + Math.cos(a) * d, true); if (!r || r.d > 22) continue; const e = (r.r.w / 2 + (r.r.sw > .8 ? r.r.sw * .5 : .2)) * (Math.random() < .5 ? 1 : -1), p = { x: r.x + Math.cos(r.a) * e, z: r.z - Math.sin(r.a) * e }, q = { ...p }, m = dist(p, me); if (m < r0 * .7 || m > r1 * 1.4 || W.height(p.x, p.z) < .6 || W.resolve(q, .4)) continue; return p; } return null;
   }
@@ -88,5 +76,5 @@ export class Life {
     this.fast = !v.hired && s * 3.6 > (v.lim || 50) + 13 ? this.fast + dt : Math.max(0, this.fast - dt * 2); if (this.fast > 6) { this.fast = 0; this.offend(.5, `Chạy ${Math.round(s * 3.6)} km/h, đường này chỉ cho ${v.lim || 50}`); }
     if (s > 9 && !G.auto && !v.hired) for (const o of G.crowd.traffic) { const d = dist(o, v); if (d < (o.kind === 'car' ? 2.5 : 1.7) && !(o.nm > G.t)) { o.nm = G.t + 8; const t0 = G.t; setTimeout(() => { if (!((this.crashed || -9) > t0 - .6) && G.ride === v) { A.civic().near(); } }, 700); } }
   }
-  tick(dt) { if (this.A.G.mode === 'title' || this.A.G.mode === 'look') return; this.legend(dt); if (this.A.G.mode !== 'play' && this.A.G.mode !== 'talk') return; if (this.A.G.mode !== 'play') return; this.work(dt); this.incident(dt); this.stunt(dt); }
+  tick(dt) { if (this.A.G.mode === 'title' || this.A.G.mode === 'look') return; if (this.A.G.mode !== 'play' && this.A.G.mode !== 'talk') return; if (this.A.G.mode !== 'play') return; this.work(dt); this.incident(dt); this.stunt(dt); }
 }
