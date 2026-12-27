@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { View, rgb } from './geo.js';
 import { LAYER } from './detail.js';
 import { SCHOOLS } from './schools-at.js';
+import { gateWays, planSchool, drawYard, crest } from './truong.js';
 
 const KIND = { mn: 'Trường mầm non', th: 'Trường tiểu học', c2: 'Trường trung học cơ sở', c3: 'Trường trung học phổ thông', dh: 'Trường đại học, cao đẳng, dạy nghề' };
 const FACT = { // from the schools' own pages and the press; see game-schools in the project memory
@@ -18,9 +19,11 @@ const pairs = P => { const o = []; for (let i = 0; i < P.length - 1; i += 2) o.p
 const inside = (P, x, z) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if (P[i][1] > z !== P[j][1] > z && x < (P[j][0] - P[i][0]) * (z - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; };
 const hash = s => { let h = 7; for (const c of s) h = h * 31 + c.codePointAt(0) | 0; return h >>> 0; };
 
+// Gates moved to where one can walk in from the street (houses of the map stand before the first guess); a 1 at the end: narrow gate in a gap between houses
+const GATE = { 'tr-thcs-tran-phu': [6987, -18938, -64, 6936, -18868, 86], 'tr-thcs-nguyen-van-linh': [15154, -18779, 240, 15194, -18823, 60], 'tr-thcs-thang-nhat': [31336, -52618, 257, 31340, -52625, 24], 'tr-tieu-hoc-doan-ket': [2656, -7161, -260, 2625, -7214, 61, 1], 'tr-mau-giao-thanh-tam': [4053, -1652, -120, 4045, -1649, 24, 1] };
 const L = SCHOOLS.map(([id, n, k, ad, st, m2, c, g, f, ring, t, b, own]) => {
   const P = pairs(ring), X = P.map(p => p[0]), Z = P.map(p => p[1]), h = hash(id), W = k === 'mn' ? SOFT : LOOK, [wall, trim] = W[h % W.length];
-  return { id, n, k, ad, st, m2, own, P, bb: [Math.min(...X), Math.min(...Z), Math.max(...X), Math.max(...Z)], x: c[0] / 10, z: c[1] / 10, g: g && { x: g[0] / 10, z: g[1] / 10, a: g[2] / 100, sx: g[3] / 10, sz: g[4] / 10, d: g[5] / 10 }, f: f && { x: f[0] / 10, z: f[1] / 10, r: f[2] / 10 }, t: pairs(t), b, wall, trim, roof: h % 5 < 3 ? 0 : 1 + (h >> 4) % 3 };
+  return { id, n, k, ad, st, m2, own, P, bb: [Math.min(...X), Math.min(...Z), Math.max(...X), Math.max(...Z)], x: c[0] / 10, z: c[1] / 10, g: (g = g && GATE[id] || g) && { x: g[0] / 10, z: g[1] / 10, a: g[2] / 100, sx: g[3] / 10, sz: g[4] / 10, d: g[5] / 10, p: g[6] ? 1.75 : 3.7 }, f: f && { x: f[0] / 10, z: f[1] / 10, r: f[2] / 10 }, t: pairs(t), b, wall, trim, roof: h % 5 < 3 ? 0 : 1 + (h >> 4) % 3 };
 });
 // is this point on the grounds of a school? Everything the plain city would put there is left out
 export const inSchool = (x, z) => L.some(s => x > s.bb[0] && x < s.bb[2] && z > s.bb[1] && z < s.bb[3] && inside(s.P, x, z));
@@ -33,16 +36,19 @@ export const SCHOOL_PLACES = L.map(s => {
 const GAP = [2194.3, -1529.1]; // a hiding place of the egg hunt lies here (hunt-at.js, number 62): no wall in the way
 let BY = null; // what stands in each chunk: b buildings, w pieces of wall, g gates, f flagpoles, t trees
 function sort(W) {
-  BY = new Map(); const at = (x, z) => { const k = W.ck(x, z); return BY.get(k) || BY.set(k, { b: [], w: [], g: [], f: [], t: [] }).get(k); };
+  BY = new Map(); const at = (x, z) => { const k = W.ck(x, z); return BY.get(k) || BY.set(k, { b: [], w: [], g: [], f: [], t: [], d: [] }).get(k); };
   for (const s of L) {
     s.Q = s.b.map(b => { const Q = pairs(b.slice(4)), x = Q.reduce((v, p) => v + p[0], 0) / Q.length, z = Q.reduce((v, p) => v + p[1], 0) / Q.length, o = [b[0], '', b[2] || s.roof, 2, ...b.slice(4)]; o.sc = { s, Q, f: b[0], hall: b[1], gal: b[3], main: b === s.b[0] }; at(x, z).b.push(o); return Q; });
     if (s.g) { at(s.g.x, s.g.z).g.push(s); W.sites.push({ x: s.g.x, z: s.g.z, clear: 5 }); for (const d of [.5, 1]) W.sites.push({ x: s.g.x + Math.sin(s.g.a) * s.g.d * d, z: s.g.z + Math.cos(s.g.a) * s.g.d * d, clear: 3.6 }); } if (s.own) continue; if (s.f && s.f.r > 2) { at(s.f.x, s.f.z).f.push(s); W.sites.push({ x: s.f.x, z: s.f.z, clear: 3 }); }
     for (const p of s.t) at(...p).t.push(p);
-    s.P.forEach((p, i) => { const q = s.P[(i + 1) % s.P.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.max(1, Math.round(l / 3)), on = t => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]; for (let j = 0; j < n; j++) { const a = on(j / n), b = on((j + 1) / n), m = on((j + .5) / n); if (s.g && Math.hypot(m[0] - s.g.x, m[1] - s.g.z) < 4.4) continue; if (s.Q.some(Q => inside(Q, m[0], m[1]))) continue; if (Math.hypot(m[0] - GAP[0], m[1] - GAP[1]) < 14) continue; at(...m).w.push([a, b, s, (q[1] - p[1]) / l, (p[0] - q[0]) / l]); } });
+    s.P.forEach((p, i) => { const q = s.P[(i + 1) % s.P.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.max(1, Math.round(l / 3)), on = t => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]; for (let j = 0; j < n; j++) { const a = on(j / n), b = on((j + 1) / n), m = on((j + .5) / n); if (s.g && Math.hypot(m[0] - s.g.x, m[1] - s.g.z) < s.g.p + .7) continue; if (s.Q.some(Q => inside(Q, m[0], m[1]))) continue; if (Math.hypot(m[0] - GAP[0], m[1] - GAP[1]) < 14) continue; at(...m).w.push([a, b, s, (q[1] - p[1]) / l, (p[0] - q[0]) / l]); } });
   }
-  signs(W);
+  signs(W); PUT = at; gateWays(L);
 }
+let PUT = null; const HALF = 115;
 export const schoolsOf = (W, k) => { if (!BY) sort(W); return BY.get(k); };
+// Grounds are furnished when the first piece of them is built, because the roads around must be known by then
+export function schoolPlans(W, ch) { if (!BY) sort(W); for (const s of L) if (!s.done && s.bb[2] > ch.x - HALF && s.bb[0] < ch.x + HALF && s.bb[3] > ch.z - HALF && s.bb[1] < ch.z + HALF) { s.done = 1; planSchool(W, s, PUT, inside, ch.region); } }
 
 // ---------- one building ----------
 export function schoolHouse(W, ch, b, full) {
@@ -56,6 +62,7 @@ export function schoolHouse(W, ch, b, full) {
       if (full) W.addWall(p[0], p[1], q[0], q[1], top); if (l < 1.8) { face(G, 0, l, 0, y0, top, col); continue; }
       const m = Math.max(1, Math.round(l / 3.4)); if (hall) { face(V('side'), 0, l, 0, y0, top - 1.6, col, Math.max(1, m >> 1), 1); face(V('glass'), 0, l, 0, top - 1.6, top, col, m, 1); } else face(V(f === 1 && s.b.length > 1 ? 'door' : 'window'), 0, l, 0, y0, top, col, m, f);
       if (T && l > 3) for (let k = 1; k <= (hall ? 1 : f); k++) { const y = hall ? top - 1.7 : y0 + k * fh, a = pt(l / 2, .12, 0); T.box(a[0], y - .22, a[2], l + .1, .2, .34, Math.atan2(e.ox, e.oz), k === f ? trim : pale); }
+      if (T && !hall && s.m2 > 5000 && l > 6 && top - y0 > 5) { const u = l / m, an = Math.atan2(e.ox, e.oz), sh = trim.map(v => v * .8 + .16); for (let j = 0; j <= m; j++) { const a = pt(Math.max(.15, Math.min(l - .15, j * u)), .16, 0); T.box(a[0], y0, a[2], .22, top - y0 - .1, .34, an, pale); } for (let k = 0; k < f; k++) for (let j = 0; j < m; j++) { const a = pt((j + .5) * u, .34, 0); T.box(a[0], y0 + k * fh + 2.82, a[2], u * .74, .08, .62, an, sh); if (k && (j * 7 + k * 5 + i * 3) % 6 === 0) { const c = pt((j + .5) * u, .3, 0); T.box(c[0], y0 + k * fh + .1, c[2], .85, .6, .4, an, rgb('#e9e9e4')); T.box(c[0], y0 + k * fh + .16, c[2], .48, .48, .44, an, rgb('#7d868a')); } } }
       continue;
     }
     if (!full) { for (let k = 0; k < f; k++) { const y = y0 + k * fh; face(G, 0, l, 0, y, y + 1, k ? col : col.map(v => v * .72)); face(V('window'), 0, l, 0, y + 1, y + fh - .4, col.map(v => v * .62), Math.max(1, Math.round(l / 3.4)), 1); face(G, 0, l, 0, y + fh - .4, y + fh, pale); } continue; }
@@ -71,7 +78,12 @@ export function schoolHouse(W, ch, b, full) {
     if (!A.g) { F.quad(pt(0, 0, y0), pt(0, -D, y0), pt(0, -D, top), pt(0, 0, top), in2); } if (!B.g) F.quad(pt(l, -D, y0), pt(l, 0, y0), pt(l, 0, top), pt(l, -D, top), in2);
     if (walk) { const w = (a, b) => W.addWall(a[0], a[2], b[0], b[2], top); w(pt(t0, -D, 0), pt(t1, -D, 0)); if (!A.g) w(pt(0, 0, 0), pt(0, -D, 0)); if (!B.g) w(pt(l, 0, 0), pt(l, -D, 0)); } else W.addWall(p[0], p[1], q[0], q[1], top);
   }
+  { const t = yardSide(W, s); if (t && t.Q === Q) crest({ ...t, top: top - .1, h: f * fh }, full ? new View(ch.near, 0) : G, G, s); }
   roof(W, G, V, Q, E, top, b[2], hall, col, cx, cz); if (full && main && s.own) ch.names.unshift([s.n, s.x, top + 4, s.z]);
+}
+// the long corridor that looks at the gate (or simply the longest one): motto, clock and name go there
+function yardSide(W, s) {
+  if (s.top !== undefined) return s.top; let b = null; if (['th', 'c2', 'c3', 'dh'].includes(s.k) && !s.own && s.m2 > 3000) s.b.forEach((o, n) => { if (o[1] || o[0] < 2) return; const Q = s.Q[n]; Q.forEach((p, i) => { if (!(o[3] >> i & 1)) return; const q = Q[(i + 1) % Q.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (l < 14) return; const x = (p[0] + q[0]) / 2, z = (p[1] + q[1]) / 2, ox = (q[1] - p[1]) / l, oz = (p[0] - q[0]) / l, d = Math.hypot(s.g.x - x, s.g.z - z) || 1, v = l * (.35 + Math.max(0, (ox * (s.g.x - x) + oz * (s.g.z - z)) / d)); if (!b || v > b.v) b = { v, l, x, z, ox, oz, Q, f: o[0] }; }); }); return s.top = s.g ? b : null;
 }
 function roof(W, G, V, Q, E, top, code, hall, col, cx, cz) {
   const N = Q.length, area = Math.abs(Q.reduce((a, p, i) => a + p[0] * Q[(i + 1) % N][1] - Q[(i + 1) % N][0] * p[1], 0)) / 2, c = rgb(ROOF[code] || ROOF[0]), TX = V(code < 2 && !hall ? 'tile' : 'sheet');
@@ -93,9 +105,10 @@ export function schoolYard(W, ch) {
   for (const s of S.g) {
     const g = s.g, c = Math.cos(g.a), q = Math.sin(g.a), y = W.top(g.x, g.z), P = (u, v) => [g.x + c * u + q * v, g.z - q * u + c * v], box = (G, u, h0, v, w, h, d, k) => { const [x, z] = P(u, v); G.box(x, y + h0, z, w, h, d, g.a, rgb(k), true); }; g.y = y;
     if (s.own) { for (const e of [-1, 1]) { box(N, e * 1.5, -.4, 0, .14, 3, .14, C.dark); W.addPost(...P(e * 1.5, 0), .15); } box(N, 0, 1.6, 0, 3, .9, .1, s.trim); g.w = 2.9; g.h = 1.62; g.t = .86; g.o = .07; continue; }
-    for (const e of [-1, 1]) { box(F, e * 3.7, -.5, 0, .75, 4.1, .75, s.wall); box(F, e * 3.7, 3.52, 0, .9, .18, .9, C.pale); box(N, e * 3.7, .2, 0, .85, .5, .85, s.trim); const [x, z] = P(e * 3.7, 0); W.addPost(x, z, .5); for (let j = 0; j < 7; j++) { const [X, Z] = P(e * 3.25, -.5 - j * .42); T.box(X, y + .12, Z, .05, 1.8, .05, g.a, rgb(s.trim)); } box(N, e * 3.25, .15, -1.8, .07, .09, 2.9, s.trim); box(N, e * 3.25, 1.85, -1.8, .07, .09, 2.9, s.trim); }
-    box(F, 0, 3.7, 0, 8.1, 1.25, .96, s.trim); box(N, 0, 4.95, 0, 9, .08, 1.7, C.pale); const [x, z] = P(0, 0); new View(ch.far, LAYER.tile).roof(x, y + 5.02, z, 1.6, .6, 8.9, g.a + Math.PI / 2, rgb(ROOF[0]), 0, .1, 3); g.w = 7.7; g.h = 3.78; g.t = 1.1; g.o = .5;
+    for (const e of [-1, 1]) { box(F, e * g.p, -.5, 0, .75, 4.1, .75, s.wall); box(F, e * g.p, 3.52, 0, .9, .18, .9, C.pale); box(N, e * g.p, .2, 0, .85, .5, .85, s.trim); const [x, z] = P(e * g.p, 0); W.addPost(x, z, .5); for (let j = 0; j < 7; j++) { const [X, Z] = P(e * (g.p - .45), -.5 - j * .42); T.box(X, y + .12, Z, .05, 1.8, .05, g.a, rgb(s.trim)); } box(N, e * (g.p - .45), .15, -1.8, .07, .09, 2.9, s.trim); box(N, e * (g.p - .45), 1.85, -1.8, .07, .09, 2.9, s.trim); }
+    box(F, 0, 3.7, 0, g.p * 2 + .7, 1.25, .96, s.trim); box(N, 0, 4.95, 0, g.p * 2 + 1.6, .08, 1.7, C.pale); const [x, z] = P(0, 0); new View(ch.far, LAYER.tile).roof(x, y + 5.02, z, 1.6, .6, g.p * 2 + 1.5, g.a + Math.PI / 2, rgb(ROOF[0]), 0, .1, 3); g.w = g.p * 2 + .3; g.h = 3.78; g.t = 1.1; g.o = .5;
   }
+  for (const o of S.d) drawYard(W, o, N, T, F);
   for (const s of S.f) { const { x, z } = s.f, y = H(x, z), a = s.g ? s.g.a : 0; for (let i = 0; i < 3; i++) N.box(x, y - .2, z, 2.4 - i * .6, .4 + i * .18, 2.4 - i * .6, a, rgb(i % 2 ? C.pale : C.stone)); W.addPost(x, z, 1.2); N.box(x, y, z, .11, 9.4, .11, a, rgb(C.steel)); N.box(x, y + 9.4, z, .2, .2, .2, a, rgb(C.gold)); s.f.y = y; }
 }
 // yard and drive, painted into the picture of the ground; the real picture from above still shows through
@@ -117,6 +130,7 @@ function board(W, s, flags) {
   const face = (x, y, z, a, w, h, v0, v1) => { const q = new THREE.PlaneGeometry(w, h), u = q.attributes.uv; for (let i = 0; i < 4; i++) u.setY(i, u.getY(i) ? v1 : v0); const o = new THREE.Mesh(q, m); o.position.set(x, y, z); o.rotation.y = a; o.receiveShadow = true; G.add(o); };
   { const e = s.g; for (const b of [0, 1]) { const a = e.a + b * Math.PI; face(e.x + Math.sin(a) * e.o, e.y + e.h + e.t / 2, e.z + Math.cos(a) * e.o, a, e.w, e.t, 1 - 146 / 256, 1); } }
   if (['th', 'c2', 'c3'].includes(s.k) && !s.own) { let b = null; s.b.forEach((o, n) => { if (o[1] || o[0] < 2) return; const Q = s.Q[n]; Q.forEach((p, i) => { if (!(o[3] >> i & 1)) return; const q = Q[(i + 1) % Q.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (l > 12 && (!b || l > b.l)) b = { l, x: (p[0] + q[0]) / 2, z: (p[1] + q[1]) / 2, ox: (q[1] - p[1]) / l, oz: (p[0] - q[0]) / l, y: Math.max(...Q.map(v => W.height(v[0], v[1]))) + .1 + 3.6 }; }); }); if (b) face(b.x + b.ox * .12, b.y + .33, b.z + b.oz * .12, Math.atan2(b.ox, b.oz), 9.4, .98, 0, 1 - 151 / 256); }
+  { const t = yardSide(W, s); if (t) { const y = Math.max(...t.Q.map(v => W.height(v[0], v[1]))) + .1 + t.f * 3.6; face(t.x + t.ox * .78, y + .55, t.z + t.oz * .78, Math.atan2(t.ox, t.oz), 7.6, 1.09, 1 - 146 / 256, 1); } }
   if (s.f?.y !== undefined) { const q = new THREE.PlaneGeometry(2.1, 1.4, 8, 1), p = q.attributes.position; for (let i = 0; i < p.count; i++) { p.setX(i, p.getX(i) + 1.1); p.setZ(i, Math.sin(p.getX(i) * 3.2) * .07 * p.getX(i)); } q.computeVertexNormals(); const f = new THREE.Mesh(q, flagMat()); f.position.set(s.f.x, s.f.y + 8.6, s.f.z); f.userData.a = .7; f.castShadow = true; G.add(f); flags.push(f); }
   return G;
 }
