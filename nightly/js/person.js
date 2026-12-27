@@ -3,7 +3,8 @@ import { helpers, follow } from './joints.js';
 import * as THREE from 'three';
 import { hand } from './hand.js';
 import { CUTS } from './toc.js';
-import { SELF, smallHeart, FOLK, PARENT, PRINTS, INK, OUTFIT, figure, outOf, wearables } from './avatar.js';
+import { hairStuff } from './chat.js';
+import { SELF, smallHeart, FOLK, PARENT, PRINTS, LINE as INK, LINE_FLAP, LINE_GEAR, OUTFIT, figure, outOf, wearables } from './avatar.js';
 export { FOLK, PRINTS, OUTFIT };
 
 export const MOODS = [
@@ -69,7 +70,7 @@ export class Person {
   }
   wear({ d, S, mat }) {
     this.sign?.dispose(); this.sign = null; if (this.mesh) { this.root.remove(this.mesh); this.skeleton.dispose(); } const L = this.look, bones = S.bones.map(p => { const o = new THREE.Bone(); o.position.fromArray(p); return o; }); PARENT.forEach((p, i) => p >= 0 && bones[p].add(bones[i])); this.d = d; this.fresh = true;
-    const m = this.mesh = new THREE.SkinnedMesh(S.G, mat); m.add(bones[0]); m.bind(this.skeleton = new THREE.Skeleton([...bones, ...(this.half = helpers(bones, S.inv)).list], S.inv), new THREE.Matrix4()); m.castShadow = true; m.receiveShadow = this.tier > 0; m.frustumCulled = false; this.bones = bones; this.hip = bones[0].position.y; this.out = outOf(L.build); this.head = bones[4]; bones[4].scale.setScalar(HEAD); this.palm = L.f && !/^(trai|gai)$/.test(d.id) ? .9 : .95; for (const i of [7, 10]) bones[i].scale.setScalar(this.palm); /* hands as long as the face is high, no larger */ for (const i of [13, 16]) bones[i].scale.set(.96, 1.04, .93); this.ink = null; if (this.tier) { const o = this.ink = new THREE.SkinnedMesh(S.G, INK); o.bind(this.skeleton, new THREE.Matrix4()); o.frustumCulled = false; o.morphTargetInfluences = m.morphTargetInfluences; m.add(o); } if (S.flaps) for (const q of this.tier ? [mat, INK] : [mat]) { const o = new THREE.SkinnedMesh(S.flaps, q); o.bind(this.skeleton, new THREE.Matrix4()); o.frustumCulled = false; o.castShadow = q === mat; m.add(o); } for (const [i, o] of wearables(L, d, this.tier)) { bones[i].add(o); if (this.tier) o.add(new THREE.Mesh(o.geometry, INK)); } this.root.add(m);
+    const m = this.mesh = new THREE.SkinnedMesh(S.G, mat); m.add(bones[0]); m.bind(this.skeleton = new THREE.Skeleton([...bones, ...(this.half = helpers(bones, S.inv)).list], S.inv), new THREE.Matrix4()); m.castShadow = true; m.receiveShadow = this.tier > 0; m.frustumCulled = false; this.bones = bones; this.hip = bones[0].position.y; this.out = outOf(L.build); this.head = bones[4]; bones[4].scale.setScalar(HEAD); this.palm = L.f && !/^(trai|gai)$/.test(d.id) ? .9 : .95; for (const i of [7, 10]) bones[i].scale.setScalar(this.palm); /* hands as long as the face is high, no larger */ for (const i of [13, 16]) bones[i].scale.set(.96, 1.04, .93); this.ink = null; if (this.tier) { const o = this.ink = new THREE.SkinnedMesh(S.G, INK); o.bind(this.skeleton, new THREE.Matrix4()); o.frustumCulled = false; o.morphTargetInfluences = m.morphTargetInfluences; m.add(o); } if (S.flaps) for (const q of this.tier ? [mat.flap, LINE_FLAP] : [mat.flap]) { const o = new THREE.SkinnedMesh(S.flaps, q); o.bind(this.skeleton, new THREE.Matrix4()); o.frustumCulled = false; o.castShadow = q === mat.flap; m.add(o); } for (const [i, o] of wearables(L, d, this.tier)) { bones[i].add(o); if (this.tier && o.material !== hairStuff) o.add(new THREE.Mesh(o.geometry, LINE_GEAR)); } this.root.add(m);
     const k = this.k = this.h / d.h; m.scale.setScalar(k); this.hipY = this.hip * k; if (this.snap) this.pose4(this.snap); this.pose();
   }
   upright(side) { this.rot[0][1] -= ROLL * side; this.sqv -= .8; } // one full turn was made on the ground; forget it

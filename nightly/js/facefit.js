@@ -6,7 +6,7 @@ import { SKINS, portrait } from './person.js';
 
 // ---------- where 68 points of a face lie on the picture of a figure (every figure shares one layout) ----------
 const both = L => [...L, ...L.map(([x, y]) => [1024 - x, y]).reverse()], canon = f => {
-  const n = (f ? 389 : 364) + 5, u = f ? 401 : 399, b = f ? 436 : 433, w = 42, P = new Array(17).fill(null); // the jaw follows the photo
+  const n = 369, u = f ? 401 : 399, b = f ? 436 : 433, w = 42, P = new Array(17).fill(null); // the jaw follows the photo
   P.push(...both([[401, 259], [417, 249], [440, 245], [463, 247], [484, 253]])); P.push([512, 294], [512, 318], [512, n - 38], [512, n - 18]); P.push([487, n - 3], [499, n + 1], [512, n + 4], [525, n + 1], [537, n - 3]);
   const e = [[410, 288], [427, 278], [456, 277], [479, 292], [457, 297], [427, 297]]; P.push(...e); P.push(...[3, 2, 1, 0, 5, 4].map(i => [1024 - e[i][0], e[i][1]]));
   P.push([512 - w, 415], [490, 406], [503, u], [512, u + 3], [521, u], [534, 406], [512 + w, 415], [533, b - 5], [522, b], [512, b + 1], [502, b], [491, b - 5]); P.push([512 - w + 7, 415], [500, 414.5], [512, 414.5], [524, 414.5], [512 + w - 7, 415], [524, 416], [512, 416], [500, 416]); return P;
