@@ -62,7 +62,7 @@ if (!store.get('boquai', 0)) { // the starting backpack and shirt: the red strap
  store.set('id', mine.id);
 const me = { x: 0, y: 0, z: 0, vy: 0, a: 0, v: 0, air: false, doll: new Person(mine.look, false, true) }, cam = { yaw: 0, pitch: .2, manual: 9, clear: 1, zoom: 1, x: 0, z: 0, dx: 0, dz: 1 };
 
-const LEVEL = { low: { pr: 1, sh: 0, far: 700, near: 210, k: .6, npc: 14, cars: 7 }, mid: coarse ? { pr: 1.35, sh: 1536, far: 900, near: 260, k: .75, npc: 22, cars: 12 } : { pr: 1.4, sh: 2560, far: 1300, near: 330, k: 1, npc: 38, cars: 20 }, high: { pr: 2, sh: 4096, far: 2000, near: 420, k: 1.4, npc: 46, cars: 26 } };
+const LEVEL = { low: { pr: 1, sh: 0, far: 700, near: 210, k: .6, npc: 14, cars: 9 }, mid: coarse ? { pr: 1.35, sh: 1536, far: 900, near: 260, k: .75, npc: 22, cars: 15 } : { pr: 1.4, sh: 2560, far: 1300, near: 330, k: 1, npc: 38, cars: 23 }, high: { pr: 2, sh: 4096, far: 2000, near: 420, k: 1.4, npc: 46, cars: 28 } };
 let level = 'mid';
 function setLevel(l) {
   level = l; const q = LEVEL[l]; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, q.pr)); sun.castShadow = !!q.sh; if (q.sh && sun.shadow.mapSize.x !== q.sh) { sun.shadow.mapSize.set(q.sh, q.sh); sun.shadow.map?.dispose(); sun.shadow.map = null; }
