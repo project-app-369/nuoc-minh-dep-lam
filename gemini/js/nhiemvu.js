@@ -1,4 +1,4 @@
-// Quest framework and the first three quests from tai-lieu/3-plan.md.
+// Quest framework and the first three starter quests for new players.
 // Progress is stored in localStorage under baitruoc.nhiemvu (no real-world rewards or vouchers).
 import { Out, esc } from './out.js';
 import { vnd } from './bag.js';
