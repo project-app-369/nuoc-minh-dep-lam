@@ -16,27 +16,29 @@ export class Home {
   spot(p) { // a doorstep on the edge of the nearest street or alley, on the side one pointed at
     const r = this.A.G.world.nearestRoad(p.x, p.z, true); if (!r) return null; const ux = Math.sin(r.a), uz = Math.cos(r.a), e = (p.x - r.x) * -uz + (p.z - r.z) * ux > 0 ? 1 : -1, q = r.r.w / 2 + Math.min(1.1, .5 + (r.r.sw || 0) * .5), n = r.r.n; return { kind: 'nha', x: r.x - uz * q * e, z: r.z + ux * q * e, a: Math.atan2(uz * e, -ux * e), n: n ? /^(Hẻm|Đường|Quốc)/.test(n) ? n : `Đường ${n}` : 'Một con hẻm nhỏ' };
   }
-  set(s) { this.at = { x: +s.x.toFixed(1), z: +s.z.toFixed(1), a: +s.a.toFixed(2), n: s.n, c: s.c ?? 1 }; this.A.store.set('home', this.at); this.hide(); }
+  set(s) { this.at = { x: +s.x.toFixed(1), z: +s.z.toFixed(1), a: +s.a.toFixed(2), n: s.n, c: s.c ?? 1 }; this.A.store.set('home', this.at); for (const v of Object.values(this.A.G.mine || {})) if (v.kept) this.A.stow(v); this.hide(); }
   pick(done, must, sub) { // the map opens; one tap moves the house, the button settles it. must: there is no way round choosing
     const A = this.A, now = this.at || this.spot(A.G.room || A.G.perch ? A.G.back || A.me : A.me); let last = now;
     A.pickMap({ title: this.at?.c ? 'Dời nhà tới đâu?' : 'Nhà của bạn ở đâu?', sub: sub || 'Bấm vào một chỗ trên bản đồ', btn: 'Ở đây', now, snap: p => last = this.spot(p) || last, text: s => s === now && this.at ? 'Nhà bạn đang ở đây' : 'Ngủ dậy là ở đây. Chỉ mình bạn thấy vị trí này', ok: s => { this.set({ ...s, c: 1 }); A.toast(`Nhà của bạn: ${s.n}`); A.sound.chime(); done?.(true); }, no: () => { if (must && !this.at?.c) { setTimeout(() => { A.toast('Chọn một chỗ làm nhà đã nhé'); this.pick(done, must, sub); }, 60); return; } done?.(false); } });
   }
   first() { // right after the character is made
-    const A = this.A; this.asked = 1; this.pick(() => { A.toast(`Chào ${A.mine.name}! Nhà của bạn: ${this.at?.n || ''}`); A.me.doll.emote('mung'); A.life().ask('Bắt đầu từ đâu?', 'Xe của bạn sẽ đậu ngay bên cạnh. Lúc nào cũng về nhà được bằng nút Nhà.', [['Ở Bãi Trước, ngắm biển', null], [`Ở nhà mình, ${this.at.n}`, () => this.go(true)]]); }, true, 'Bấm vào một chỗ trên bản đồ. Đi ngủ rồi là thức dậy ở đây');
+    const A = this.A; this.asked = 1; this.pick(() => { A.toast(`Chào ${A.mine.name}! Nhà của bạn: ${this.at?.n || ''}`); A.me.doll.emote('mung'); for (const v of Object.values(A.G.mine)) if (v.kept) A.stow(v); this.go(false).then?.(() => this.hello()); }, true, 'Bấm vào một chỗ trên bản đồ. Đi ngủ rồi là thức dậy ở đây');
   }
+  hello() { const A = this.A; A.life().ask('Đây là nhà của bạn', `Trong túi có ${Math.round(A.kit().money / 1000).toLocaleString('vi-VN')}.000 đ để đi chơi. Xe máy và ô tô để trong nhà.`, [['Dắt xe máy ra', () => { this.fetch(false, 'bike'); A.toast('Xe máy của bạn ở trước nhà'); }], ['Lái ô tô ra', () => { this.fetch(false, 'car'); A.toast('Ô tô của bạn ở trước nhà'); }], ['Đi bộ đã', null]]); }
   go(cars) { const A = this.A, h = this.at; return A.goTo('Nhà của bạn', h.x, h.z, h.a, async () => { if (cars) this.fetch(true); }); }
   fetch(both, kind = 'bike') { // your own vehicles wait outside the door
     const A = this.A, G = A.G; for (const k of both ? ['bike', 'car'] : [kind]) { // a motorbike comes up the alley to the door, a car waits on the nearest street
-      const v = G.mine[k], r = G.world.nearestRoad(this.at.x, this.at.z, k === 'bike'), s = Math.sin(r.a), c = Math.cos(r.a), e = (this.at.x - r.x) * -c + (this.at.z - r.z) * s > 0 ? 1 : -1, w = Math.max(0, r.r.w / 2 - (k === 'bike' ? .5 : 1.2)), f = k === 'bike' ? 2.6 : -5; Object.assign(v, { x: r.x - c * w * e + s * f, z: r.z + s * w * e + c * f, a: e > 0 ? r.a : r.a + Math.PI, v: 0 }); A.settle(v, 0, true); }
+      const v = G.mine[k]; A.unstow(v); const r = G.world.nearestRoad(this.at.x, this.at.z, k === 'bike'), s = Math.sin(r.a), c = Math.cos(r.a), e = (this.at.x - r.x) * -c + (this.at.z - r.z) * s > 0 ? 1 : -1, w = Math.max(0, r.r.w / 2 - (k === 'bike' ? .5 : 1.2)), f = k === 'bike' ? 2.6 : -5; Object.assign(v, { x: r.x - c * w * e + s * f, z: r.z + s * w * e + c * f, a: e > 0 ? r.a : r.a + Math.PI, v: 0 }); A.settle(v, 0, true); }
   }
   // ---------- the drawer button and the doorstep ----------
   open() {
     const A = this.A, h = this.at; if (!h) { this.pick(); return; } A.life().ask('Nhà của bạn', h.n, [['Chỉ đường về nhà', () => A.setRoute({ x: h.x, z: h.z, n: 'nhà' })], ['Gọi xe về nhà', () => setTimeout(() => A.goi().to({ x: h.x, z: h.z, n: 'nhà' }))], ['Dời nhà đi chỗ khác', () => setTimeout(() => this.pick())], ['Thôi', null]]);
   }
   offer() { const A = this.A, G = A.G, h = this.at; return h && !G.room && !G.perch && !G.trip && !G.ride && G.mode === 'play' && D(h, A.me) < 3 ? { n: 'Vào nhà', go: () => this.enter() } : null; }
+  out() { return Object.values(this.A.G.mine).filter(v => !v.kept && D(v, this.at) < 25); }
   enter() {
     const A = this.A, Y = A.sky, h = Y.h, dark = h >= 18 || h < 4.8, busy = Y.own || A.fest?.on, L = []; if (dark && !busy) L.push(['Đi ngủ', () => A.night().home()]); // the hour is everybody's, so nobody rests it away
-    L.push(['Mở tủ đồ', () => A.shop().open()], ['Dắt xe máy ra', () => { this.fetch(false, 'bike'); A.toast('Xe máy của bạn ở trước nhà'); }], ['Lái ô tô ra', () => { this.fetch(false, 'car'); A.toast('Ô tô của bạn ở trước nhà'); }], ['Thôi', null]); A.life().ask('Về tới nhà rồi', h < 11 ? 'Chào buổi sáng! Bạn muốn làm gì?' : dark ? 'Tối rồi, nghỉ thôi. Bạn muốn làm gì?' : 'Bạn muốn làm gì?', L);
+    L.push(['Mở tủ đồ', () => A.shop().open()], ['Dắt xe máy ra', () => { this.fetch(false, 'bike'); A.toast('Xe máy của bạn ở trước nhà'); }], ['Lái ô tô ra', () => { this.fetch(false, 'car'); A.toast('Ô tô của bạn ở trước nhà'); }], ...(this.out().length ? [['Cất xe vào nhà', () => { for (const v of this.out()) A.stow(v); A.toast('Xe đã cất trong nhà'); }]] : []), ['Thôi', null]); A.life().ask('Về tới nhà rồi', h < 11 ? 'Chào buổi sáng! Bạn muốn làm gì?' : dark ? 'Tối rồi, nghỉ thôi. Bạn muốn làm gì?' : 'Bạn muốn làm gì?', L);
   }
   // ---------- how it looks ----------
   map(g, X, Y, k, mini) { if (this.at) mark(g, 'nha', X(this.at.x), Y(this.at.z), mini ? 7 : 14, '#d9552b', '#fff', '#fff'); }

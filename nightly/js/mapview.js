@@ -12,6 +12,8 @@ export class CityMap {
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const v = W.raw(W.x0 + (i + .5) * S, W.z0 + (j + .5) * S), k = Math.min(1, Math.max(0, (v + .6) / 1.2)), t = Math.min(1, Math.max(0, (v - 9) / 90)), e = W.raw(W.x0 + (i + 1.8) * S, W.z0 + (j + 1.8) * S), s = v > 9 ? Math.max(-22, Math.min(22, (e - v) * 2.6)) : 0, o = (j * w + i) * 4; D[o] = mix(110, mix(247, 158, t) + s, k); D[o + 1] = mix(178, mix(237, 186, t) + s, k); D[o + 2] = mix(192, mix(214, 120, t) + s, k); D[o + 3] = 255; } q.putImageData(im, 0, 0);
     q.globalAlpha = .75; for (const a of W.mapAreas) { q.beginPath(); for (let i = 1; i < a.length; i += 2) q[i > 1 ? 'lineTo' : 'moveTo']((a[i] - W.x0) / S, (a[i + 1] - W.z0) / S); q.fillStyle = GREEN[a[0]] || '#c6d69a'; q.fill(); }
     this.sorted = [...W.roads].sort((a, b) => RANK.indexOf(a.k) - RANK.indexOf(b.k)); for (const r of this.sorted) { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const p of r.pts) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[1]); z1 = Math.max(z1, p[1]); } r.bb = [x0, z0, x1, z1]; }
+    this.vt3d = [];
+    fetch('./data/vt3d-landmarks.json').then(r => r.ok ? r.json() : []).then(d => { if (Array.isArray(d)) this.vt3d = d; }).catch(() => {});
   }
   // k: pixels per metre; cx, cz: the point in the middle of the picture
   draw(g, w, h, cx, cz, k, o = {}) {
@@ -20,6 +22,18 @@ export class CityMap {
     if (!o.mini) { g.strokeStyle = 'rgba(150,110,60,.45)'; for (const r of L) { const m = STYLE[r.k]; if (m[1] < 1) continue; g.lineWidth = Math.max(m[1] * .9, r.w * k) + 1.6; line(r.pts); } } for (const r of L) { const m = STYLE[r.k]; g.strokeStyle = m[0]; g.lineWidth = Math.max(m[1] * (k < .06 ? .55 : .9), r.w * k); line(r.pts); }
     if (o.route) { const P = o.route.P; g.strokeStyle = '#fff'; g.lineWidth = o.mini ? 7 : 9; line(P); g.strokeStyle = '#1f63d0'; g.lineWidth = o.mini ? 4.5 : 6; line(P); g.setLineDash([3, 7]); g.lineWidth = 3; if (o.route.tail) line(o.route.tail); g.setLineDash([]); }
     if (!o.mini && k > .13) { g.font = '500 12px "Be Vietnam Pro",system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; const used = [], done = new Map(); for (let i = L.length - 1; i >= 0 && used.length < 60; i--) { const r = L[i]; if (!r.n) continue; const m = r.pts.length >> 1, a = r.pts[Math.max(0, m - 1)], b = r.pts[m], px = X((a[0] + b[0]) / 2), py = Y((a[1] + b[1]) / 2), l = g.measureText(r.n).width; if (px < 0 || py < 0 || px > w || py > h || Math.hypot(r.bb[2] - r.bb[0], r.bb[3] - r.bb[1]) * k < l * .8 || used.some(u => Math.abs(u[0] - px) < (u[2] + l) / 2 + 6 && Math.abs(u[1] - py) < 17) || (done.get(r.n) || []).some(u => Math.hypot(u[0] - px, u[1] - py) < 260)) continue; used.push([px, py, l]); (done.get(r.n) || done.set(r.n, []).get(r.n)).push([px, py]); let t = Math.atan2(b[1] - a[1], b[0] - a[0]); if (Math.abs(t) > Math.PI / 2) t += Math.PI; g.save(); g.translate(px, py); g.rotate(t); g.lineWidth = 3.5; g.strokeStyle = 'rgba(255,250,235,.95)'; g.strokeText(r.n, 0, 0); g.fillStyle = '#5a4526'; g.fillText(r.n, 0, 0); g.restore(); } }
+    if (!o.mini && k >= .12 && this.vt3d.length) {
+      g.font = '500 11px "Be Vietnam Pro",system-ui,sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
+      for (const p of this.vt3d) {
+        if (o.kind && p.c !== o.kind) continue;
+        const px = X(p.x), py = Y(p.z); if (px < -10 || py < -10 || px > w + 10 || py > h + 10) continue;
+        const hue = HUE[p.c] || '#103a4a';
+        g.fillStyle = hue; g.globalAlpha = .72; g.beginPath(); g.arc(px, py, k > .28 ? 3.2 : 2.3, 0, 7); g.fill();
+        g.lineWidth = 1; g.strokeStyle = '#fff6df'; g.stroke();
+        if (k > .32) { g.globalAlpha = .88; g.lineWidth = 3; g.strokeStyle = 'rgba(255,250,235,.9)'; g.strokeText(p.n, px + 5, py); g.fillStyle = '#103a4a'; g.fillText(p.n, px + 5, py); }
+      }
+      g.globalAlpha = 1;
+    }
     const taken = [], names = [], shown = ORDER.filter(p => p.id !== o.pick?.id); if (o.pick?.id) shown.push(PLACES.find(p => p.id === o.pick.id) || o.pick);
     for (const p of shown) { // a badge with the sign of its kind; far out, schools and shops shrink to dots
       const on = o.pick?.id === p.id; if (o.kind && p.c !== o.kind && !on) continue; const px = X(p.x), py = Y(p.z); if (px < -20 || py < -20 || px > w + 20 || py > h + 20) continue; const low = (LAST[p.c] ?? 3) < 3 && !o.kind, far = k < .12, been = !o.mini && o.visited?.has(p.id), hue = HUE[p.c] || { bus: '#1f6fb0', dap: '#2f8f4e', nha: '#d9552b' }[p.kind] || '#103a4a';

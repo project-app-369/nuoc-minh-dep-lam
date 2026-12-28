@@ -33,10 +33,11 @@ export class Weather extends Out {
   constructor(A, { sun, hemi, scene, world, paint, coarse, contact }) {
     super(A, 'troi', 'Thời tiết và giờ'); Object.assign(this, { sun, hemi, scene, W: world, paint, coarse });
     this.own = 0; this.slip = 0; this.set = ''; this.stay = false; this.left = 9; this.month = new Date(time() + 252e5).getUTCMonth(); const q = gameTime(); this._h = q.h; this.day = q.day; this.kind = skyAt(time(), MONTH[this.month][2]); this.bolt = 8; this.fl = 0;
-    this.now = { ...KIND[this.kind] }; this.wet = this.now.rain; this.calm = matchMedia('(prefers-reduced-motion: reduce)').matches; this.x = new THREE.Vector3(); this.y = new THREE.Vector3(); this.z = new THREE.Vector3(); this.old = new THREE.Vector3();
+    this.now = { ...KIND[this.kind] }; this.wet = this.now.rain; this.calm = matchMedia('(prefers-reduced-motion: reduce)').matches; this.noFlash = !!A.store?.get('noflash', false); this.x = new THREE.Vector3(); this.y = new THREE.Vector3(); this.z = new THREE.Vector3(); this.old = new THREE.Vector3();
     this.lights = Array.from({ length: coarse ? 1 : 2 }, () => { const l = new THREE.PointLight('#ffcf87', 0, 22, 1.4); scene.add(l); return l; });
-    this.pools(); this.drops(); this.gear(); this.chip(); this.light(true);
+    this.pools(); this.drops(); this.lightning(); this.gear(); this.chip(); this.light(true);
   }
+  setNoFlash(v) { this.noFlash = !!v; if (v) { this.fl = 0; if (this.streak) this.streak.visible = false; } }
   // The hour is everybody's (gio.js). Whoever writes to `h` (a bench at sunrise, a show, a photo at noon) gets a private scene: only this player's sky changes, and it goes back by itself.
   get h() { return this._h; }
   set h(v) { this.solo(OWN); this._h = ((v % 24) + 24) % 24; }
@@ -91,8 +92,11 @@ export class Weather extends Out {
     for (let i = 0; i < n; i++) { const q = L[i][1]; P.setXYZ(i, q[0], q[1], q[2]); K.setXYZW(i, 1, .62, .25, q[3] || 1.5); } P.needsUpdate = K.needsUpdate = true; this.dots.geometry.setDrawRange(0, n); let k = 0; for (const [d, q] of L) { if (k >= 64 || d > 230) break; if (q[4]) continue; this.lie(this.pool, k++, q[0], q[2], 19, 19, 0); } this.pool.count = k; this.pool.instanceMatrix.needsUpdate = true;
   }
   traffic() {
-    const G = this.A.G, me = this.A.me, P = this.cars.geometry.attributes.position, K = this.cars.geometry.attributes.c; let n = 0, b = 0; const dot = (x, y, z, r, g, l, s) => { if (n < this.cars.max) { P.setXYZ(n, x, y, z); K.setXYZW(n++, r, g, l, s); } }, L = []; if (G.ride) L.push([G.ride, 0]); for (const v of G.crowd.traffic) if (v.root.visible) { const d = Math.hypot(v.x - me.x, v.z - me.z); if (d < 230) L.push([v, d]); } L.sort((p, q) => p[1] - q[1]);
-    const eye = this.A.camera.position, blink = G.t % .8 < .45; for (const [v, d] of L) { const s = Math.sin(v.a), c = Math.cos(v.a), car = v.kind === 'car', f = shine(v, G, eye, dot, blink); if (f && !v.down && d < 75 && b < 40) this.lie(this.beam, b++, v.x, v.z, car ? 6.5 : 4.6, car ? 15 : 11.5, v.a, (car ? 7.5 : 5.75) + f - .8); }
+    const G = this.A.G, me = this.A.me, P = this.cars.geometry.attributes.position, K = this.cars.geometry.attributes.c; let n = 0, b = 0; const dot = (x, y, z, r, g, l, s) => { if (n < this.cars.max) { P.setXYZ(n, x, y, z); K.setXYZW(n++, r, g, l, s); } }, L = [], seen = new Set();
+    const pushV = v => { if (!v || seen.has(v) || !v.root?.visible) return; const d = v === G.ride ? 0 : Math.hypot(v.x - me.x, v.z - me.z); if (d < 230) { seen.add(v); L.push([v, d]); } };
+    if (G.ride) pushV(G.ride); for (const v of G.vehicles || []) pushV(v); for (const v of G.crowd?.traffic || []) pushV(v); L.sort((p, q) => p[1] - q[1]);
+    const eye = this.A.camera.position, blink = G.t % .8 < .45;
+    for (const [v, d] of L) { const car = v.kind === 'car', h = shine(v, G, eye, dot, blink); if (h && !v.down && d < 75 && b < 40) this.lie(this.beam, b++, h.hx, h.hz, car ? 6.5 : 4.6, car ? 15 : 11.5, h.ang, car ? 6.9 : 5.2); }
     P.needsUpdate = K.needsUpdate = true; this.cars.geometry.setDrawRange(0, n); this.beam.count = b; this.beam.instanceMatrix.needsUpdate = true;
   }
 
@@ -107,6 +111,20 @@ export class Weather extends Out {
   wetness(dt, cam, me) {
     const r = this.now.rain, on = r > .02 && !this.A.G.room; this.rain.visible = this.splash.visible = on; if (!on) return; const u = this.rainMat.uniforms, w = this.now.wind; u.e.value.copy(cam); u.t.value = (u.t.value + dt) % 520; u.w.value.set(-w * w * 9 - .6, w * w * 5 + .3); u.a.value = .18 + .34 * r; u.c.value.copy(this.hemi.color).lerp(T1.set('#ffffff'), .35).multiplyScalar(.55 + .45 * (1 - this.dark)); this.rain.geometry.setDrawRange(0, 2 * Math.round(this.max * (.35 + .65 * r)));
     const P = this.splash.geometry.attributes.position; for (let k = Math.ceil(dt * 260 * r); k-- > 0;) { const a = Math.random() * 6.28, d = 1 + Math.random() * 11, x = me.x + Math.sin(a) * d, z = me.z + Math.cos(a) * d; P.setXYZ(this.si = (this.si + 1) % 120, x, Math.max(this.W.top(x, z), 0) + .05 + Math.random() * .07, z); } P.needsUpdate = true;
+  }
+  // ---------- lightning bolt ----------
+  lightning() {
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(12 * 6), 3));
+    this.streakMat = new THREE.LineBasicMaterial({ color: '#eef6ff', transparent: true, opacity: 0, depthWrite: false, fog: false, toneMapped: false });
+    this.streak = new THREE.LineSegments(g, this.streakMat); this.streak.frustumCulled = false; this.streak.visible = false; this.streak.renderOrder = 5; this.scene.add(this.streak);
+  }
+  strike(me) {
+    const P = this.streak.geometry.attributes.position, a = Math.random() * Math.PI * 2, d = 180 + Math.random() * 150, bx = me.x + Math.sin(a) * d, bz = me.z + Math.cos(a) * d, base = Math.max(0, this.W.height(bx, bz));
+    let x = bx + (Math.random() - .5) * 40, y = base + 240, z = bz + (Math.random() - .5) * 40;
+    for (let i = 0; i < 8; i++) { const nx = x + (Math.random() - .5) * 26, ny = y - 28 - Math.random() * 8, nz = z + (Math.random() - .5) * 26; P.setXYZ(i * 2, x, y, z); P.setXYZ(i * 2 + 1, nx, ny, nz); x = nx; y = ny; z = nz; }
+    // two short side branches from the upper half
+    for (let b = 0; b < 2; b++) { const k = (2 + b * 2) * 2, sx = P.getX(k + 1), sy = P.getY(k + 1), sz = P.getZ(k + 1); const mx = sx + (Math.random() - .5) * 32, my = sy - 22, mz = sz + (Math.random() - .5) * 32; P.setXYZ(16 + b * 4, sx, sy, sz); P.setXYZ(17 + b * 4, mx, my, mz); P.setXYZ(18 + b * 4, mx, my, mz); P.setXYZ(19 + b * 4, mx + (Math.random() - .5) * 28, my - 26, mz + (Math.random() - .5) * 28); }
+    P.needsUpdate = true; this.streak.visible = true;
   }
 
   // ---------- umbrellas and rain capes ----------
@@ -137,7 +155,8 @@ export class Weather extends Out {
   tick(dt, camera) {
     const { G, me, sound } = this.A, play = G.mode !== 'title' && G.mode !== 'menu', n = this.now; this.run(dt, play); const K = KIND[this.set || this.kind];
     const e = 1 - Math.exp(-dt / 5); for (const k of ['cloud', 'rain', 'wind']) n[k] += (K[k] - n[k]) * e; this.wet = clamp(this.wet + (n.rain > .12 ? dt * n.rain / 14 : -dt / 60)); AIR.t.value += dt * (1 + n.wind * 1.5);
-    this.fl *= Math.exp(-dt * 5); if (this.storm > .5 && (this.bolt -= dt) < 0) { this.bolt = 9 + Math.random() * 15; if (!this.calm) this.fl = .55 + Math.random() * .35; const far = .5 + Math.random() * 3; sound.thunder?.(far, 1.2 - far * .25); }
+    this.fl *= Math.exp(-dt * 5); if (this.storm > .5 && (this.bolt -= dt) < 0) { this.bolt = 9 + Math.random() * 15; const far = .5 + Math.random() * 3; if (!this.calm && !this.noFlash) { this.fl = .55 + Math.random() * .35; if (!G.room && this.streak) this.strike(me); } sound.thunder?.(far, 1.2 - far * .25); }
+    if (this.streak) { const show = this.fl > .08 && !G.room && !this.calm && !this.noFlash; this.streak.visible = show; if (show) this.streakMat.opacity = clamp(this.fl * 1.4); }
     this.light(); const c = camera.position; this.lampMat.uniforms.h.value = this.A.renderer.domElement.height * .8; const lamp = AIR.lamps > .01; this.dots.visible = this.pool.visible = this.cars.visible = this.beam.visible = lamp && !G.room; if (lamp) { if ((this.lampT -= dt) < 0) { this.lampT = .5; this.lampsNear(me.x, me.z); } if (play || G.crowd.traffic.length) this.traffic(); }
     const o = G.ride || me, L = lamp ? (this.near || []).slice(0, 5).map(([, q]) => [Math.hypot(q[0] - o.x, q[2] - o.z), q]).sort((a, b) => a[0] - b[0]) : []; const ST = this.W.spot; this.lights.forEach((l, i) => { if (!i && ST && !G.room) { l.position.set(...ST.p); l.color.set('#ffe6c4').lerp(ST.c, .25); l.distance = 30; l.intensity = 105; return; } if (l.distance > 22) { l.distance = 22; l.color.set('#ffcf87'); } const q = L[i]; if (!q) { l.intensity = 0; return; } const lim = L[this.lights.length]?.[0] ?? 40; l.position.set(q[1][0], q[1][1] - .3, q[1][2]); l.intensity = 34 * AIR.lamps * smooth(0, 5, lim - q[0]) * (1 - smooth(16, 24, q[0])); });
     this.wetness(dt, c, me); this.dress(); sound.weather?.(G.room ? n.rain * .25 : n.rain, G.room ? 0 : n.wind); G.wet = this.wet; const s = `${this.clock} ${this.degrees}°${this.own ? ' r' : ''}`; if (s !== this.txt || this.ic !== this.kindNow) { this.txt = s; this.ic = this.kindNow; this.chipE.innerHTML = `${SHAPE[this.ic]}<b>${this.clock}</b><span>${this.degrees}°</span>${this.own ? '<span>cảnh riêng</span>' : ''}`; this.chipE.setAttribute('aria-label', `${this.clock}, ${this.degrees} độ, ${this.word}. Mở thời tiết`); }

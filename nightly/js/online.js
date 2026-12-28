@@ -40,6 +40,14 @@ export async function load() { if (!user || user.guest) return null; const s = (
 let timer = 0, waiting = null;
 export function save(name, data) { if (!user || user.guest) return; waiting = { name, data }; if (!timer) timer = setTimeout(flush, 4000); }
 export async function flush() { clearTimeout(timer); timer = 0; if (!waiting || !user) return; const w = waiting; waiting = null; try { await awake(() => F.set(R(`profiles/${user.id}/${LANE}`), { name: w.name, save: JSON.stringify(w.data), t: F.serverTimestamp() })); } catch (e) { console.warn('save', e.message); } }
+export async function report(targetUid, name, reason, note = '') {
+  if (!user || !targetUid) return false;
+  const rid = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+  try {
+    await awake(() => F.set(R(`report/${user.id}/${rid}`), { to: String(targetUid).slice(0, 40), n: String(name || '').slice(0, 18), why: String(reason || '').slice(0, 40), msg: String(note || '').slice(0, 140), lane: LANE, t: F.serverTimestamp() }));
+    return true;
+  } catch (e) { console.warn('report', e.message); return false; }
+}
 
 // The egg hunt's shared table. Nightly has the same eggs and the same table as stable.
 export async function huntMine(round) { const s = (await awake(() => F.get(R(`hunt/r${round}/${user.id}`)))).val(); return s && { got: [...s.got].flatMap((c, i) => c === '1' ? [i] : []), ms: s.ms }; }
