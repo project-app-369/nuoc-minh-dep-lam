@@ -1,0 +1,70 @@
+// Talking with a special person and the five small games: pick the dish, show the way, finish the rhyme, take the picture, clap in time.
+import { SUN } from './air.js';
+import { PLACES } from './landmarks.js';
+import { esc } from './out.js';
+
+const pick = L => L[Math.random() * L.length | 0], mixed = L => { const a = [...L]; for (let i = a.length; i-- > 1;) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }, turn = (a, b) => { let d = (a - b) % 6.2832; if (d > 3.1416) d -= 6.2832; if (d < -3.1416) d += 6.2832; return d; };
+const WAY = ['Bắc', 'Đông Bắc', 'Đông', 'Đông Nam', 'Nam', 'Tây Nam', 'Tây', 'Tây Bắc'], KNOWN = ['bach-dinh', 'ben-tau', 'cho-vung-tau', 'nghinh-phong', 'ho-may', 'chi-linh', 'cong-vien', 'tho-trang'];
+export const bearing = (x, z, p) => Math.atan2(p.x - x, -(p.z - z)), eighth = a => (Math.round(a / .7854) + 8) % 8; // north is -z
+export const FRAMES = [['Cả người', 4.7, 7.5], ['Nửa người', 3, 4.7], ['Cận mặt', 1.5, 3]];
+export function judge(w, me, sun, i) { // is this a good place to take picture i from? '' when it is
+  const d = Math.hypot(me.x - w.x, me.z - w.z), a = Math.abs(turn(Math.atan2(me.x - w.x, me.z - w.z), sun)); return a > .9 ? 'back' : d < FRAMES[i][1] ? 'near' : d > FRAMES[i][2] ? 'far' : a < .1 && d < 4.7 ? 'shade' : '';
+}
+const CSS = `#saotalk{left:50%;bottom:calc(20px + var(--b));transform:translateX(-50%);width:min(680px,calc(100vw - 24px));max-height:70vh;overflow:auto;display:grid;grid-template-columns:76px 1fr;gap:4px 14px;z-index:5}#saotalk[hidden]{display:none}#saotalk canvas.f{width:76px;height:76px}#saotalk h2{padding:0;margin:0;font-size:20px}#saotalk small{font-weight:600;font-size:13.5px;color:#5a5140}#saotalk p{margin:4px 0 0;font-size:16px;line-height:1.4}#saotalk .ch{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}#saotalk .ch button{min-height:46px;padding:6px 14px;border-radius:10px;background:#f6e2b9;font-weight:600;line-height:1.25;text-align:left}#saotalk .ch .go{background:var(--red);color:#fff}#saotalk .ch .full{flex:1 1 100%}
+#saotalk .dial{grid-column:1/-1;display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;margin-top:6px}#saotalk .dial canvas{width:132px;height:132px}#saotalk .dial .ch{margin:0;grid-column:auto;flex-direction:column}#saotalk .step{display:inline-block;margin-right:6px;padding:1px 8px;border-radius:8px;background:#103a4a;color:#fff6df;font-size:13px;font-weight:700}
+#saotalk .beat{grid-column:1/-1;display:grid;justify-items:center;gap:28px;margin-top:30px}#saotalk .beat button{position:relative;width:104px;height:104px;border-radius:50%;background:#a3132a;color:#fff6df;font-weight:700;font-size:16px;touch-action:none}#saotalk .beat button.lit{background:#ffc23d;color:#103a4a}#saotalk .beat i{position:absolute;inset:0;border-radius:50%;border:4px solid #a3132a;pointer-events:none;transform:scale(1.8);opacity:0}#saotalk .beat span{font-weight:600;font-size:14px}@media(max-height:460px){#saotalk{max-height:88vh;bottom:calc(8px + var(--b));grid-template-columns:56px 1fr}#saotalk canvas.f{width:56px;height:56px}#saotalk .beat{grid-template-columns:auto 1fr;align-items:center;padding:16px 26px;margin:0}#saotalk .beat button{width:84px;height:84px}#saotalk .dial canvas{width:112px;height:112px}}@media(prefers-reduced-motion:reduce){#saotalk .beat i{display:none}}`;
+
+export class Stage {
+  constructor(A, S) {
+    this.A = A; this.S = S; this.s = null; const c = document.createElement('style'); c.textContent = CSS; document.head.append(c); const e = this.box = document.createElement('div'); e.id = 'saotalk'; e.className = 'sheet'; e.hidden = true; e.setAttribute('role', 'dialog'); e.innerHTML = '<canvas class="f" width="152" height="152"></canvas><div><h2></h2><small></small><p aria-live="polite"></p></div><div class="x2" style="display:contents"></div>'; document.body.append(e);
+    e.onclick = v => { const b = v.target.closest('button'); if (b && b.dataset.k !== 'vo') this.tap(b.dataset.k, b.dataset.v); }; e.onpointerdown = v => { if (v.target.closest('[data-k=vo]')) { v.preventDefault(); this.clap(); } }; addEventListener('keydown', v => { if (this.song && !v.repeat && (v.code === 'Space' || v.code === 'Enter')) { v.preventDefault(); v.stopImmediatePropagation(); this.clap(); } }, true);
+  }
+  // ---------- the talk ----------
+  open(s) {
+    const A = this.A, G = A.G, me = A.me, w = s.w; if (this.s) return; A.stopGo(); A.closeSheets(); this.s = s; G.talk = w; w.p.upgrade?.(1); G.mode = 'talk'; A.input.on = false; A.input.keys.clear(); G.auto = false; me.v = 0; document.querySelector('#hud').classList.add('talking');
+    const q = s.q; this.box.setAttribute('aria-label', 'Trò chuyện với ' + q.n); this.box.querySelector('h2').textContent = q.n; this.box.querySelector('small').textContent = q.r; A.face(this.box.querySelector('canvas.f'), q.look, 'vui'); this.box.hidden = false; w.p.emote('chao', 'vui'); me.doll.emote('vay', 'vui'); this.line(q.hi[Math.min(this.S.of(q.id).n, 2)]); this.menu();
+  }
+  line(t, step) { const p = this.box.querySelector('p'); p.textContent = t; if (step) { const b = document.createElement('span'); b.className = 'step'; b.textContent = step; p.prepend(b); } this.s.w.p.emote('noi', 'vui'); }
+  put(h) { const e = this.box.querySelector('.x2'); e.innerHTML = h; e.querySelector('button')?.focus({ preventScroll: true }); return e; }
+  opts(L, k, cls = 'full') { return `<div class="ch">${L.map(([t, v]) => `<button type="button" class="${cls}" data-k="${k}" data-v="${v}">${esc(t)}</button>`).join('')}</div>`; }
+  menu() { const s = this.s, d = this.S.done(s); this.put(`<div class="ch"><button type="button" class="${d ? '' : 'go'}" data-k="choi">${d ? 'Chơi lại: ' : ''}${esc(s.q.play)}</button><button type="button" data-k="chuyen">Kể chuyện nghe chơi</button><button type="button" data-k="anh">Chụp chung</button><button type="button" data-k="bye">Chào nha</button></div>`); }
+  leave(quiet) { const s = this.s, A = this.A, G = A.G; if (!s) return; this.song = null; this.box.hidden = true; this.box.querySelector('.x2').innerHTML = ''; document.querySelector('#hud').classList.remove('talking'); if (G.talk === s.w) { G.talk = null; G.mode = 'play'; A.input.on = true; A.cam.clear = .6; } this.s = null; this.shoot = null; if (!quiet && !s.off) { A.bubble(s.w, 'Gặp lại sau nha!'); s.w.p.emote('vay', 'vui'); } }
+  gone(s) { if (this.s === s) this.leave(true); if (this.shoot?.s === s) this.shoot = null; }
+  tap(k, v) {
+    const s = this.s, q = s?.q; if (!s) return; if (k === 'bye') return this.leave(); if (k === 'choi') return this[{ ti: 'quiz', gio: 'quiz', lam: 'way', my: 'pose', suong: 'songs' }[q.id]](); if (k === 'menu') return this.menu();
+    if (k === 'chuyen') { const n = Math.max(1, Math.min(3, this.S.of(q.id).n + (this.S.done(s) ? 0 : 1))); s.said = ((s.said ?? n) - 1 + n) % n; this.line(q.more[s.said]); }
+    if (k === 'anh') { this.leave(true); s.pal = 1; s.next = 0; s.w.p.em = null; this.A.kit().photo('selfie'); } if (k === 'tl') this.reply(+v); if (k === 'tiep') this.ask(); if (k === 'bai') this.sing(q.songs[+v]);
+  }
+  finish(won) { const s = this.s, q = s.q, t = this.S.award(s, won); this.line(pick(won || !q.lose ? q.win : q.lose)); s.w.p.emote(won ? 'mung' : 'chao', 'vui'); this.A.me.doll.emote(won ? 'mung' : 'vo', 'vui'); for (const f of s.fans) f.p.emote('vo', 'vui'); this.menu(); if (t) this.A.toast(t); }
+  // ---------- three questions: the dish, the rhyme, the way ----------
+  quiz() { const q = this.s.q; this.r = { L: mixed(q.quiz).slice(0, 3).map(([a, o, yes, no]) => ({ t: a, o: mixed(o.map((t, i) => [t, i])), yes, no: `${no} Phải là: ${o[0]}` })), i: 0, ok: 0 }; this.line(q.ask); this.put(this.opts([['Bắt đầu', 0]], 'tiep', 'go')); }
+  way() {
+    const { q, x, z } = this.s, L = mixed(KNOWN.map(id => PLACES.find(p => p.id === id)).filter(p => p && Math.hypot(p.x - x, p.z - z) > 500)), ask = L.slice(0, 3), dial = []; for (const p of L.slice(3)) if (dial.length < 3 && dial.every(o => Math.abs(turn(bearing(x, z, o), bearing(x, z, p))) > 1.3)) dial.push(p); this.r = { L: ask.map((p, i) => { const e = eighth(bearing(x, z, p)); return { t: `${p.n} nằm ở hướng nào vậy bạn?`, dial, o: mixed([[WAY[e], 0], [WAY[(e + 2 + (Math.random() * 2 | 0)) % 8], 1], [WAY[(e + 5 + (Math.random() * 2 | 0)) % 8], 2]]), yes: q.good[i % q.good.length], no: `${pick(q.bad)} ${WAY[e]}.` }; }), i: 0, ok: 0 }; this.line(q.ask); this.put(this.opts([['Bắt đầu', 0]], 'tiep', 'go'));
+  }
+  ask() {
+    const r = this.r, q = r.L[r.i]; if (!q) { this.r = null; return this.finish(r.ok >= 2); } this.line(q.t, `${r.i + 1}/${r.L.length}`); const o = this.opts(q.o, 'tl'); if (!q.dial) { this.put(o); return; }
+    const c = this.put(`<div class="dial"><canvas width="264" height="264" role="img" aria-label="La bàn, phía trên là hướng Bắc"></canvas>${o}</div>`).querySelector('canvas'), g = c.getContext('2d'); g.translate(132, 132); g.fillStyle = '#fffaf0'; g.beginPath(); g.arc(0, 0, 128, 0, 7); g.fill(); g.strokeStyle = '#1c5fa8'; g.lineWidth = 6; g.stroke(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 26px "Be Vietnam Pro",sans-serif'; [['B', 0, -106], ['Đ', 106, 0], ['N', 0, 106], ['T', -106, 0]].forEach(([t, x, y]) => { g.fillStyle = t === 'B' ? '#d8342b' : '#103a4a'; g.fillText(t, x, y); });
+    g.fillStyle = '#d8342b'; g.beginPath(); g.arc(0, 0, 8, 0, 7); g.fill(); g.font = '700 17px "Be Vietnam Pro",sans-serif'; for (const p of q.dial) { const a = bearing(this.s.x, this.s.z, p), x = Math.sin(a) * 66, y = -Math.cos(a) * 66; g.fillStyle = '#1f9d63'; g.beginPath(); g.arc(x, y, 6, 0, 7); g.fill(); g.fillStyle = '#103a4a'; const n = p.n.replace(/,.*/, '').replace(/^(Công viên|Bãi tắm|Bến tàu|Mũi) /, ''); g.fillText(n, Math.max(-64, Math.min(64, x)), y + (y > 0 ? 20 : -18)); }
+  }
+  reply(i) { const r = this.r, q = r?.L[r.i]; if (!q || q.end) return; q.end = 1; const ok = i === 0; r.ok += ok; r.i++; this.line(ok ? q.yes : q.no, ok ? 'Đúng' : 'Chưa đúng'); this.A.sound[ok ? 'unlock' : 'locked'](); if (!ok) this.s.w.p.emote('ngac', 'vui'); this.put(this.opts([[r.i < r.L.length ? 'Câu tiếp' : 'Xem kết quả', 0]], 'tiep', 'go')); }
+  // ---------- the picture: the player walks to the right place ----------
+  pose() { const s = this.s; this.leave(true); this.shoot = { s, i: 0, t: 0 }; this.A.bubble(s.w, s.q.ask); this.A.toast('Tấm 1/3, cả người: đứng phía có nắng, xa chừng 5 đến 7 bước'); }
+  click() {
+    const h = this.shoot, s = h.s, A = this.A, why = judge(s.w, A.me, Math.atan2(SUN.x, SUN.z), h.i); A.sound.blip(2100, 0, .04, 'square', .05); A.sound.blip(1300, .06, .05, 'square', .05); A.me.a = Math.atan2(s.w.x - A.me.x, s.w.z - A.me.z); A.me.doll.emote('anh', 'vui'); if (why) { A.bubble(s.w, s.q[why]); h.t = 5; return; } h.i++; this.flash(); s.w.p.emote(['', 'vay', 'vuon', 'mung'][h.i], 'vui');
+    if (h.i < 3) { h.t = 4; A.bubble(s.w, h.i === 1 ? 'Đẹp! Giờ lại gần chút, lấy nửa người thôi nha.' : 'Tấm cuối nè, cận mặt! Mình nín thở rồi đó.'); A.toast(`Tấm ${h.i + 1}/3, ${FRAMES[h.i][0].toLowerCase()}`); return; } this.shoot = null; this.open(s); this.finish(true);
+  }
+  flash() { const e = document.createElement('div'); e.style.cssText = 'position:fixed;inset:0;z-index:6;background:#fff;pointer-events:none;opacity:.7;transition:opacity .35s'; document.body.append(e); requestAnimationFrame(() => requestAnimationFrame(() => { e.style.opacity = 0; })); setTimeout(() => e.remove(), 450); }
+  offer() { const h = this.shoot; return h && !this.A.G.ride && Math.hypot(h.s.w.x - this.A.me.x, h.s.w.z - this.A.me.z) < 10 ? { n: `Bấm máy ${h.i + 1}/3`, go: () => this.click() } : null; }
+  // ---------- the song: clap when the ring meets the button ----------
+  songs() { this.line(this.s.q.ask); this.put(this.opts(this.s.q.songs.map((b, i) => [b.n, i]), 'bai', '')); }
+  sing(b) { const B = 60000 / b.bpm; this.song = { b, B, t0: performance.now() + B * 4, i: -4, hit: new Set(), n: b.mel.length }; this.line(`“${b.n}”. Nghe nhịp nè…`); const e = this.put('<div class="beat"><button type="button" data-k="vo">Vỗ tay<i></i></button><span>Vòng chạm nút thì vỗ, hoặc bấm phím cách</span></div>'); this.song.ring = e.querySelector('i'); this.song.but = e.querySelector('button'); this.song.txt = e.querySelector('span'); this.beat(this.song); }
+  beat(o) {
+    if (this.song !== o) return; const t = (performance.now() - o.t0) / o.B, S = this.A.sound; while (o.i <= t + .06 && o.i < o.n) { const m = o.b.mel[o.i], hz = k => 440 * 2 ** ((o.b.key + k - 69) / 12); if (o.i < 0) S.blip(hz(0) * 2, 0, .05, 'triangle', .07); else { const L = o.B / 1000; S.blip(hz(m), 0, L * .95, 'triangle', .13); S.blip(hz(m) * 1.004, .02, L * .9, 'sine', .08); if (o.i % 4 === 0) { S.blip(hz(0) / 2, 0, L * 1.6, 'sine', .14); this.line(o.b.w[o.i / 4 % o.b.w.length]); } } o.i++; }
+    const f = Math.max(0, 1 - ((t % 1) + 1) % 1); o.ring.style.transform = `scale(${1 + f * .42})`; o.ring.style.opacity = t < o.n - .5 ? 1 - f * .7 : 0; o.but.classList.toggle('lit', f > .86 || f < .1); if (t > o.n + .3) { this.song = null; const won = o.hit.size >= o.n * .6; this.finish(won); this.A.toast(`Vỗ đúng ${o.hit.size}/${o.n} nhịp`); return; } requestAnimationFrame(() => this.beat(o));
+  }
+  clap() { const o = this.song; if (!o) return; const t = (performance.now() - o.t0) / o.B, i = Math.round(t), ok = Math.abs(t - i) * o.B < 210 && i >= 0 && i < o.n && !o.hit.has(i); this.A.me.doll.emote('vo', 'vui'); this.A.sound.blip(ok ? 900 : 260, 0, .04, 'square', .05); if (ok) o.hit.add(i); if (t > -.4) o.txt.textContent = ok ? `Đúng nhịp ${o.hit.size}/${o.n}` : 'Hơi lệch, nghe thêm một nhịp nha'; }
+  // ---------- every frame ----------
+  tick(dt) {
+    if (this.s && this.A.G.talk !== this.s.w) this.leave(true); const h = this.shoot; if (!h) return; const A = this.A, w = h.s.w, d = Math.hypot(w.x - A.me.x, w.z - A.me.z); if (d > 40 || h.s.off || A.G.room) { this.shoot = null; return; } if ((h.t += dt) > 7 && d < 14) { h.t = 0; const why = judge(w, A.me, Math.atan2(SUN.x, SUN.z), h.i); A.bubble(w, why ? h.s.q[why] : 'Chỗ đó đẹp nè, bấm máy đi bạn!'); }
+  }
+}
