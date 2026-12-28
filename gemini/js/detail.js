@@ -18,25 +18,51 @@ function addPosition(s) {
   s.fragmentShader = 'varying vec3 wP;\n' + NOISE + s.fragmentShader;
 }
 
+// Neutral 1x1 white fallback so materials render cleanly before CC0 WebP textures finish loading.
+const WHITE_PX = (() => {
+  const t = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
+  t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true;
+  return t;
+})();
+const TEX_LOADER = new THREE.TextureLoader();
+const loadTex = (url, out) => {
+  TEX_LOADER.load(url, t => {
+    t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 8;
+    out.value = t;
+  }, undefined, () => { /* keep neutral fallback */ });
+  return out;
+};
+
 // Layers: 0 dirt edge, 1 footpath, 2 lane, 3 main street, 4 flat pavement, 5 paint, 6 pavers, 7 kerb, 8 planting
 export function roadMaterial() {
+  const uAsphalt = loadTex('./tex/streets/asphalt.webp', { value: WHITE_PX });
+  const uFoot = loadTex('./tex/streets/footpath.webp', { value: WHITE_PX });
+  const uPaver = loadTex('./tex/streets/paver.webp', { value: WHITE_PX });
   const m = new THREE.MeshLambertMaterial({ vertexColors: true });
   m.onBeforeCompile = s => {
     addPosition(s);
+    s.uniforms.uAsphalt = uAsphalt; s.uniforms.uFoot = uFoot; s.uniforms.uPaver = uPaver;
     // Streets, pavements and markings lie centimetres apart: far away the depth buffer cannot tell them apart, so each layer is also nudged towards the eye.
     s.vertexShader = 'attribute float layer;varying float rL;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nrL=layer;gl_Position.z-=(min(layer,5.)+3.)*1.2e-6*gl_Position.w;');
-    s.fragmentShader = 'varying float rL;\n' + s.fragmentShader.replace('#include <map_fragment>', `
+    s.fragmentShader = 'uniform sampler2D uAsphalt,uFoot,uPaver;varying float rL;\n' + s.fragmentShader.replace('#include <map_fragment>', `
       vec2 q=wP.xz;float px=length(fwidth(q)),L=floor(rL+.5),k=1.;
       if(L==2.||L==3.){
         float big=vn(q*.11),mid=vn(q*.6+7.);k=.86+.2*big+.1*mid;
-        k*=1.+(h21(floor(q*42.))-.5)*.34*seen(px,.05);k*=1.+(vn(q*9.)-.5)*.16*seen(px,.2);
+        float tx=dot(texture2D(uAsphalt,q*.18).rgb,vec3(.3,.55,.15));
+        k*=mix(1.,clamp(tx*1.38,.66,1.22),seen(px,.45));
+        k*=1.+(vn(q*9.)-.5)*.14*seen(px,.2);
         vec2 c=floor(q/7.3),o=q/7.3-c;float r=h21(c+3.);
         if(r<(L==2.?.2:.09)){vec2 e=abs(o-.5-(vec2(h21(c),h21(c+9.))-.5)*.4)-vec2(.1+.12*h21(c+5.),.08+.12*h21(c+6.));k*=mix(1.,.74+.12*h21(c+2.),smoothstep(.012,-.004,max(e.x,e.y))*seen(px,1.5));}
-        float w=abs(vn(q*.55+vn(q*1.7)*.9)-.5);k*=1.-.35*smoothstep(.012,.0,w)*step(.55,vn(q*.05+40.))*seen(px,.12);
+        float w=abs(vn(q*.55+vn(q*1.7)*.9)-.5);k*=1.-.3*smoothstep(.012,.0,w)*step(.55,vn(q*.05+40.))*seen(px,.12);
       }else if(L==6.||L==4.){
         vec2 b=q/.4;b.x+=.5*mod(floor(b.y),2.);vec2 f=abs(fract(b)-.5);float g=smoothstep(.45,.49,max(f.x,f.y));
-        k=(.9+.16*vn(q*.35))*(1.+(h21(floor(b))-.5)*.2*seen(px,.45))*(1.-.32*g*seen(px,.16));
-      }else if(L==5.){k=.82+.26*vn(q*3.)*seen(px,.6)+.1;}
+        float tx=dot(texture2D(uPaver,q*.32).rgb,vec3(.3,.55,.15));
+        k=(.9+.14*vn(q*.35))*mix(1.,clamp(tx*1.18,.74,1.18),seen(px,.55))*(1.-.26*g*seen(px,.16));
+      }else if(L==1.){
+        float tx=dot(texture2D(uFoot,q*.34).rgb,vec3(.3,.55,.15));
+        k=(.88+.18*vn(q*.5))*mix(1.,clamp(tx*1.2,.72,1.18),seen(px,.5));
+      }else if(L==5.){k=.84+.22*vn(q*3.)*seen(px,.6)+.08;}
       else{k=.82+.22*vn(q*.5)+.2*(vn(q*5.)-.4)*seen(px,.3)+.24*(h21(floor(q*24.))-.5)*seen(px,.08);}
       diffuseColor.rgb*=k;`); wetten(s, '(rL>7.5||rL<.5?.35:1.)');
   };
@@ -114,15 +140,19 @@ export function weather(G, y0) {
   for (let i = 0; i < l.length; i++) if (done[i]) { l[i] = done[i] === 2 ? LAYER.paving : LAYER.plaster; if (done[i] === 1 && p[i * 3 + 1] < y0 + .7) { c[i * 3] *= .74; c[i * 3 + 1] *= .72; c[i * 3 + 2] *= .7; } } return G;
 }
 export function wallMaterial() { // one material for every wall and roof: the texture is picked per vertex
+  const uPlaster = loadTex('./tex/buildings/plaster.webp', { value: WHITE_PX });
   const n = WALLS.length, d = new Uint8Array(S * S * 4 * n), c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d', { willReadFrequently: true });
   WALLS.forEach((f, q) => { g.globalAlpha = 1; grime(g, q + 1); f(g); const s = g.getImageData(0, 0, S, S).data; for (let y = 0; y < S; y++) d.set(s.subarray(y * S * 4, (y + 1) * S * 4), (q * S + S - 1 - y) * S * 4); });
   const t = new THREE.DataArrayTexture(d, S, S, n); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true;
   const m = new THREE.MeshLambertMaterial({ vertexColors: true });
   m.onBeforeCompile = s => {
-    addPosition(s); s.uniforms.walls = { value: t };
+    addPosition(s); s.uniforms.walls = { value: t }; s.uniforms.uPlaster = uPlaster;
     s.vertexShader = 'attribute float layer;varying float vL;varying vec2 vW;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvL=layer;vW=uv;');
-    s.fragmentShader = 'uniform sampler2DArray walls;varying float vL;varying vec2 vW;\n' + s.fragmentShader.replace('#include <map_fragment>', `vec4 wT=texture(walls,vec3(vW,floor(vL+.5)));diffuseColor*=wT;
-      float px=length(fwidth(wP)),n1=vn(wP.xz*.5+wP.y*.7),n2=vn(vec2(wP.x+wP.z,wP.y)*3.1);diffuseColor.rgb*=1.+.11*(n1-.4)+.07*(n2-.5)*seen(px,.5);
+    s.fragmentShader = 'uniform sampler2DArray walls;uniform sampler2D uPlaster;varying float vL;varying vec2 vW;\n' + s.fragmentShader.replace('#include <map_fragment>', `vec4 wT=texture(walls,vec3(vW,floor(vL+.5)));diffuseColor*=wT;
+      float px=length(fwidth(wP)),n1=vn(wP.xz*.5+wP.y*.7),n2=vn(vec2(wP.x+wP.z,wP.y)*3.1);
+      float pl=dot(texture2D(uPlaster,vec2(wP.x+wP.z,wP.y)*.16).rgb,vec3(.3,.55,.15));
+      diffuseColor.rgb*=1.+.09*(n1-.4)+.06*(n2-.5)*seen(px,.5);
+      diffuseColor.rgb*=mix(1.,clamp(pl*1.12,.82,1.12),seen(px,.6)*(1.-step(.5,floor(vL+.5))*0.45));
       if(night>.02){float wl=floor(vL+.5);if(wl==6.)totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.15,.9,.6)*night;else{ // windows with somebody at home
         float gl=step(length(fwidth(wP)),6.*length(fwidth(vW)))*step(.26,(wT.b-wT.r)/(wT.b+.02))*step(wT.g,wT.b)*step(.5,wl),ho=h21(floor(vW)+floor(vColor.rg*61.)*3.+wl*7.),tn=h21(floor(vW)+11.+floor(vColor.b*37.));totalEmissiveRadiance+=gl*step(ho,lit)*night*mix(vec3(1.,.62,.26),vec3(.8,.9,1.),step(.78,tn))*(.42+.4*tn);}}`); s.uniforms.night = AIR.night; s.uniforms.lit = AIR.lit; s.fragmentShader = 'uniform float night,lit;\n' + s.fragmentShader;
   };

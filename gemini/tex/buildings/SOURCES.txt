@@ -1,0 +1,9 @@
+All from ambientCG (https://ambientcg.com), licence CC0 1.0. cN = colour divided by its mean, nN = normal xy + roughness, 512 px.
+0 Plaster001
+1 Plaster007
+2 CorrugatedSteel005
+3 RoofingTiles014A
+4 Tiles107
+5 Concrete042A
+6 Bricks059
+7 CorrugatedSteel007A
