@@ -38,6 +38,6 @@ export function helpers(bones, inv) { // hung in beside the real ones
   const H = HALF.map(([j, p, t]) => { const o = new THREE.Bone(), q = new THREE.Quaternion(); A4.copy(inv[p]).multiply(new THREE.Matrix4().copy(inv[j]).invert()).decompose(V, q, V2); o.position.copy(bones[j].position); bones[p].add(o); return { o, j, t, rest: q, at: bones[j].position.clone() }; }); return { H, list: H.map(h => h.o) };
 }
 export function follow(bones, K) { // after the pose is set: shoulders rise with the arms, helpers go part of the way
-  for (const j of [5, 8]) { const h = K.H.find(q => q.j === j), u = V.copy(bones[j + 1].position).applyQuaternion(bones[j].quaternion).normalize(), t = Math.max(0, Math.min(1, (u.y + .35) / 1.25)), e = t * t * (3 - 2 * t), s = Math.sign(h.at.x) || 1, l = h.at.length(); bones[j].position.set(h.at.x - s * l * .07 * e, h.at.y + l * .15 * e, h.at.z + l * .05 * Math.max(0, u.z) * (1 - e)); }
+  for (const j of [5, 8]) { const h = K.H.find(q => q.j === j), u = V.copy(bones[j + 1].position).applyQuaternion(bones[j].quaternion).normalize(), t = Math.max(0, Math.min(1, (u.y - .12) / .78)), e = t * t * (3 - 2 * t), s = Math.sign(h.at.x) || 1, l = h.at.length(); bones[j].position.set(h.at.x - s * l * .06 * e, h.at.y + l * .11 * e, h.at.z + l * .04 * Math.max(0, u.z) * (1 - e)); }
   for (const h of K.H) { h.o.position.copy(bones[h.j].position); h.o.quaternion.copy(h.rest).slerp(Q.copy(bones[h.j].quaternion), h.t); }
 }

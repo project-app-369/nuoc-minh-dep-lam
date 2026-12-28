@@ -91,3 +91,34 @@ export function artGeometries() { // stone sculptures on low plinths, three shap
   const s = rgb('#d9d4c8'), d = rgb('#a8a297'), P = () => new Geo().add(new THREE.BoxGeometry(1.7, .5, 1.7), at(0, .25, 0), d), K = (r, t) => new THREE.TorusGeometry(r, t, 9, 24);
   return [P().add(K(.75, .24), at(0, 1.55, 0, 0, .3), s).add(new THREE.SphereGeometry(.3, 12, 9), at(0, 1.55, 0), s), P().add(new THREE.LatheGeometry([[0, 0], [.55, .1], [.42, .8], [.62, 1.4], [.3, 2], [.38, 2.4], [0, 2.75]].map(p => new THREE.Vector2(p[0], p[1])), 18), at(0, .5, 0, 0, 0, .06), s), P().add(new THREE.CapsuleGeometry(.24, 1.5, 4, 10), at(-.28, 1.5, 0, 0, 0, .28), s).add(new THREE.CapsuleGeometry(.22, 1.2, 4, 10), at(.32, 1.35, .05, 0, 0, -.32), s).add(new THREE.SphereGeometry(.3, 12, 9), at(.02, 2.65, 0), s)].map(g => g.build());
 }
+export function vendingGeometry() { // tủ nước tự động ven đường
+  const g = new Geo(), body = rgb('#1b6fa8'), trim = rgb('#f2f6fa'), win = rgb('#d9f2ff'), dark = rgb('#1c2a33');
+  g.add(Bx(.96, 1.92, .72), at(0, .96, 0), body);
+  g.add(Bx(1.0, .08, .76), at(0, 1.96, 0), trim);
+  g.add(Bx(.68, .92, .06), at(-.08, 1.25, .36), win);
+  const cans = ['#e4483a', '#3fa86b', '#f2b82c', '#2c8cd6', '#f4729c'];
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 5; c++) g.add(Cy(.04, .04, .11, 6), at(-.32 + c * .12, .94 + r * .22, .38), rgb(cans[(r * 3 + c) % cans.length]));
+  g.add(Bx(.66, .24, .08), at(-.08, .42, .35), dark); // khay lấy nước
+  g.add(Bx(.16, .42, .06), at(.36, 1.18, .36), rgb('#2a3b47')); // bảng nút chọn
+  g.add(Bx(.1, .06, .02), at(.36, 1.32, .4), rgb('#7cf59b')); // màn hình giá
+  g.add(Bx(.92, .16, .04), at(0, 1.82, .365), rgb('#ffd24a')); // bảng tên sáng
+  return g.build();
+}
+export function drinkStallGeometry() { // quán nước vỉa hè / xe nước mía & cà phê
+  const g = new Geo(), wood = rgb('#8a5a36'), top = rgb('#f4ede0'), steel = rgb('#cfd7dc'), red = rgb('#d8443a'), yel = rgb('#ffd24a'), blu = rgb('#1f6fb0');
+  g.add(Bx(1.5, .92, .74), at(0, .54, 0), wood);
+  g.add(Bx(1.62, .06, .84), at(0, 1.03, 0), top);
+  for (const x of [-.7, .7]) for (const z of [-.32, .32]) g.add(Bx(.05, 1.35, .05), at(x, 1.7, z), steel);
+  // mái che sọc
+  for (let i = 0; i < 6; i++) g.add(Bx(.31, .05, 1.15), at(-.77 + i * .31, 2.38, .08, .12), i % 2 ? top : red);
+  g.add(Bx(1.55, .28, .04), at(0, 2.18, .58), yel);
+  // thùng đá & ly nước trên quầy
+  g.add(Bx(.44, .34, .34), at(-.42, 1.23, .02), blu);
+  g.add(Cy(.05, .04, .14, 7), at(.12, 1.13, .12), rgb('#f7d58b'));
+  g.add(Cy(.05, .04, .14, 7), at(.28, 1.13, .12), rgb('#6b4226'));
+  g.add(Cy(.1, .09, .24, 8), at(.52, 1.18, -.08), rgb('#a7e6b2'));
+  // 2 ghế đẩu nhựa thấp cho khách
+  for (const x of [-.48, .48]) { g.add(Bx(.28, .05, .28), at(x, .32, .74), blu); for (const a of [-.1, .1]) for (const b of [-.1, .1]) g.add(Bx(.03, .32, .03), at(x + a, .16, .74 + b), blu); }
+  return g.build();
+}
+

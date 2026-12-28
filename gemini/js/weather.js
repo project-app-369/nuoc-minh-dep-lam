@@ -92,8 +92,11 @@ export class Weather extends Out {
     for (let i = 0; i < n; i++) { const q = L[i][1]; P.setXYZ(i, q[0], q[1], q[2]); K.setXYZW(i, 1, .62, .25, q[3] || 1.5); } P.needsUpdate = K.needsUpdate = true; this.dots.geometry.setDrawRange(0, n); let k = 0; for (const [d, q] of L) { if (k >= 64 || d > 230) break; if (q[4]) continue; this.lie(this.pool, k++, q[0], q[2], 19, 19, 0); } this.pool.count = k; this.pool.instanceMatrix.needsUpdate = true;
   }
   traffic() {
-    const G = this.A.G, me = this.A.me, P = this.cars.geometry.attributes.position, K = this.cars.geometry.attributes.c; let n = 0, b = 0; const dot = (x, y, z, r, g, l, s) => { if (n < this.cars.max) { P.setXYZ(n, x, y, z); K.setXYZW(n++, r, g, l, s); } }, L = []; if (G.ride) L.push([G.ride, 0]); for (const v of G.crowd.traffic) if (v.root.visible) { const d = Math.hypot(v.x - me.x, v.z - me.z); if (d < 230) L.push([v, d]); } L.sort((p, q) => p[1] - q[1]);
-    const eye = this.A.camera.position, blink = G.t % .8 < .45; for (const [v, d] of L) { const s = Math.sin(v.a), c = Math.cos(v.a), car = v.kind === 'car', f = shine(v, G, eye, dot, blink); if (f && !v.down && d < 75 && b < 40) this.lie(this.beam, b++, v.x, v.z, car ? 6.5 : 4.6, car ? 15 : 11.5, v.a, (car ? 7.5 : 5.75) + f - .8); }
+    const G = this.A.G, me = this.A.me, P = this.cars.geometry.attributes.position, K = this.cars.geometry.attributes.c; let n = 0, b = 0; const dot = (x, y, z, r, g, l, s) => { if (n < this.cars.max) { P.setXYZ(n, x, y, z); K.setXYZW(n++, r, g, l, s); } }, L = [], seen = new Set();
+    const pushV = v => { if (!v || seen.has(v) || !v.root?.visible) return; const d = v === G.ride ? 0 : Math.hypot(v.x - me.x, v.z - me.z); if (d < 230) { seen.add(v); L.push([v, d]); } };
+    if (G.ride) pushV(G.ride); for (const v of G.vehicles || []) pushV(v); for (const v of G.crowd?.traffic || []) pushV(v); L.sort((p, q) => p[1] - q[1]);
+    const eye = this.A.camera.position, blink = G.t % .8 < .45;
+    for (const [v, d] of L) { const car = v.kind === 'car', h = shine(v, G, eye, dot, blink); if (h && !v.down && d < 75 && b < 40) this.lie(this.beam, b++, h.hx, h.hz, car ? 6.5 : 4.6, car ? 15 : 11.5, h.ang, car ? 6.9 : 5.2); }
     P.needsUpdate = K.needsUpdate = true; this.cars.geometry.setDrawRange(0, n); this.beam.count = b; this.beam.instanceMatrix.needsUpdate = true;
   }
 

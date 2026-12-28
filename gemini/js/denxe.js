@@ -20,13 +20,17 @@ export function signal(v, G) { // 1 left, -1 right, 0 none
   if (v === G.ride) { const R = G.route; if (G.auto && R) { if (R.pull !== undefined && R.pull - R.s < 26) return -1; const t = R.turns.find(t => t.s > R.s - 4 && t.s < R.s + 24); if (t) return t.d > 0 ? 1 : -1; } return Math.abs(v.r || 0) > .32 && Math.abs(v.v) > 1 ? Math.sign(v.r) : 0; }
   const p = v.path, n = p?.nx; if (v.sig) return v.sig; if (!n || n.back || p.end - p.s > 22 || !n.e) return 0; const [dx, dz] = p.way(p.a, p.e), [ex, ez] = p.way(p.e[0], n.e), c = dx * ez - dz * ex; return Math.abs(c) > .5 ? c > 0 ? -1 : 1 : 0;
 }
-export function shine(v, G, eye, dot, blink) { // puts a light on each lamp; returns how far ahead of the middle the headlights sit
-  const L = lampsOf(v), car = v.kind === 'car', push = /xichlo/.test(v.type), slow = (v.acc || 0) < -1 || Math.abs(v.v || 0) < .5, turn = blink ? signal(v, G) : 0, s = Math.sin(v.a), c = Math.cos(v.a); let ahead = 0, was = null;
+export function shine(v, G, eye, dot, blink) { // puts a light on each lamp; returns headlight origin and angle aligned with vehicle motion
+  const L = lampsOf(v), car = v.kind === 'car', push = /xichlo/.test(v.type), slow = (v.acc || 0) < -1 || Math.abs(v.v || 0) < .5, turn = blink ? signal(v, G) : 0, steer = !car && v.fork ? v.fork.rotation.y : 0, ang = v.a + steer * .65, s = Math.sin(v.a), c = Math.cos(v.a);
+  if (v.root) v.root.updateMatrixWorld(true);
+  let ahead = 0, hCount = 0, hx = 0, hz = 0;
   for (const q of L) {
-    if (q.k === 'turn' && q.side !== turn) continue; if (q.o !== was) { q.o.updateWorldMatrix(true, false); was = q.o; } V.copy(q.p).applyMatrix4(q.o.matrixWorld); if (q.k === 'head') ahead = Math.max(ahead, (V.x - v.x) * s + (V.z - v.z) * c);
+    if (q.k === 'turn' && q.side !== turn) continue;
+    V.copy(q.p).applyMatrix4(q.o.matrixWorld);
+    if (q.k === 'head') { ahead = Math.max(ahead, (V.x - v.x) * s + (V.z - v.z) * c); hx += V.x; hz += V.z; hCount++; }
     N.subVectors(eye, V).normalize(); const see = Math.min(1, Math.max(0, (N.x * s + N.z * c) * q.f * 1.25 + .3)); if (see <= 0) continue;
     if (push) { if (q.k === 'tail') dot(V.x, V.y, V.z, .4 * see, .03, .02, .14); } // pedalled by hand: only a reflector
     else if (q.k === 'head') dot(V.x, V.y, V.z, see, .93 * see, .76 * see, car ? .72 : .62); else if (q.k === 'tail') dot(V.x, V.y, V.z, (slow ? 1 : .5) * see, .05 * see, .03 * see, slow ? .5 : .3); else dot(V.x, V.y, V.z, see, .5 * see, .06 * see, .34);
   }
-  return push ? 0 : ahead;
+  return push || !ahead ? null : { ahead, hx: hCount ? hx / hCount : v.x + s * ahead, hz: hCount ? hz / hCount : v.z + c * ahead, ang };
 }

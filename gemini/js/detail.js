@@ -50,27 +50,27 @@ export function roadMaterial() {
     s.fragmentShader = 'uniform sampler2D uAsphalt,uFoot,uPaver,uKerb,uGravel;varying float rL;\n' + s.fragmentShader.replace('#include <map_fragment>', `
       vec2 q=wP.xz;float px=length(fwidth(q)),L=floor(rL+.5),k=1.;
       if(L==2.||L==3.){
-        float big=vn(q*.11),mid=vn(q*.6+7.);k=.86+.2*big+.1*mid;
-        float tx=dot(texture2D(uAsphalt,q*.18).rgb,vec3(.3,.55,.15));
-        k*=mix(1.,clamp(tx*1.38,.66,1.22),seen(px,.45));
-        k*=1.+(vn(q*9.)-.5)*.14*seen(px,.2);
+        float big=vn(q*.11),mid=vn(q*.6+7.);k=.86+.18*big+.08*mid;
+        float tx=dot(texture2D(uAsphalt,q*.16).rgb,vec3(.3,.55,.15));
+        k*=mix(1.,clamp(tx*1.32,.58,1.26),seen(px,.68));
+        k*=1.+(vn(q*9.)-.5)*.14*seen(px,.22);
         vec2 c=floor(q/7.3),o=q/7.3-c;float r=h21(c+3.);
-        if(r<(L==2.?.2:.09)){vec2 e=abs(o-.5-(vec2(h21(c),h21(c+9.))-.5)*.4)-vec2(.1+.12*h21(c+5.),.08+.12*h21(c+6.));k*=mix(1.,.74+.12*h21(c+2.),smoothstep(.012,-.004,max(e.x,e.y))*seen(px,1.5));}
+        if(r<(L==2.?.2:.09)){vec2 e=abs(o-.5-(vec2(h21(c),h21(c+9.))-.5)*.4)-vec2(.1+.12*h21(c+5.),.08+.12*h21(c+6.));k*=mix(1.,.72+.12*h21(c+2.),smoothstep(.012,-.004,max(e.x,e.y))*seen(px,1.5));}
         float w=abs(vn(q*.55+vn(q*1.7)*.9)-.5);k*=1.-.3*smoothstep(.012,.0,w)*step(.55,vn(q*.05+40.))*seen(px,.12);
       }else if(L==6.||L==4.){
         vec2 b=q/.42;b.x+=.5*mod(floor(b.y),2.);vec2 f=abs(fract(b)-.5);float g=smoothstep(.44,.49,max(f.x,f.y));
-        float tx=dot(texture2D(uPaver,q*.55).rgb,vec3(.3,.55,.15));
-        k=(.92+.1*vn(q*.35))*mix(1.,clamp(tx*1.16,.64,1.24),seen(px,.9))*(1.-.22*g*seen(px,.22))*(1.+(h21(floor(b))-.5)*.12*seen(px,.4));
+        float tx=dot(texture2D(uPaver,q*.48).rgb,vec3(.3,.55,.15));
+        k=(.92+.1*vn(q*.35))*mix(1.,clamp(tx*1.18,.58,1.26),seen(px,1.0))*(1.-.22*g*seen(px,.25))*(1.+(h21(floor(b))-.5)*.12*seen(px,.4));
       }else if(L==1.){
-        float tx=dot(texture2D(uFoot,q*.34).rgb,vec3(.3,.55,.15));
-        k=(.89+.16*vn(q*.5))*mix(1.,clamp(tx*1.18,.74,1.16),seen(px,.55));
+        float tx=dot(texture2D(uFoot,q*.32).rgb,vec3(.3,.55,.15));
+        k=(.89+.14*vn(q*.5))*mix(1.,clamp(tx*1.22,.64,1.24),seen(px,.72));
       }else if(L==7.){
-        float tx=dot(texture2D(uKerb,q*.45).rgb,vec3(.3,.55,.15));
-        k=(.9+.12*vn(q*.7))*mix(1.,clamp(tx*1.14,.74,1.14),seen(px,.45));
+        float tx=dot(texture2D(uKerb,q*.42).rgb,vec3(.3,.55,.15));
+        k=(.9+.12*vn(q*.7))*mix(1.,clamp(tx*1.2,.64,1.22),seen(px,.62));
       }else if(L==5.){k=.84+.22*vn(q*3.)*seen(px,.6)+.08;}
       else{
-        float tv=dot(texture2D(uGravel,q*.35).rgb,vec3(.3,.55,.15));
-        k=(.84+.18*vn(q*.5))*mix(1.,clamp(tv*1.28,.66,1.24),seen(px,.65));
+        float tv=dot(texture2D(uGravel,q*.32).rgb,vec3(.3,.55,.15));
+        k=(.84+.16*vn(q*.5))*mix(1.,clamp(tv*1.28,.6,1.26),seen(px,.8));
       }
       diffuseColor.rgb*=k;`); wetten(s, '(rL>7.5||rL<.5?.35:1.)');
   };
@@ -183,20 +183,20 @@ export function wallMaterial() { // one material for every wall and roof: the te
       vec2 wallUv=vec2(wP.x+wP.z,wP.y)*.16;
       float age=smoothstep(.35,.72,vn(floor(vColor.rg*31.)*.13+wP.xz*.04));
       float pl=mix(dot(texture2D(uPlaster,wallUv).rgb,vec3(.3,.55,.15)),dot(texture2D(uPlasterOld,wallUv).rgb,vec3(.3,.55,.15)),age);
-      if(wl==7.){ float rt=dot(texture2D(uTile,vW*.9).rgb,vec3(.3,.55,.15)); diffuseColor.rgb*=mix(1.,clamp(rt*1.2,.72,1.22),seen(px,.8)); }
-      else if(wl==8.){ float rs=mix(dot(texture2D(uSheet,vW*.8).rgb,vec3(.3,.55,.15)),dot(texture2D(uSheetOld,vW*.8).rgb,vec3(.3,.55,.15)),age*.7); diffuseColor.rgb*=mix(1.,clamp(rs*1.16,.72,1.22),seen(px,.75)); }
+      if(wl==7.){ float rt=dot(texture2D(uTile,vW*.9).rgb,vec3(.3,.55,.15)); diffuseColor.rgb*=mix(1.,clamp(rt*1.24,.62,1.26),seen(px,1.0)); }
+      else if(wl==8.){ float rs=mix(dot(texture2D(uSheet,vW*.8).rgb,vec3(.3,.55,.15)),dot(texture2D(uSheetOld,vW*.8).rgb,vec3(.3,.55,.15)),age*.7); diffuseColor.rgb*=mix(1.,clamp(rs*1.2,.62,1.26),seen(px,.95)); }
       else if(wl==9.){
-        float warm=smoothstep(.04,.16,diffuseColor.r-diffuseColor.b)*step(.35,age);
-        float rc=dot(texture2D(uConc,wallUv*1.35).rgb,vec3(.3,.55,.15));
-        float rb=dot(texture2D(uBrick,wallUv*1.65).rgb,vec3(.3,.55,.15));
-        diffuseColor.rgb*=mix(1.,clamp(mix(rc,rb,warm*.65)*1.16,.7,1.18),seen(px,.65));
+        float warm=smoothstep(.03,.14,diffuseColor.r-diffuseColor.b)*step(.3,age);
+        float rc=dot(texture2D(uConc,wallUv*1.25).rgb,vec3(.3,.55,.15));
+        float rb=dot(texture2D(uBrick,wallUv*1.55).rgb,vec3(.3,.55,.15));
+        diffuseColor.rgb*=mix(1.,clamp(mix(rc,rb,warm*.8)*1.2,.6,1.24),seen(px,.95));
       }
-      else if(wl==10.){ float wt=dot(texture2D(uWallTile,wallUv*1.6).rgb,vec3(.3,.55,.15)); diffuseColor.rgb*=mix(1.,clamp(wt*1.14,.82,1.14),seen(px,.7)); }
-      else if(wl==12.){ float po=dot(texture2D(uPlasterOld,wallUv*1.1).rgb,vec3(.3,.55,.15)); diffuseColor.rgb*=mix(1.,clamp(po*1.16,.76,1.16),seen(px,.65)); }
-      else if(wl==13.){ float rc=dot(texture2D(uConc,wP.xz*.22).rgb,vec3(.3,.55,.15)); diffuseColor.rgb*=mix(1.,clamp(rc*1.16,.76,1.16),seen(px,.65)); }
-      else if(wl==11.){ float wd=dot(texture2D(uWood,wallUv*2.2).rgb,vec3(.3,.55,.15)); diffuseColor.rgb*=mix(1.,clamp(wd*1.18,.78,1.18),seen(px,.5)); }
-      else { diffuseColor.rgb*=mix(1.,clamp(pl*1.14,.8,1.14),seen(px,.6)*(1.-step(.5,wl)*.42)); }
-      diffuseColor.rgb*=1.+.08*(n1-.4)+.05*(n2-.5)*seen(px,.5);
+      else if(wl==10.){ float wt=dot(texture2D(uWallTile,wallUv*1.5).rgb,vec3(.3,.55,.15)); diffuseColor.rgb*=mix(1.,clamp(wt*1.18,.72,1.2),seen(px,.95)); }
+      else if(wl==12.){ float po=dot(texture2D(uPlasterOld,wallUv*1.05).rgb,vec3(.3,.55,.15)); diffuseColor.rgb*=mix(1.,clamp(po*1.2,.68,1.22),seen(px,.9)); }
+      else if(wl==13.){ float rc=dot(texture2D(uConc,wP.xz*.2).rgb,vec3(.3,.55,.15)); diffuseColor.rgb*=mix(1.,clamp(rc*1.2,.68,1.22),seen(px,.9)); }
+      else if(wl==11.){ float wd=dot(texture2D(uWood,wallUv*2.0).rgb,vec3(.3,.55,.15)); diffuseColor.rgb*=mix(1.,clamp(wd*1.22,.7,1.24),seen(px,.7)); }
+      else { diffuseColor.rgb*=mix(1.,clamp(pl*1.18,.7,1.2),seen(px,.9)*(1.-step(.5,wl)*.38)); }
+      diffuseColor.rgb*=1.+.09*(n1-.4)+.06*(n2-.5)*seen(px,.5);
       if(night>.02){if(wl==6.)totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.15,.9,.6)*night;else{ // windows with somebody at home
         float gl=step(length(fwidth(wP)),6.*length(fwidth(vW)))*step(.26,(wT.b-wT.r)/(wT.b+.02))*step(wT.g,wT.b)*step(.5,wl),ho=h21(floor(vW)+floor(vColor.rg*61.)*3.+wl*7.),tn=h21(floor(vW)+11.+floor(vColor.b*37.));totalEmissiveRadiance+=gl*step(ho,lit)*night*mix(vec3(1.,.62,.26),vec3(.8,.9,1.),step(.78,tn))*(.42+.4*tn);}}`); s.uniforms.night = AIR.night; s.uniforms.lit = AIR.lit; s.fragmentShader = 'uniform float night,lit;\n' + s.fragmentShader;
   };

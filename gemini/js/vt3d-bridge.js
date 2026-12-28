@@ -239,22 +239,29 @@ function buildSiteMesh(W, id, site, build, dist, small, hi, keepRoad) {
       g.restore();
       return [x / 2048, 1 - (y + h) / 2048, (x + w) / 2048, 1 - y / 2048];
     },
-    sign(text, { w = 512, h = 96, bg = '#b3202a', fg = '#ffffff', font = 'bold', fit = 0.86 } = {}) {
+    sign(text, { w = 512, h = 96, bg = '#b3202a', fg = '#ffffff', font = 'bold', fit = 0.88 } = {}) {
       return kit.paint(w, h, c => {
         c.fillStyle = bg;
         c.fillRect(-4, -4, w + 8, h + 8);
+        c.strokeStyle = 'rgba(255,255,255,0.22)';
+        c.lineWidth = Math.max(2, h * 0.035);
+        c.strokeRect(c.lineWidth, c.lineWidth, w - c.lineWidth * 2, h - c.lineWidth * 2);
         c.fillStyle = fg;
         c.textAlign = 'center';
         c.textBaseline = 'middle';
+        c.shadowColor = 'rgba(0,0,0,0.28)';
+        c.shadowBlur = Math.max(1, h * 0.04);
+        c.shadowOffsetY = Math.max(1, h * 0.02);
         const l = [text].flat();
         l.forEach((t, i) => {
           const H = h / l.length;
           let s = H * 0.74;
           c.font = `${font} ${s}px "Be Vietnam Pro", Arial, sans-serif`;
-          s *= Math.min(1, w * fit / Math.max(1, c.measureText(t).width));
+          s = Math.max(10, s * Math.min(1, w * fit / Math.max(1, c.measureText(t).width)));
           c.font = `${font} ${s}px "Be Vietnam Pro", Arial, sans-serif`;
-          c.fillText(t, w / 2, H * (i + 0.54));
+          c.fillText(t, w / 2, H * (i + 0.53));
         });
+        c.shadowColor = 'transparent';
       });
     },
     post(lx, lz, r = 0.3) { posts.push([X + lx, Z + lz, r]); },
