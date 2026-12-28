@@ -7,7 +7,7 @@ import { sizeOf } from './xepho.js';
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), FEET = new Set(['footway', 'path', 'steps', 'pedestrian']);
 export const LEO = .3; // share of riders who take the pavement when nothing moves in the rush hour (asked for by the owner of the game)
 export const rush = (h = gameTime().h) => h >= 6.5 && h < 8.5 || h >= 16.5 && h < 19;
-const TT = [.4, .8, 1.3, 1.9, 2.6, 3.4], SEE = 38;
+const TT = [.35, .75, 1.25, 1.85, 2.55, 3.4, 4.2], SEE = 44;
 // what each sort of driver is like: a = pulls away, b = brakes, T = seconds kept to the one in front, gap = metres left standing, side = room wanted beside, bend = tightest curve (1/m), twist = how quickly the bars turn, lat = how fast it changes line
 const WAYS = { bike: { a: 2.6, b: 4.2, T: .7, gap: .55, side: .17, bend: .36, twist: 1.5, lat: 1.5, look: .16 }, car: { a: 1.9, b: 3.6, T: 1.15, gap: 1.3, side: .32, bend: .2, twist: .55, lat: .9, look: .22 }, big: { a: 1.2, b: 3, T: 1.5, gap: 1.8, side: .4, bend: .135, twist: .35, lat: .7, look: .26 } };
 const wayOf = v => WAYS[v.kind === 'bike' ? 'bike' : v.spec.long ? 'big' : 'car'];
@@ -22,7 +22,7 @@ function around(C, v, me, ride, X, Z, a) {
     const ex = o.x - X, ez = o.z - Z; if (ex > SEE || ex < -SEE || ez > SEE || ez < -SEE) return; const f = ex * s + ez * c, q = -ex * c + ez * s; if (f < -7 || f > SEE || q > 14 || q < -14) return; const A = (o.a || 0) - a, sa = Math.sin(A), ca = Math.cos(A), sp = o.v || 0; N.push({ o, f, q, vf: sp * ca, vq: -sp * sa, L: Math.abs(ca) * hl + Math.abs(sa) * hw, B: Math.abs(sa) * hl + Math.abs(ca) * hw, w });
   };
   for (const o of C.traffic) if (o !== v && !(o.rider && !o.rider.mesh) && o.hl) { if (v.way > 0 && (o.keep || o.go || o.jt > 4)) continue; add(o, o.hl, o.hw, 1); }
-  for (const o of C.hooks?.parked || []) if (o !== ride) add(o, ...sizeOf(o), 1); add(ride || me, ...(ride ? sizeOf(ride) : [.35, .35]), ride ? 1 : 2); for (const o of C.list) add(o, .3, .3, 2); return N;
+  for (const o of C.hooks?.parked || []) if (o !== ride) add(o, ...sizeOf(o), 1); add(ride || me, ...(ride ? sizeOf(ride) : [.35, .35]), ride ? 1 : 2); for (const o of C.list) add(o, .3, .3, 2); for (const o of C.obstacles || []) add(o, o.r || .7, o.r || .7, 2); return N;
 }
 const swap = (t, lr, from, to) => { const d = to - from, r = lr * Math.max(0, t - .1); return Math.abs(d) <= r ? to : from + Math.sign(d) * r; };
 

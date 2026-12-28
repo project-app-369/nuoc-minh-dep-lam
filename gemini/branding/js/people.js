@@ -17,6 +17,19 @@ import { start, drive as steerOn, pose, rush } from './lach.js';
 const pick = a => a[Math.random() * a.length | 0], wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 // a fixed cast, so body shapes and faces are built once and shared
 const CAST = { be: 12, thieu: 10, lon: 34, gia: 14 }; for (const a in CAST) CAST[a] = Array.from({ length: CAST[a] }, (_, i) => randomLook(Math.random, a, i % 2));
+const PE_COLORS = [['#1685c9', '#1e293b'], ['#1f9d63', '#1e293b'], ['#f7b118', '#1f2937'], ['#d8342b', '#1e293b']];
+const BAG_COLORS = ['#1685c9', '#f7b118', '#e8442e', '#3fae6b', '#f0567d', '#22252b'];
+export const studentLook = (f = Math.random() < .5 ? 1 : 0, age = Math.random() < .45 ? 'be' : 'thieu') => {
+  const base = randomLook(Math.random, age, f), mode = Math.random();
+  const bag = Math.random() < .88 ? pick(BAG_COLORS) : '';
+  const glasses = Math.random() < .28 ? 1 : 0;
+  if (mode < .36) return { ...base, f, age, ao: 'hocsinh', topC: '#fffaf0', botC: '#1e3a8a', quan: 'dai', giay: pick(['trang', 'den', 'xanh']), print: '', bag, glasses, cane: 0, hat: '' }; // white shirt tucked + navy pants
+  if (mode < .62) return { ...base, f, age, ao: 'somi', topC: '#fffaf0', botC: pick(['#1e3a8a', '#262a33']), quan: f ? 'lung' : 'dai', giay: pick(['trang', 'den']), print: '', bag, glasses, cane: 0, hat: '' }; // untucked/casual white shirt + dark pants/skirt look
+  if (mode < .84) { const [tc, bc] = pick(PE_COLORS); return { ...base, f, age, ao: 'sot', topC: tc, botC: bc, quan: 'dai', giay: pick(['trang', 'do', 'xanh']), print: 'soc', printC: '#fffaf0', bag, glasses, cane: 0, hat: '' }; } // PE uniform with long track pants
+  const [tc, bc] = pick(PE_COLORS); return { ...base, f, age, ao: 'lung', topC: tc, botC: bc, quan: 'sot', giay: 'trang', print: '', bag, glasses, cane: 0, hat: '' }; // PE uniform with shorts
+};
+for (let i = 0; i < 6; i++) CAST.thieu.push(studentLook(i % 2, 'thieu'));
+for (let i = 0; i < 6; i++) CAST.be.push(studentLook(i % 2, 'be'));
 const RIDERS = [...CAST.thieu.slice(0, 5), ...CAST.lon.slice(0, 11), ...CAST.gia.slice(0, 3)].map(l => ({ ...l, hat: 'baohiem', cane: 0 })), DRIVERS = CAST.lon.concat(CAST.gia).filter(l => !l.f).map(l => ({ ...l, hat: Math.random() < .6 ? 'nonla' : 'luoitrai', cane: 0, bag: '' })), ages = () => { const q = Math.random(); return q < .22 ? 'thieu' : q < .76 ? 'lon' : 'gia'; };
 // sets a person down on a seat, whatever their height
 export const sit = (p, seat) => { p.root.position.set(seat[0], seat[1] + .9 - p.hipY, seat[2]); p.root.rotation.set(0, 0, 0); };
@@ -97,14 +110,16 @@ export class Crowd {
   }
   lane(e, bike, hug) { const r = e[2], w = r.w; if (!bike) return r.o ? w * (w > 7 && hug < .5 ? -.12 : .2) : w >= 11 ? w * .36 : Math.max(0, Math.min(Math.max(w * .25, 1.2), w / 2 - 1.15)); return Math.min(w / 2 - .45, r.o ? w * (.05 + hug * .35) : w * (.24 + hug * .17)); } // everybody keeps right; motorbikes nearer the kerb
   // ---------- finding a way round ----------
-  crowdNear(w, me, ride) { // everything that moves or stands within a few steps
-    const A = []; for (const o of this.list) if (o !== w && Math.abs(o.x - w.x) < 5 && Math.abs(o.z - w.z) < 5 && o !== w.lead && o.lead !== w) A.push([o.x, o.z, Math.sin(o.a) * o.v, Math.cos(o.a) * o.v, .3]);
-    if (!ride) A.push([me.x, me.z, Math.sin(me.a) * (me.v || 0), Math.cos(me.a) * (me.v || 0), .42]); for (const L of [this.traffic, this.hooks?.parked || []]) for (const v of L) if (Math.abs(v.x - w.x) < 9 && Math.abs(v.z - w.z) < 9) { const s = Math.sin(v.a), c = Math.cos(v.a), h = v.spec.half, r = v.kind === 'car' ? 1.05 : .5; for (const k of v.kind === 'car' ? [-1, 0, 1] : [-.6, .6]) A.push([v.x + s * h * k, v.z + c * h * k, s * v.v, c * v.v, r]); } return A;
+  crowdNear(w, me, ride) { // everything that moves or stands within a few steps (plus street vendor carts & signs)
+    const A = []; for (const o of this.list) if (o !== w && Math.abs(o.x - w.x) < 7 && Math.abs(o.z - w.z) < 7 && o !== w.lead && o.lead !== w) A.push([o.x, o.z, Math.sin(o.a) * o.v, Math.cos(o.a) * o.v, .32]);
+    if (!ride) A.push([me.x, me.z, Math.sin(me.a) * (me.v || 0), Math.cos(me.a) * (me.v || 0), .44]);
+    for (const o of this.obstacles || []) if (Math.abs(o.x - w.x) < 8 && Math.abs(o.z - w.z) < 8) A.push([o.x, o.z, 0, 0, o.r || .75]);
+    for (const L of [this.traffic, this.hooks?.parked || []]) for (const v of L) if (Math.abs(v.x - w.x) < 11 && Math.abs(v.z - w.z) < 11) { const s = Math.sin(v.a), c = Math.cos(v.a), h = v.spec.half, r = v.kind === 'car' ? 1.1 : .55; for (const k of v.kind === 'car' ? [-1, 0, 1] : [-.6, .6]) A.push([v.x + s * h * k, v.z + c * h * k, s * v.v, c * v.v, r]); } return A;
   }
-  steer(w, want, A, near) { // look at several headings and take the one that stays free with the least turning
-    let best = want, bc = 1e9, hit = false; const W = this.W, sp = Math.max(.8, w.pace), q = { x: 0, z: 0 }; for (const t of [0, .35, -.35, .7, -.7, 1.1, -1.1, 1.6, -1.6, 2.2, -2.2]) {
-      const a = want + t, s = Math.sin(a), c = Math.cos(a); let k = Math.abs(t) * .9 + (w.bend && Math.sign(t) === -w.bend ? .7 : 0); for (const m of [.55, 1.1, 1.8]) { q.x = w.x + s * m; q.z = w.z + c * m; const x = q.x, z = q.z; if (W.resolve(q, .27) && Math.hypot(q.x - x, q.z - z) > .05) { k += m < .8 ? 9 : m < 1.3 ? 4 : 1.5; break; } }
-      for (const [ox, oz, vx, vz, r] of A) { const ex = ox - w.x, ez = oz - w.z, ux = s * sp - vx, uz = c * sp - vz, u2 = ux * ux + uz * uz || 1e-3, T = clamp((ex * ux + ez * uz) / u2, 0, 2.6), d = Math.hypot(ex - ux * T, ez - uz * T), R = r + .34; if (d < R && (ex * s + ez * c) > -.1) k += (1.2 - T * .33) * 6 * (1.15 - d / R); }
+  steer(w, want, A, near) { // look at several headings and take the one that stays free with predictive TTC and right-hand bias
+    let best = want, bc = 1e9, hit = false; const W = this.W, sp = Math.max(.8, w.pace), q = { x: 0, z: 0 }; for (const t of [0, .32, -.32, .68, -.68, 1.08, -1.08, 1.55, -1.55, 2.15, -2.15]) {
+      const a = want + t, s = Math.sin(a), c = Math.cos(a); let k = Math.abs(t) * .85 + (t < 0 ? .08 : 0) + (w.bend && Math.sign(t) === -w.bend ? .75 : 0); for (const m of [.55, 1.1, 1.8, 2.5]) { q.x = w.x + s * m; q.z = w.z + c * m; const x = q.x, z = q.z; if (W.resolve(q, .27) && Math.hypot(q.x - x, q.z - z) > .05) { k += m < .8 ? 9 : m < 1.3 ? 4.5 : m < 2 ? 2 : .8; break; } }
+      for (const [ox, oz, vx, vz, r] of A) { const ex = ox - w.x, ez = oz - w.z, ux = s * sp - vx, uz = c * sp - vz, u2 = ux * ux + uz * uz || 1e-3, T = clamp((ex * ux + ez * uz) / u2, 0, 3.6), d = Math.hypot(ex - ux * T, ez - uz * T), R = r + .36; if (d < R && (ex * s + ez * c) > -.15) k += (1.35 - T * .28) * 6.5 * (1.15 - d / R); }
       if (near && Math.abs(t) > .1 && this.W.lane(w.x + s * 1.1, w.z + c * 1.1, -.1)) k += 3; if (!t && k > .4) hit = true; if (k < bc - 1e-6) { bc = k; best = a; w.bent = t; } }
     if (w.bent) w.bend = Math.sign(w.bent); else if (!hit) w.bend = 0; w.tight = bc > 5; return best;
   }
