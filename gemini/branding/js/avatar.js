@@ -295,6 +295,34 @@ export function smallHeart() { // floats just above the crossed fingertips
   const g = new Geo(), h = new THREE.Shape(); h.moveTo(0, -.03); h.bezierCurveTo(-.05, .004, -.03, .04, 0, .018); h.bezierCurveTo(.03, .04, .05, .004, 0, -.03); g.add(new THREE.ExtrudeGeometry(h, { depth: .01, bevelEnabled: true, bevelSize: .003, bevelThickness: .003, bevelSegments: 2 }), at(0, 0, 0), rgb('#e2231a')); const m = new THREE.Mesh(g.build(), plain); m.castShadow = true; return m;
 }
 const hairOf = d => [.012, .009, .008].map((v, i) => Math.min(.08, Math.max(v, (d.mean?.[2] || .01) * [1.1, .95, .85][i])));
+export function torsoFit(d, bone = 2) { // sample actual shoulder, chest and back surface in bone-local coords
+  const P = d.G.attributes.position, J = d.J[bone], Jy = d.J[3].y - J.y, shJ = d.J[5].y - J.y, W = Math.abs(d.J[5].x) || .17;
+  const maxZ = (x0, y0, dx, dy, def) => {
+    let b = -9;
+    for (let i = 0; i < P.count; i++) {
+      const x = P.getX(i), y = P.getY(i) - J.y, z = P.getZ(i) - J.z;
+      if (z > -0.01 && Math.abs(x - x0) < dx && Math.abs(y - y0) < dy) b = Math.max(b, z);
+    }
+    return b > 0.025 && b < 0.28 ? b : def;
+  };
+  const minZ = (x0, y0, dx, dy, def) => {
+    let b = 9;
+    for (let i = 0; i < P.count; i++) {
+      const x = P.getX(i), y = P.getY(i) - J.y, z = P.getZ(i) - J.z;
+      if (z < 0.01 && Math.abs(x - x0) < dx && Math.abs(y - y0) < dy) b = Math.min(b, z);
+    }
+    return b < -0.025 && b > -0.28 ? b : def;
+  };
+  const topY = (x0, dx, def) => {
+    let b = -9;
+    for (let i = 0; i < P.count; i++) {
+      const x = P.getX(i), y = P.getY(i) - J.y;
+      if (Math.abs(x - x0) < dx && y >= shJ - 0.02 && y <= Jy - 0.015) b = Math.max(b, y);
+    }
+    return b > shJ - 0.03 ? Math.min(b, shJ + 0.085) : def;
+  };
+  return { J, Jy, shJ, W, maxZ, minZ, topY };
+}
 export function wearables(L, d, tier = 1) { // [bone, mesh]
   const out = [], T = d.h - (d.J[4].y), e = d.eye, ey = e[1] - d.J[4].y, ez = e[2] - d.J[4].z, add = (bone, key, make) => { let g = worn.get(key); if (!g) worn.set(key, g = make().build()); const m = new THREE.Mesh(g, key.startsWith('toc') ? hairStuff : plain); m.castShadow = true; out.push([bone, m]); }, c = rgb(L.hatC || '#2f6f8f'), z0 = HAT_Z;
   if (L.hat === 'nonla') add(4, 'nonla' + d.id, () => { const g = new Geo(), y = T - .1; g.add(new THREE.ConeGeometry(.235, .165, 32, 6, true), at(0, y + .085, z0), rgb('#ead9a4')); for (let i = 1; i < 9; i++) { const t = i / 9; g.add(new THREE.TorusGeometry(.235 * t, .0018, 3, 32), at(0, y + .167 - .165 * t, z0, Math.PI / 2), rgb('#c9b071')); } for (const s of [1, -1]) g.add(new THREE.CylinderGeometry(.003, .003, .21, 4), at(s * .075, y - .1, z0 + .02, .1, 0, s * -.2), rgb('#c85b78')); return g; });
@@ -312,7 +340,14 @@ export function wearables(L, d, tier = 1) { // [bone, mesh]
     const c = rgb(L.topC || OUTFIT.hiphop[0]), J = d.J, y = J[3].y - J[2].y, k = FOLK[d.id][1] === 'be' ? .85 : FOLK[d.id][0] ? .9 : 1, P = [], I = [], N = 18, M = 10; for (let i = 0; i <= N; i++) { const a = (i / N * 2 - 1) * 1.75, w = Math.max(0, Math.cos(a * .88)), R = (.066 + .03 * w) * k, h = (.012 + .03 * w) * k, X = Math.sin(a) * R, Z = J[3].z - J[2].z - .004 - Math.cos(a) * R; for (let j = 0; j <= M; j++) { const b = j / M * 6.2832; P.push(X + Math.sin(a) * Math.cos(b) * h * .75, y + .006 - .034 * w * k + Math.sin(b) * h * 1.5, Z - Math.cos(a) * Math.cos(b) * h * .75); if (i < N && j < M) { const q = i * (M + 1) + j; I.push(q, q + 1, q + M + 1, q + 1, q + M + 2, q + M + 1); } } } const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); b.setIndex(I); b.computeVertexNormals(); return new Geo().add(b, at(0, 0, 0), dark(c, .93)); });
   if (L.hat === 'baohiem') add(4, 'helmet' + d.id + L.hatC, () => { const g = new Geo(), y = brow - .012; crown(g, .116, y, T + .028, c, 1.17, .5); g.add(new THREE.CylinderGeometry(.1155, .112, .03, 28, 1, true).scale(1, 1, 1.17), at(0, y - .014, z0), dark(c, .9)).add(new THREE.TorusGeometry(.113, .0055, 5, 32).scale(1, 1.17, 1), at(0, y - .028, z0, Math.PI / 2), rgb('#26282b')); hood(g, .112, y + .002, rgb('#1d2022'), .05, .014); for (const s of [1, -1]) g.add(new THREE.BoxGeometry(.004, .15, .013), at(s * .076, y - .095, z0 + .022, 0, 0, s * -.24), rgb('#26282b')); g.add(new THREE.BoxGeometry(.112, .004, .013), at(0, y - .17, z0 + .022), rgb('#26282b')); return g; });
   if (L.glasses) add(4, 'glasses' + d.id, () => { const g = new Geo(), k = rgb('#17181a'), x = Math.abs(d.J[20].x) + .001, z = ez + .0205; for (const s of [1, -1]) g.add(new THREE.TorusGeometry(.023, .0015, 6, 28).scale(1.12, .85, 1), at(s * x, ey - .003, z + .001, 0, s * .12), k).add(new THREE.BoxGeometry(.0024, .0034, .096), at(s * (x + .027), ey + .003, z - .05, 0, s * .1), k); g.add(new THREE.BoxGeometry(.018, .0024, .0024), at(0, ey + .002, z + .004), k); return g; });
-  if (L.bag) add(2, 'bag' + d.id + L.bag, () => { const g = new Geo(), b = rgb(L.bag), y = d.h * .745 - d.J[2].y; g.add(new THREE.CapsuleGeometry(.115, .19, 5, 14).scale(1.12, 1, .62), at(0, y - .02, -.2), b).add(new THREE.CapsuleGeometry(.07, .09, 4, 10).scale(1.2, .9, .5), at(0, y - .1, -.27), dark(b, .85)); let zc = .06; { const P = d.G.attributes.position; for (let i = 0; i < P.count; i++) if (Math.abs(Math.abs(P.getX(i)) - .1) < .03 && Math.abs(P.getY(i) - d.h * .745) < .06) zc = Math.max(zc, P.getZ(i)); } for (const s of [1, -1]) g.add(new THREE.TorusGeometry(1, .013 / .13, 5, 24, Math.PI * 1.25).scale((zc + .058) , .15, .13), at(s * .1, y + .012, -.045, 0, -Math.PI / 2, 0), rgb('#2b2f36')); return g; });
+  if (L.bag) add(2, 'bag' + d.id + L.bag, () => { const g = new Geo(), b = rgb(L.bag), F = torsoFit(d, 2), y = Math.min(F.shJ - .09, d.h * .73 - d.J[2].y), sx = Math.min(.102, F.W * .54), zb = Math.min(-.085, F.minZ(0, y, .09, .09, -.105)), strapC = rgb('#262a31');
+    g.add(new THREE.CapsuleGeometry(.108, .175, 6, 16).scale(1.1, 1, .56), at(0, y - .015, zb - .062), b).add(new THREE.CapsuleGeometry(.066, .082, 5, 12).scale(1.2, .9, .46), at(0, y - .09, zb - .122), dark(b, .84)).add(new THREE.TorusGeometry(.032, .008, 6, 14, Math.PI), at(0, y + .16, zb - .062, 0, 0, 0), dark(b, .72));
+    for (const s of [1, -1]) {
+      const shY = Math.min(F.shJ + .088, F.topY(s * sx, .038, F.shJ + .06) + .018), zTop = Math.max(.075, F.maxZ(s * sx, F.shJ + .005, .038, .05, .095)), zF = Math.max(.092, F.maxZ(s * sx, y + .03, .038, .055, .112)), zFm = Math.max(.078, F.maxZ(s * sx, y - .07, .035, .05, .095)), zB = Math.min(-.065, F.minZ(s * sx, y + .08, .035, .05, zb)), ax = s * (sx * 1.15);
+      const pts = [new THREE.Vector3(s * (sx * .82), y + .125, zb - .022), new THREE.Vector3(s * (sx * .95), shY - .002, zB - .008), new THREE.Vector3(s * sx, shY + .01, (zB + zTop) * .3), new THREE.Vector3(s * (sx * 1.02), F.shJ + .01, zTop + .014), new THREE.Vector3(s * (sx * 1.03), y + .035, zF + .011), new THREE.Vector3(s * (sx * 1.05), y - .065, zFm + .01), new THREE.Vector3(ax, y - .145, (zFm + zb) * .35), new THREE.Vector3(s * (sx * .92), y - .135, zb - .022)];
+      const cv = new THREE.CatmullRomCurve3(pts, false, 'centripetal'); g.add(new THREE.TubeGeometry(cv, 28, .0095, 8), at(0, 0, 0), strapC);
+      g.add(new THREE.BoxGeometry(.022, .016, .01), at(s * (sx * 1.04), y - .03, zFm + .014), rgb('#b0b8c0'));
+    } return g; });
   if (L.ao === 'aodai') add(3, 'co' + d.id + L.topC, () => new Geo().add(new THREE.CylinderGeometry(.056, .062, .05, 24, 1, true).scale(1, 1, 1.1), at(0, d.J[3].y + .048 - d.J[3].y, .004, .12), rgb(L.topC || OUTFIT.aodai[0])));
   const cut = cutOf(L); if (cut) { const hc = L.hairC || '', own = L.hairC ? rgb(hc) : hairTone(d), hair = own.map((v, i) => v * 1.25 + [.011, .0105, .012][i]), hat = UNDER[L.hat] ? L.hat : L.hat === 'nonla' || L.gear?.some(id => id === 'ca' || id === 'cuop' || id === 'moc-khot') ? 'taibeo' : '', q = { d, T, ey, k: skull(d), hair, hairD: dark(own, .62), lite: tier < 2, hero: tier === 2, neck: NAPE.has(cut) && FOLK[d.id][0] ? L.skin ? rgb(L.skin) : [...d.skin] : null }; add(4, 'toc' + (tier < 2 ? 0 : 1) + cut + d.id + hc + hat + (q.neck ? L.skin || '' : ''), () => ({ build: () => under(TOC[cut](q).build(), d, hat) }));
     if (d.id[0] === 'n' && d.id[1] === 'u' || d.id === 'ba1') add(4, 'tocgay' + d.id + L.skin, () => { const g = new Geo().add(new THREE.CylinderGeometry(.055, .057, .19, 22, 1, true, PI2 * .12, PI2 * .76), at(0, ey - .07, -.003, .1), L.skin ? rgb(L.skin) : [...d.skin]); for (let i = 0; i < g.u.length; i += 2) g.u[i] = 5; return g; }); } // the nape, which the long scanned hair used to hide
