@@ -10,6 +10,13 @@ const CSS = `#health{pointer-events:auto;display:flex;align-items:center;gap:6px
 #health.heal{background:rgba(36,130,82,.88)}
 @keyframes hpPulse{0%,100%{opacity:1}50%{opacity:.78}}`;
 
+// Normal day from 6:00 to 23:00 in gio.js = 12*120 + 5*60 = 1740 real seconds.
+// Steady drain goes from 100% down to 5% over one normal day; only extra sprinting past 20s drains 1.5x faster.
+const DAY_SECS = 1740;
+const BASE_DRAIN = 95 / DAY_SECS; // ~0.0546 %/s
+const SPRINT_GRACE = 20;          // seconds before sprint drain speeds up
+const SPRINT_MULT = 1.5;
+
 export class Health {
   constructor(A) {
     this.A = A;
@@ -19,6 +26,8 @@ export class Health {
     this.warnT = 0;
     this.nightWarn = 0;
     this.tiredWarn = 0;
+    this.runT = 0;
+    this.runWarn = 0;
     this.tired = this.hp < 25;
     this.lastShown = -1;
 
@@ -28,7 +37,7 @@ export class Health {
 
     const el = this.el = document.createElement('div');
     el.id = 'health';
-    el.title = 'Sức khỏe — Chạy nhiều hoặc thức khuya sẽ xuống sức; ăn uống hoặc ngủ để hồi sức';
+    el.title = 'Sức khỏe — Xuống dần đến 5% cuối ngày; chạy liên tục quá 20s sẽ giảm nhanh 1.5x; ăn uống hoặc ngủ để hồi sức';
     el.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.5-9-9a5.4 5.4 0 0 1 9-5.8A5.4 5.4 0 0 1 21 12c-2 4.5-9 9-9 9z"/></svg><i><b></b></i><span>100%</span>';
     this.fill = el.querySelector('b');
     this.txt = el.querySelector('span');
@@ -49,7 +58,8 @@ export class Health {
 
   restore(amount, msg) {
     const prev = this.hp;
-    this.hp = Math.max(0, Math.min(100, this.hp + amount));
+    this.hp = Math.max(5, Math.min(100, this.hp + amount));
+    if (amount >= 50) this.runT = 0;
     this.tired = this.hp < 25;
     this.A.store.set('suckhoe', Math.round(this.hp));
     this.lastShown = -1;
@@ -73,26 +83,34 @@ export class Health {
     if (G.mode !== 'play' || G.busy || G.drone?.on) return;
 
     const hr = A.sky?.h ?? 17;
-    const late = hr >= 22 || hr < 5;
+    const late = hr >= 23 || hr < 5;
     const onFoot = !G.ride && !G.trip && !G.fall;
     const sprinting = onFoot && input.run && me.v > 3.0 && !this.tired;
-    const swimming = onFoot && G.sea?.on && me.v > 0.4;
 
-    let d = 0;
-    if (sprinting) d -= 4.2;
-    else if (swimming) d -= 2.4;
-    else if (onFoot && me.v > 1.2) d -= 0.35;
-    else if (!late && this.hp < 70) d += 0.45;
+    let d = -BASE_DRAIN;
+    if (sprinting) {
+      this.runT = Math.min(60, this.runT + dt);
+      if (this.runT > SPRINT_GRACE) {
+        d = -BASE_DRAIN * SPRINT_MULT;
+        if (this.runWarn <= 0) {
+          this.runWarn = 45;
+          A.toast('Chạy liên tục quá 20 giây — sức khỏe đang giảm nhanh hơn!');
+        }
+      }
+    } else {
+      this.runT = Math.max(0, this.runT - dt * 2);
+    }
+    if (this.runWarn > 0) this.runWarn -= dt;
 
     if (late) {
-      d -= (hr >= 23.5 || hr < 4.5) ? 1.35 : 0.85;
+      d = Math.min(d, -BASE_DRAIN * SPRINT_MULT);
       if ((this.nightWarn -= dt) <= 0 && this.hp < 65) {
         this.nightWarn = 55;
-        A.toast('Đã khuya rồi, sức khỏe giảm nhanh — về ngủ sớm nhé!');
+        A.toast('Đã khuya rồi, sức khỏe giảm nhanh hơn — về ngủ sớm nhé!');
       }
     }
 
-    this.hp = Math.max(4, Math.min(100, this.hp + d * dt));
+    this.hp = Math.max(5, Math.min(100, this.hp + d * dt));
     const wasTired = this.tired;
     this.tired = this.hp < 25;
 
