@@ -1,2 +1,2 @@
 // Where accounts and live play run (Firebase). An empty url keeps the game in single-player mode. These values are public by design: what a player may read or write is decided by online/firebase/database.rules.json.
-export const ONLINE = { url: '', key: 'AIzaSyBIR9dS36mmyy0tyGgFnJPr4MgydeDRGv0', app: '1:1087454648346:web:be58ae3e60cd3cbd19d9a3', project: 'nuoc-minh-dep-lam', hosts: /(^|\.)github\.io$|^localhost$|^127\.0\.0\.1$/ };
+export const ONLINE = { url: 'https://nuoc-minh-dep-lam-default-rtdb.asia-southeast1.firebasedatabase.app', key: 'AIzaSyBIR9dS36mmyy0tyGgFnJPr4MgydeDRGv0', app: '1:1087454648346:web:be58ae3e60cd3cbd19d9a3', project: 'nuoc-minh-dep-lam', hosts: /(^|\.)github\.io$|^localhost$|^127\.0\.0\.1$/ };

@@ -283,7 +283,8 @@ function closed(R) { // this street is shut: remember it and go another way
 const passer = G.passer = new Pass(() => G.world); let still = 0; function stuck(dt, v, R) { still = v < .5 ? still + dt : 0; if (still < 9) return; still = 0; const o = G.ride || me, p = R.along(Math.min(R.len, R.s + 7)), q = R.along(Math.min(R.len, R.s + 9)); o.x = p[0]; o.z = p[1]; o.a = Math.atan2(q[0] - p[0], q[1] - p[1]); o.v = 1; if (G.ride) settle(o, 0, true); }
 
 // ---------- keys: only your own vehicles, or one whose key you found ----------
-const HUE = { '#c8232c': 'đỏ', '#2c5da8': 'xanh dương', '#6a7480': 'xám', '#e9e6de': 'trắng', '#3f7f6b': 'xanh lá', '#d98a1f': 'cam' }, vname = p => `${[...BIKES, ...CARS].find(q => q.id === p.type)?.n.toLowerCase() || 'xe'} ${HUE[p.c] || ''}`.trim(), cap = s => s[0].toUpperCase() + s.slice(1);
+const VT_VNAME = { vtcart: 'xe điện du lịch', vtcyclo: 'xích lô', vtbus: 'xe buýt', vtvan: 'xe 16 chỗ', vtsedan: 'sedan', vtmpv: 'xe 7 chỗ', vthatch: 'hatchback', vttruck: 'xe tải', vtbike_city: 'xe tay ga', vtbike_retro: 'xe cổ', vtbike_sport: 'xe thể thao', vtbike_electric: 'xe máy điện' };
+const HUE = { '#c8232c': 'đỏ', '#2c5da8': 'xanh dương', '#6a7480': 'xám', '#e9e6de': 'trắng', '#3f7f6b': 'xanh lá', '#d98a1f': 'cam' }, vname = p => `${VT_VNAME[p.type] || [...BIKES, ...CARS].find(q => q.id === p.type)?.n.toLowerCase() || 'xe'} ${HUE[p.c] || ''}`.trim(), cap = s => s[0].toUpperCase() + s.slice(1);
 G.keys = (Array.isArray(store.get('khoa', [])) ? store.get('khoa', []) : []).filter(k => k && k.id && Number.isFinite(k.x) && Number.isFinite(k.z) && HUE[k.c]); G.finds = new Map(); let keyT = 0;
 const hasKey = p => G.keys.some(k => k.id === p.id);
 function useParked(p) { // the action beside somebody's parked vehicle
