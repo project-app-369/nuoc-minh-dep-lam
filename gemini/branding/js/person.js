@@ -9,8 +9,10 @@ export { FOLK, PRINTS, OUTFIT };
 
 export const MOODS = [
   { id: 'thuong', n: 'Bình thường' }, { id: 'vui', n: 'Vui' }, { id: 'buon', n: 'Buồn' }, { id: 'gian', n: 'Giận' }, { id: 'ngac', n: 'Ngạc nhiên' },
+  { id: 'ngai', n: 'Ngại ngùng' }, { id: 'ngau', n: 'Ngầu' }, { id: 'met', n: 'Mệt mỏi' }, { id: 'hao', n: 'Hào hứng' }, { id: 'tinh', n: 'Tinh nghịch' },
 ];
-const FACE = { thuong: [.42, 0, 0, .05], vui: [1, 0, 0, 0], buon: [0, 1, 0, 0], gian: [0, .1, 1, 0], ngac: [.1, 0, 0, 1] }; // how much of: smile, sad, angry, surprised
+const FACE = { thuong: [.42, 0, 0, .05], vui: [1, 0, 0, 0], buon: [0, 1, 0, 0], gian: [0, .1, 1, 0], ngac: [.1, 0, 0, 1],
+  ngai: [.65, .18, 0, .08], ngau: [.28, 0, .32, 0], met: [0, .55, .1, 0], hao: [1.1, 0, 0, .42], tinh: [.82, 0, .26, .1] }; // how much of: smile, sad, angry, surprised
 // '' keeps the colours the figure came with
 const DAILY = [['mai', 'gon', 'gon', 'chai', 'cua', 'tai', 'thua'], ['duoi', 'duoi', 'bui', 'vai', 'vai', 'tem', 'kep', 'phi']];
 export const SKINS = ['', '#f0cba6', '#dfae82', '#c98e60', '#a56f47', '#7d5236'], HAIRS = ['', '#17120f', '#3a241a', '#6b4128', '#a5693a', '#7b2f2a', '#c9a24e', '#a9a8a4', '#3f5f8a'];
@@ -24,6 +26,7 @@ const FIDGET = [['gai', 1.7], ['dongho', 1.8], ['phui', 1.5], ['nhun', 1.6], ['n
 
 export const EMOTES = { // seconds and the mood that goes with it
   vay: { n: 'Vẫy tay', t: 2.4, m: 'vui' }, nhay: { n: 'Nhảy múa', t: 6, m: 'vui' }, vo: { n: 'Vỗ tay', t: 2.6, m: 'vui' }, chao: { n: 'Cúi chào', t: 2, m: 'thuong' }, khoc: { n: 'Khóc', t: 3.5, m: 'buon' }, gian: { n: 'Giậm chân', t: 2.4, m: 'gian' }, hoang: { n: 'Hoảng hốt', t: 2, m: 'ngac' }, om: { n: 'Ôm', t: 2.6, m: 'vui' }, dapTay: { n: 'Đập tay', t: 1.5, m: 'vui' }, bat: { n: 'Bắt tay', t: 2, m: 'vui' }, noi: { n: '', t: 2.5 }, anh: { n: 'Chụp ảnh', t: 2.5, m: 'vui' }, mung: { n: 'Ăn mừng', t: 2.4, m: 'vui' }, vuon: { n: 'Vươn vai', t: 2.6, m: 'thuong' }, khoa: { n: '', t: 1.1 }, doa: { n: '', t: 2.6, m: 'gian' }, selfie: { n: '', t: 1e6, m: 'vui' }, goi: { n: '', t: 1e6 }, an: { n: '', t: 2.2, m: 'vui' }, dua: { n: '', t: 1.3 },
+  bantim: { n: 'Bắn tim', t: 2.6, m: 'ngai' }, checkin: { n: 'Check-in biển', t: 2.8, m: 'hao' }, chill: { n: 'Chill gió biển', t: 3.6, m: 'vui' }, chao_vt: { n: 'Chào Vũng Tàu', t: 2.4, m: 'hao' }, nhun_vai: { n: 'Nhún vai', t: 2.2, m: 'tinh' }, xoay_khoe: { n: 'Xoay khoe đồ', t: 2.4, m: 'vui' },
 };
 
 // Whole-body moves as key poses: [second, hip height (1 = standing), body [pitch, roll, tilt], joints]. The springs in update() soften the way between them.
@@ -115,8 +118,17 @@ export class Person {
         this.ph += dt * v / len * Math.PI * 2; const u = this.ph / (Math.PI * 2), I = frame(C.dung, (t + this.seed * 9) / C.dung.d, RA); if (w > 0) { const A = frame(C.di, u, RB), Z = r > 0 ? frame(C.chay, u, RC) : A; for (let j = 0; j < ROW; j++) { let g = A[j] + (Z[j] - A[j]) * r; const m = C.di.m[j] + (C.chay.m[j] - C.di.m[j]) * r, b = j / 3 | 0; if (b === 11 || b === 14) g = m + (g - m) * ext; else if (b === 5 || b === 8) { const ax = j % 3; g = m + (g - m) * (ax === 2 ? .42 : ax === 1 ? .6 : .76 + r * .16); } I[j] += (g - I[j]) * w; } }
         for (let i = 0; i < 17; i++) for (let j = 0; j < 3; j++) G[i][j] = I[i * 3 + j]; lift = I[51] * this.hip / .91; sway = I[52] * this.hip / .91; G[5][2] += .03; G[8][2] -= .03; G[5][0] = Math.min(.55, Math.max(-1.05, G[5][0])); G[8][0] = Math.min(.55, Math.max(-1.05, G[8][0])); G[6][0] -= .08 * w * (1 - r); G[9][0] -= .08 * w * (1 - r);
       }
-      G[1][0] += br; if (v < .06) { if (kid) G[0][1] += Math.sin(t * .6) * .07; G[4][1] += Math.sin(t * .29) * .2;
-        if (this.mood === 'buon') { set('head', .34 + br, Math.sin(t * .3) * .1); set('spine', .1); set('chest', .13); set('aL', .06, 0, .03); set('aR', .06, 0, -.03); } if (this.mood === 'gian') { set('aL', .16, 0, .42); set('aR', .16, 0, -.42); set('fL', -.68, 0, -1.08); set('fR', -.68, 0, 1.08); set('head', .1, Math.sin(t * .5) * .1); } if (this.mood === 'ngac') { set('aL', -.5, 0, .3); set('aR', -.5, 0, -.3); set('fL', -1.7); set('fR', -1.7); set('spine', -.1); set('head', -.08); } if (this.mood === 'vui') { set('chest', -.05 + br); G[4][2] += Math.sin(t * 1.3) * .05; }
+      G[1][0] += br; G[2][0] += br * .75; if (v >= .06) { const stride = Math.sin(this.ph); G[0][2] += stride * .022 * Math.min(1, v / 2.2); G[2][1] -= stride * .035 * Math.min(1, v / 2.5); }
+      if (v < .06) { G[0][2] += Math.sin(t * .65) * .014; G[2][2] -= Math.sin(t * .65) * .01; if (kid) G[0][1] += Math.sin(t * .6) * .07; G[4][1] += Math.sin(t * .29) * .2;
+        if (this.mood === 'buon') { set('head', .34 + br, Math.sin(t * .3) * .1); set('spine', .1); set('chest', .13); set('aL', .06, 0, .03); set('aR', .06, 0, -.03); }
+        if (this.mood === 'gian') { set('aL', .16, 0, .42); set('aR', .16, 0, -.42); set('fL', -.68, 0, -1.08); set('fR', -.68, 0, 1.08); set('head', .1, Math.sin(t * .5) * .1); }
+        if (this.mood === 'ngac') { set('aL', -.5, 0, .3); set('aR', -.5, 0, -.3); set('fL', -1.7); set('fR', -1.7); set('spine', -.1); set('head', -.08); }
+        if (this.mood === 'vui') { set('chest', -.05 + br); G[4][2] += Math.sin(t * 1.3) * .05; }
+        if (this.mood === 'ngai') { set('head', .12, Math.sin(t * .4) * .12, .12); set('spine', .04 + br); set('aL', -.15, 0, .08); set('aR', -.15, 0, -.08); set('fL', -.75, 0, -.35); set('fR', -.75, 0, .35); }
+        if (this.mood === 'ngau') { set('chest', -.06 + br, -.08); set('head', -.06, .16, -.05); set('aL', .05, 0, .14); set('aR', .05, 0, -.14); set('fL', -.22); set('fR', -.22); }
+        if (this.mood === 'met') { set('spine', .14 + br * 1.4); set('chest', .12); set('head', .26 + Math.sin(t * .9) * .04); set('aL', .1, 0, .04); set('aR', .1, 0, -.04); }
+        if (this.mood === 'hao') { set('chest', -.08 + br); set('head', -.04, 0, Math.sin(t * 2.1) * .07); set('aL', -.18, 0, .18); set('aR', -.18, 0, -.18); set('fL', -.55); set('fR', -.55); lift += Math.abs(Math.sin(t * 3.1)) * .018; }
+        if (this.mood === 'tinh') { set('chest', -.04 + br, .08); set('head', .04, -.12, .14); set('aL', .1, 0, .28); set('fL', -.55, 0, -.85); }
       }
     }
     if (!s.mode && !s.air) { // age shows in the way someone stands and walks
@@ -156,6 +168,12 @@ export class Person {
         case 'bat': set('aR', -.95, 0, .1); set('fR', -.45 + S(q * 9) * .13); set('chest', .05, .12); break;
         case 'anh': set('aL', -1.35, 0, -.05); set('aR', -1.35, 0, .05); set('fL', -.75, 0, -.25); set('fR', -.75, 0, .25); set('head', .02); break;
         case 'noi': { const C = CLIP[L.f ? 'f' : 'm']; if (C) { const I = frame(C.noi, t / C.noi.d + this.seed, RA), m = Math.min(1, q * 3); for (let i = 1; i < 11; i++) for (let j = 0; j < 3; j++) { const g = i === 3 || i === 4 ? G[i][j] + I[i * 3 + j] * .7 : I[i * 3 + j]; G[i][j] += (g - G[i][j]) * m; } } } break;
+        case 'bantim': { const k = Math.min(1, q * 3.5); set('aR', -1.2 * k, 0, -.38 * k); set('fR', -1.55 * k, 0, .62 * k); set('hR', .2 * k, -.2 * k, -.25 * k); set('aL', .06, 0, .18); set('fL', -.48, 0, -.35); set('chest', -.04 * k, .1 * k); set('head', .04 * k, -.14 * k, .14 * k + S(q * 2.4) * .04); } break;
+        case 'checkin': { const k = Math.min(1, q * 3.5); set('hips', 0, -.12 * k, .06 * k); set('spine', -.03 * k, .08 * k, -.04 * k); set('aL', .14 * k, 0, .4 * k); set('fL', -.66 * k, 0, -1.04 * k); set('aR', -1.18 * k, 0, -.52 * k); set('fR', -1.45 * k, 0, .58 * k + S(q * 3.2) * .06); set('hR', 0, 0, .2 * k); set('head', -.04 * k, -.18 * k, .14 * k); lift = .012 * Math.abs(S(q * 2)); } break;
+        case 'chill': { const k = S(Math.min(1, q / e.d) * Math.PI), b = S(q * 1.9); set('chest', -.12 * k, b * .05); set('spine', -.06 * k); set('head', -.16 * k, b * .18, b * .06); set('aL', -.35 * k, 0, 1.05 * k); set('aR', -.35 * k, 0, -1.05 * k); set('fL', -.32 * k, 0, -.12 * k); set('fR', -.32 * k, 0, .12 * k); lift = .02 * k; } break;
+        case 'chao_vt': { const k = Math.min(1, q * 4), wave = q > .75; set('chest', -.06 * k, .08 * k); set('head', -.05 * k, .06 * k, .06 * k); set('aL', -.12, 0, .16); set('fL', -.42); if (!wave) { set('aR', -.72 * k, 0, -.06); set('fR', -1.45 * k, 0, .82 * k); } else { set('aR', -.95, 0, -.95); set('fR', -.45, 0, -.95 + S(q * 10) * .28); set('hR', 0, -.8, S(q * 10) * .18); } } break;
+        case 'nhun_vai': { const k = S(Math.min(1, q / e.d) * Math.PI); set('aL', -.22 * k, 0, .52 * k); set('aR', -.22 * k, 0, -.52 * k); set('fL', -1.15 * k, 0, -.25 * k); set('fR', -1.15 * k, 0, .25 * k); set('hL', .3 * k, -.4 * k, .2 * k); set('hR', .3 * k, .4 * k, -.2 * k); set('head', .04 * k, -.1 * k, .16 * k); lift = .02 * k; } break;
+        case 'xoay_khoe': { const u = Math.min(1, q / e.d), spin = u * u * (3 - 2 * u) * ROLL, k = S(u * Math.PI); set('hips', 0, spin, 0); set('aL', -.45 * k, 0, .95 * k); set('aR', -.45 * k, 0, -.95 * k); set('fL', -.35 * k); set('fR', -.35 * k); set('chest', -.08 * k); set('head', -.06 * k); lift = .04 * k; } break;
       } if (v > .6 && !['vay', 'noi'].includes(e.id)) e.t = 99; if (e.t > e.d) { const b = e.back; this.em = null; this.setMood(b); }
     }
     if (!this.em && !this.fg && !s.air && !body && !s.back && this.mood !== 'buon') { G[4][0] += (.07 - G[0][0] - G[1][0] - G[2][0] - G[3][0] - G[4][0] + (s.look?.[1] || 0)) * .85; if (!s.mode) G[4][2] *= .5; } // eyes level, chin in
@@ -170,9 +188,9 @@ export class Person {
     const l0 = this.lift; this.lift += (lift - this.lift) * (1 - Math.exp(-(foot ? 34 : body ? 15 : this.em ? 22 : 12) * dt)); this.sway += (sway - this.sway) * fe; this.lift0 = this.lift - l0; this.puff = Math.max(-.2, Math.min(.16, this.sq)) * .6 + (go ? 0 : Math.sin(t * 1.7) * .003);
     // the face: eases towards the mood, blinks, and moves the mouth while talking
     const F = this.face, E = FACE[this.mood] || FACE.thuong, f = 1 - Math.exp(-9 * dt), say = this.em?.id === 'noi' ? .3 + .45 * Math.abs(Math.sin(t * 9.3) * Math.sin(t * 5.1 + 1)) : 0; for (let i = 0; i < 4; i++) F[i] += ((this.em?.id === 'khoc' && i === 1 ? 1.25 : E[i]) - F[i]) * f;
-    if ((this.blink -= dt) < -.16) this.blink = 1.8 + Math.random() * 3.6; F[4] = this.asleep ? 1 : this.blink < 0 ? Math.sin(Math.min(1, -this.blink / .16) * Math.PI) : this.em?.id === 'khoc' ? .55 : 0; F[5] += (say - F[5]) * (1 - Math.exp(-24 * dt));
+    if ((this.blink -= dt) < -.16) this.blink = this.mood === 'met' ? 1.2 + Math.random() * 1.8 : 1.8 + Math.random() * 3.6; F[4] = this.asleep ? 1 : this.blink < 0 ? Math.sin(Math.min(1, -this.blink / .16) * Math.PI) : this.em?.id === 'khoc' ? .55 : this.mood === 'met' ? .42 : this.mood === 'ngau' ? .14 : 0; F[5] += (say - F[5]) * (1 - Math.exp(-24 * dt));
     const g = this.gz; if ((this.dart = (this.dart ?? 1) - dt) < 0) { const y = s.look ? .2 : Math.random(); g[2] = y < .55 ? 0 : (Math.random() - .5) * .62; g[3] = y < .55 ? 0 : (Math.random() - .6) * .2; this.dart = g[2] ? .4 + Math.random() * .9 : .9 + Math.random() * 2.6; } const e2 = 1 - Math.exp(-30 * dt); g[0] += (g[2] - g[0]) * e2; g[1] += (g[3] - g[1]) * e2;
-    const G2 = s.mode === 'bike' ? 1.15 : s.mode === 'pill' ? .5 : this.em ? ({ vay: -.05, gian: 1.3, mung: 1.2, dapTay: 0, vo: .05, khoc: .1, khoa: .9 }[this.em.id] ?? .25) : this.mood === 'gian' ? 1.1 : v > 3.6 ? .9 : .22; this.grip += (G2 - this.grip) * (1 - Math.exp(-12 * dt)); this.riding = s.mode === 'bike'; this.pose();
+    const G2 = s.mode === 'bike' ? 1.15 : s.mode === 'pill' ? .5 : this.em ? ({ vay: -.05, gian: 1.3, mung: 1.2, dapTay: 0, vo: .05, khoc: .1, khoa: .9, bantim: 1.05, checkin: .85, chill: -.08, chao_vt: .05, nhun_vai: -.05, xoay_khoe: .1 }[this.em.id] ?? .25) : this.mood === 'gian' ? 1.1 : v > 3.6 ? .9 : .22 + Math.sin(t * 1.7) * .04; this.grip += (G2 - this.grip) * (1 - Math.exp(-12 * dt)); this.riding = s.mode === 'bike'; this.pose();
   }
   pose4(id) { // a pose for the selfie, with the fingers or the heart that go with it
     this.snap = id; this.fist = id === 'hai' ? 2.1 : id === 'tim' ? 2 : id === 'ma' ? .12 : id === 'ngau' ? .9 : null; this.twist = id === 'hai' ? .12 : id === 'tim' ? .06 : 0; this.sign?.dispose(); this.sign = null; if (!this.bones || (id !== 'hai' && id !== 'tim')) return; this.sign = hand(id, this, INK); if (id === 'tim') { const h = this.sign.heart = smallHeart(), k = V1.copy(this.bones[18].position).normalize(), p = V2.set(-1, 0, 0); p.addScaledVector(k, -p.dot(k)).normalize(); h.position.copy(V3.crossVectors(k, p)).multiplyScalar(-.043 * this.sign.s).addScaledVector(k, .213 * this.sign.s).addScaledVector(p, .05 * this.sign.s); h.scale.setScalar(.8); this.sign.bone.add(h); }
