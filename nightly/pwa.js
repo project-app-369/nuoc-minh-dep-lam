@@ -5,7 +5,7 @@ const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh
 const inApp = !installed && (/FBAN|FBAV|FB_IAB|Instagram|Zalo|Messenger|TikTok|Bytedance|musical_ly|trill|MicroMessenger| Line\/|; wv\)/i.test(ua) || (ios && /iPhone|iPad|iPod/.test(ua) && !/Safari\//.test(ua)));
 const samsung = /SamsungBrowser/.test(ua), android = /Android/.test(ua), APP = 'Nightly';
 const box = document.createElement('div'); box.id = 'pwa'; document.querySelector('#title > div').append(box);
-const ver = document.createElement('div'); ver.id = 'ver'; ver.textContent = 'nightly 28/12 23:10'; document.querySelector('#title').append(ver);
+const ver = document.createElement('div'); ver.id = 'ver'; ver.textContent = 'nightly 28/12 23:15'; document.querySelector('#title').append(ver);
 
 const state = { prompt: window.__bip || null, done: false, waiting: null, offline: false };
 function draw() {
