@@ -1,6 +1,8 @@
 // Adapter that mounts selected MIT/ODbL Vũng Tàu 3D landmark builders (v3/site/js/vt3d/)
-// inside Nước mình đẹp lắm's World, aligned via exact translation offset DX=+897.4, DZ=+830.1.
+// inside Nước mình đẹp lắm's World, aligned via exact translation offset DX=+897.4, DZ=+830.1,
+// with packed canvas atlases, collision registration, LOD, and night emissive glow (AIR.night).
 import * as THREE from 'three';
+import { AIR } from './air.js';
 import imperialPlan from './vt3d/imperial/plan.js';
 import imperialBuild from './vt3d/imperial/build.js';
 import ananasPlan from './vt3d/ananas/plan.js';
@@ -13,6 +15,24 @@ import aocaPlan from './vt3d/ao-ca/plan.js';
 import aocaBuild from './vt3d/ao-ca/build.js';
 import mieubacatloPlan from './vt3d/mieubacatlo/plan.js';
 import mieubacatloBuild from './vt3d/mieubacatlo/build.js';
+import pullmanPlan from './vt3d/pullman/plan.js';
+import pullmanBuild from './vt3d/pullman/build.js';
+import vungtauplazaPlan from './vt3d/vungtauplaza/plan.js';
+import vungtauplazaBuild from './vt3d/vungtauplaza/build.js';
+import melodyPlan from './vt3d/melody/plan.js';
+import melodyBuild from './vt3d/melody/build.js';
+import coopmartPlan from './vt3d/coopmart/plan.js';
+import coopmartBuild from './vt3d/coopmart/build.js';
+import benxePlan from './vt3d/benxe/plan.js';
+import benxeBuild from './vt3d/benxe/build.js';
+import benhvienPlan from './vt3d/benhvien/plan.js';
+import benhvienBuild from './vt3d/benhvien/build.js';
+import cangvspPlan from './vt3d/cangvsp/plan.js';
+import cangvspBuild from './vt3d/cangvsp/build.js';
+import bacugocPlan from './vt3d/bacugoc/plan.js';
+import bacugocBuild from './vt3d/bacugoc/build.js';
+import gocpetroPlan from './vt3d/gocpetro/plan.js';
+import gocpetroBuild from './vt3d/gocpetro/build.js';
 
 export const VT3D_DX = 897.4;
 export const VT3D_DZ = 830.1;
@@ -20,15 +40,33 @@ export const vtToWorld = (x, z) => [x + VT3D_DX, z + VT3D_DZ];
 
 const SITES = [
   { id: 'imperial', plan: imperialPlan, build: imperialBuild, dist: 2400 },
+  { id: 'pullman', plan: pullmanPlan, build: pullmanBuild, dist: 2400 },
+  { id: 'vungtauplaza', plan: vungtauplazaPlan, build: vungtauplazaBuild, dist: 2400 },
+  { id: 'melody', plan: melodyPlan, build: melodyBuild, dist: 2400 },
+  { id: 'mermaid', plan: mermaidPlan, build: mermaidBuild, dist: 2400 },
   { id: 'ananas', plan: ananasPlan, build: ananasBuild, dist: 1400 },
   { id: 'chuavanphuoc', plan: chuavanphuocPlan, build: chuavanphuocBuild, dist: 1400 },
-  { id: 'mermaid', plan: mermaidPlan, build: mermaidBuild, dist: 2400 },
-  { id: 'ao-ca', plan: aocaPlan, build: aocaBuild, dist: 1800 },
   { id: 'mieubacatlo', plan: mieubacatloPlan, build: mieubacatloBuild, dist: 1400 },
+  { id: 'coopmart', plan: coopmartPlan, build: coopmartBuild, dist: 1600 },
+  { id: 'benxe', plan: benxePlan, build: benxeBuild, dist: 1600 },
+  { id: 'benhvien', plan: benhvienPlan, build: benhvienBuild, dist: 1800 },
+  { id: 'cangvsp', plan: cangvspPlan, build: cangvspBuild, dist: 2600 },
+  { id: 'bacugoc', plan: bacugocPlan, build: bacugocBuild, dist: 1400 },
+  { id: 'gocpetro', plan: gocpetroPlan, build: gocpetroBuild, dist: 1400 },
+  { id: 'ao-ca', plan: aocaPlan, build: aocaBuild, dist: 1800 },
 ];
 
 const KINDS = ['matt', 'gloss', 'cut'];
 const WHITE = [0.5, 0, 0.5, 0];
+
+function withNightGlow(mat) {
+  mat.onBeforeCompile = s => {
+    s.uniforms.uVtNight = AIR.night;
+    s.vertexShader = 'attribute float aGlow;varying float vGlow;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow=aGlow;');
+    s.fragmentShader = 'uniform float uVtNight;varying float vGlow;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vGlow*uVtNight*1.15;');
+  };
+  return mat;
+}
 
 function buildSiteMesh(W, id, site, build, dist, small) {
   const [vx, vz] = site.at;
@@ -111,9 +149,9 @@ function buildSiteMesh(W, id, site, build, dist, small) {
   root.updateMatrixWorld(true);
 
   const bags = {
-    matt: { P: [], N: [], U: [], C: [], I: [] },
-    gloss: { P: [], N: [], U: [], C: [], I: [] },
-    cut: { P: [], N: [], U: [], C: [], I: [] },
+    matt: { P: [], N: [], U: [], C: [], G: [], I: [] },
+    gloss: { P: [], N: [], U: [], C: [], G: [], I: [] },
+    cut: { P: [], N: [], U: [], C: [], G: [], I: [] },
   };
   const v = new THREE.Vector3();
   const n3 = new THREE.Matrix3();
@@ -136,6 +174,7 @@ function buildSiteMesh(W, id, site, build, dist, small) {
     n3.getNormalMatrix(mat);
     const cell = u.cell ?? whiteUv;
     const u0 = cell[0], v0 = cell[1], u1 = cell[2], v1 = cell[3];
+    const glowVal = Math.max(0, Math.min(1, Number(u.glow ?? 0)));
     col.set(u.color ?? '#ffffff');
 
     for (let i = 0; i < p.count; i++) {
@@ -149,6 +188,7 @@ function buildSiteMesh(W, id, site, build, dist, small) {
       cc.copy(col);
       if (vc) { cc.r *= vc.getX(i); cc.g *= vc.getY(i); cc.b *= vc.getZ(i); }
       b.C.push(cc.r, cc.g, cc.b);
+      b.G.push(glowVal);
     }
     const idx = G.index;
     if (idx) {
@@ -179,15 +219,16 @@ function buildSiteMesh(W, id, site, build, dist, small) {
     geo.setAttribute('normal', new THREE.Float32BufferAttribute(b.N, 3));
     geo.setAttribute('uv', new THREE.Float32BufferAttribute(b.U, 2));
     geo.setAttribute('color', new THREE.Float32BufferAttribute(b.C, 3));
+    geo.setAttribute('aGlow', new THREE.Float32BufferAttribute(b.G, 1));
     geo.setIndex(b.I);
     geo.computeBoundingBox();
     geo.computeBoundingSphere();
-    const mat = kind === 'gloss'
+    const baseMat = kind === 'gloss'
       ? new THREE.MeshStandardMaterial({ map: tex, vertexColors: true, roughness: 0.28, metalness: 0.25 })
       : kind === 'cut'
         ? new THREE.MeshLambertMaterial({ map: tex, vertexColors: true, alphaTest: 0.45, side: THREE.DoubleSide })
         : new THREE.MeshLambertMaterial({ map: tex, vertexColors: true });
-    const mesh = new THREE.Mesh(geo, mat);
+    const mesh = new THREE.Mesh(geo, kind === 'cut' ? baseMat : withNightGlow(baseMat));
     mesh.castShadow = kind !== 'cut';
     mesh.receiveShadow = true;
     W.root.add(mesh);
@@ -202,7 +243,7 @@ function buildSiteMesh(W, id, site, build, dist, small) {
     }
   }
   const clearR = Math.min(Math.max(site.r ?? 45, 24), 120);
-  if (id !== 'ao-ca') {
+  if (id !== 'ao-ca' && id !== 'cangvsp') {
     W.keep?.push({ x: X, z: Z, r: clearR * 0.72 });
     W.sites.push({ x: X, z: Z, clear: clearR * 0.72 });
   }

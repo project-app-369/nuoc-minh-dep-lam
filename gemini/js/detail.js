@@ -39,13 +39,14 @@ export function roadMaterial() {
   const uAsphalt = loadTex('./tex/streets/asphalt.webp', { value: WHITE_PX });
   const uFoot = loadTex('./tex/streets/footpath.webp', { value: WHITE_PX });
   const uPaver = loadTex('./tex/streets/paver.webp', { value: WHITE_PX });
+  const uKerb = loadTex('./tex/streets/kerb.webp', { value: WHITE_PX });
   const m = new THREE.MeshLambertMaterial({ vertexColors: true });
   m.onBeforeCompile = s => {
     addPosition(s);
-    s.uniforms.uAsphalt = uAsphalt; s.uniforms.uFoot = uFoot; s.uniforms.uPaver = uPaver;
+    s.uniforms.uAsphalt = uAsphalt; s.uniforms.uFoot = uFoot; s.uniforms.uPaver = uPaver; s.uniforms.uKerb = uKerb;
     // Streets, pavements and markings lie centimetres apart: far away the depth buffer cannot tell them apart, so each layer is also nudged towards the eye.
     s.vertexShader = 'attribute float layer;varying float rL;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nrL=layer;gl_Position.z-=(min(layer,5.)+3.)*1.2e-6*gl_Position.w;');
-    s.fragmentShader = 'uniform sampler2D uAsphalt,uFoot,uPaver;varying float rL;\n' + s.fragmentShader.replace('#include <map_fragment>', `
+    s.fragmentShader = 'uniform sampler2D uAsphalt,uFoot,uPaver,uKerb;varying float rL;\n' + s.fragmentShader.replace('#include <map_fragment>', `
       vec2 q=wP.xz;float px=length(fwidth(q)),L=floor(rL+.5),k=1.;
       if(L==2.||L==3.){
         float big=vn(q*.11),mid=vn(q*.6+7.);k=.86+.2*big+.1*mid;
@@ -56,28 +57,42 @@ export function roadMaterial() {
         if(r<(L==2.?.2:.09)){vec2 e=abs(o-.5-(vec2(h21(c),h21(c+9.))-.5)*.4)-vec2(.1+.12*h21(c+5.),.08+.12*h21(c+6.));k*=mix(1.,.74+.12*h21(c+2.),smoothstep(.012,-.004,max(e.x,e.y))*seen(px,1.5));}
         float w=abs(vn(q*.55+vn(q*1.7)*.9)-.5);k*=1.-.3*smoothstep(.012,.0,w)*step(.55,vn(q*.05+40.))*seen(px,.12);
       }else if(L==6.||L==4.){
-        vec2 b=q/.4;b.x+=.5*mod(floor(b.y),2.);vec2 f=abs(fract(b)-.5);float g=smoothstep(.45,.49,max(f.x,f.y));
-        float tx=dot(texture2D(uPaver,q*.32).rgb,vec3(.3,.55,.15));
-        k=(.9+.14*vn(q*.35))*mix(1.,clamp(tx*1.18,.74,1.18),seen(px,.55))*(1.-.26*g*seen(px,.16));
+        vec2 b=q/.42;b.x+=.5*mod(floor(b.y),2.);vec2 f=abs(fract(b)-.5);float g=smoothstep(.44,.49,max(f.x,f.y));
+        float tx=dot(texture2D(uPaver,q*.55).rgb,vec3(.3,.55,.15));
+        k=(.92+.1*vn(q*.35))*mix(1.,clamp(tx*1.16,.64,1.24),seen(px,.9))*(1.-.22*g*seen(px,.22))*(1.+(h21(floor(b))-.5)*.12*seen(px,.4));
       }else if(L==1.){
         float tx=dot(texture2D(uFoot,q*.34).rgb,vec3(.3,.55,.15));
-        k=(.88+.18*vn(q*.5))*mix(1.,clamp(tx*1.2,.72,1.18),seen(px,.5));
+        k=(.89+.16*vn(q*.5))*mix(1.,clamp(tx*1.18,.74,1.16),seen(px,.55));
+      }else if(L==7.){
+        float tx=dot(texture2D(uKerb,q*.45).rgb,vec3(.3,.55,.15));
+        k=(.9+.12*vn(q*.7))*mix(1.,clamp(tx*1.14,.74,1.14),seen(px,.45));
       }else if(L==5.){k=.84+.22*vn(q*3.)*seen(px,.6)+.08;}
       else{k=.82+.22*vn(q*.5)+.2*(vn(q*5.)-.4)*seen(px,.3)+.24*(h21(floor(q*24.))-.5)*seen(px,.08);}
       diffuseColor.rgb*=k;`); wetten(s, '(rL>7.5||rL<.5?.35:1.)');
   };
   return m;
 }
-// Ground: the regional picture plus grain close to the eye.
+// Ground: the regional picture plus real CC0 grass, beach sand and earth grain close to the eye.
 export function groundMaterial(map) {
+  const uGrass = loadTex('./tex/streets/grass.webp', { value: WHITE_PX });
+  const uSand = loadTex('./tex/streets/sand.webp', { value: WHITE_PX });
+  const uEarth = loadTex('./tex/streets/earth.webp', { value: WHITE_PX });
   const m = new THREE.MeshLambertMaterial({ map });
   m.onBeforeCompile = s => {
     addPosition(s);
-    s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-      vec2 q=wP.xz;float px=length(fwidth(q)),green=clamp((diffuseColor.g-diffuseColor.r)*9.,0.,1.);
-      float k=.84+.2*vn(q*.09)+.16*vn(q*.7+3.)*seen(px,2.5);
-      k*=1.+(vn(q*vec2(11.,9.))-.5)*mix(.18,.5,green)*seen(px,.16);k*=1.+(h21(floor(q*30.))-.5)*mix(.2,.3,green)*seen(px,.06);
-      float e=max(.03,min(.4,px*.5)),p1=smoothstep(.5-e,.5+e,vn(q*.16+vn(q*.5)*.5)),p2=smoothstep(.62-e,.62+e,vn(q*.33+20.+vn(q*.9)*.4));k=mix(k,mix(1.,k,.35)*(.9+.14*p1+.12*p2),green);diffuseColor.rgb*=k;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,1.02,.74),green*p1*.55);
+    s.uniforms.uGrass = uGrass; s.uniforms.uSand = uSand; s.uniforms.uEarth = uEarth;
+    s.fragmentShader = 'uniform sampler2D uGrass,uSand,uEarth;\n' + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      vec2 q=wP.xz;float px=length(fwidth(q));
+      float green=clamp((diffuseColor.g-diffuseColor.r)*9.,0.,1.);
+      float sandy=clamp((diffuseColor.r-diffuseColor.b)*2.8*(1.-green),0.,1.)*step(.45,diffuseColor.r)*step(.4,diffuseColor.g);
+      float k=.86+.18*vn(q*.09)+.14*vn(q*.7+3.)*seen(px,2.5);
+      k*=1.+(vn(q*vec2(11.,9.))-.5)*mix(.16,.38,green)*seen(px,.16);
+      float tg=dot(texture2D(uGrass,q*.22).rgb,vec3(.3,.55,.15));
+      float ts=dot(texture2D(uSand,q*.16).rgb,vec3(.3,.55,.15));
+      float te=dot(texture2D(uEarth,q*.22).rgb,vec3(.3,.55,.15));
+      float gr=mix(te,tg,green); gr=mix(gr,ts,sandy);
+      k*=mix(1.,clamp(gr*1.28,.72,1.22),seen(px,.75));
+      float e=max(.03,min(.4,px*.5)),p1=smoothstep(.5-e,.5+e,vn(q*.16+vn(q*.5)*.5)),p2=smoothstep(.62-e,.62+e,vn(q*.33+20.+vn(q*.9)*.4));k=mix(k,mix(1.,k,.42)*(.9+.13*p1+.1*p2),green);diffuseColor.rgb*=k;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.1,1.02,.76),green*p1*.45);
       float kind=diffuseColor.a;diffuseColor.a=1.;if(kind<.96){float T=kind<.85?.4:2.6,w=T<1.?.012:.018;vec2 f=q/T,c=floor(f),d=(.5-abs(fract(f)-.5))*T;float j=1.-smoothstep(w,w+max(.006,px),min(d.x,d.y));diffuseColor.rgb*=T<1.?1.+(h21(c)-.5)*.13*seen(px,.4):1.+(h21(c)-.5)*.07;diffuseColor.rgb*=1.-j*(T<1.?.3:.38)*seen(px,T*.3);}`); wetten(s, '.4', 1);
   };
   return m;
@@ -141,19 +156,25 @@ export function weather(G, y0) {
 }
 export function wallMaterial() { // one material for every wall and roof: the texture is picked per vertex
   const uPlaster = loadTex('./tex/buildings/plaster.webp', { value: WHITE_PX });
+  const uTile = loadTex('./tex/buildings/roof_tile.webp', { value: WHITE_PX });
+  const uSheet = loadTex('./tex/buildings/corrugated.webp', { value: WHITE_PX });
+  const uConc = loadTex('./tex/buildings/concrete_wall.webp', { value: WHITE_PX });
   const n = WALLS.length, d = new Uint8Array(S * S * 4 * n), c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d', { willReadFrequently: true });
   WALLS.forEach((f, q) => { g.globalAlpha = 1; grime(g, q + 1); f(g); const s = g.getImageData(0, 0, S, S).data; for (let y = 0; y < S; y++) d.set(s.subarray(y * S * 4, (y + 1) * S * 4), (q * S + S - 1 - y) * S * 4); });
   const t = new THREE.DataArrayTexture(d, S, S, n); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true;
   const m = new THREE.MeshLambertMaterial({ vertexColors: true });
   m.onBeforeCompile = s => {
-    addPosition(s); s.uniforms.walls = { value: t }; s.uniforms.uPlaster = uPlaster;
+    addPosition(s); s.uniforms.walls = { value: t }; s.uniforms.uPlaster = uPlaster; s.uniforms.uTile = uTile; s.uniforms.uSheet = uSheet; s.uniforms.uConc = uConc;
     s.vertexShader = 'attribute float layer;varying float vL;varying vec2 vW;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvL=layer;vW=uv;');
-    s.fragmentShader = 'uniform sampler2DArray walls;uniform sampler2D uPlaster;varying float vL;varying vec2 vW;\n' + s.fragmentShader.replace('#include <map_fragment>', `vec4 wT=texture(walls,vec3(vW,floor(vL+.5)));diffuseColor*=wT;
+    s.fragmentShader = 'uniform sampler2DArray walls;uniform sampler2D uPlaster,uTile,uSheet,uConc;varying float vL;varying vec2 vW;\n' + s.fragmentShader.replace('#include <map_fragment>', `float wl=floor(vL+.5);vec4 wT=texture(walls,vec3(vW,wl));diffuseColor*=wT;
       float px=length(fwidth(wP)),n1=vn(wP.xz*.5+wP.y*.7),n2=vn(vec2(wP.x+wP.z,wP.y)*3.1);
       float pl=dot(texture2D(uPlaster,vec2(wP.x+wP.z,wP.y)*.16).rgb,vec3(.3,.55,.15));
-      diffuseColor.rgb*=1.+.09*(n1-.4)+.06*(n2-.5)*seen(px,.5);
-      diffuseColor.rgb*=mix(1.,clamp(pl*1.12,.82,1.12),seen(px,.6)*(1.-step(.5,floor(vL+.5))*0.45));
-      if(night>.02){float wl=floor(vL+.5);if(wl==6.)totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.15,.9,.6)*night;else{ // windows with somebody at home
+      if(wl==7.){ float rt=dot(texture2D(uTile,vW*.9).rgb,vec3(.3,.55,.15)); diffuseColor.rgb*=mix(1.,clamp(rt*1.2,.72,1.22),seen(px,.8)); }
+      else if(wl==8.){ float rs=dot(texture2D(uSheet,vW*.8).rgb,vec3(.3,.55,.15)); diffuseColor.rgb*=mix(1.,clamp(rs*1.16,.74,1.2),seen(px,.75)); }
+      else if(wl==9.||wl==13.){ float rc=dot(texture2D(uConc,vec2(wP.x+wP.z,wP.y)*.22).rgb,vec3(.3,.55,.15)); diffuseColor.rgb*=mix(1.,clamp(rc*1.16,.76,1.16),seen(px,.65)); }
+      else { diffuseColor.rgb*=mix(1.,clamp(pl*1.14,.8,1.14),seen(px,.6)*(1.-step(.5,wl)*.42)); }
+      diffuseColor.rgb*=1.+.08*(n1-.4)+.05*(n2-.5)*seen(px,.5);
+      if(night>.02){if(wl==6.)totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.15,.9,.6)*night;else{ // windows with somebody at home
         float gl=step(length(fwidth(wP)),6.*length(fwidth(vW)))*step(.26,(wT.b-wT.r)/(wT.b+.02))*step(wT.g,wT.b)*step(.5,wl),ho=h21(floor(vW)+floor(vColor.rg*61.)*3.+wl*7.),tn=h21(floor(vW)+11.+floor(vColor.b*37.));totalEmissiveRadiance+=gl*step(ho,lit)*night*mix(vec3(1.,.62,.26),vec3(.8,.9,1.),step(.78,tn))*(.42+.4*tn);}}`); s.uniforms.night = AIR.night; s.uniforms.lit = AIR.lit; s.fragmentShader = 'uniform float night,lit;\n' + s.fragmentShader;
   };
   return m;
