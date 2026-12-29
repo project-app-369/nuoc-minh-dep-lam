@@ -88,7 +88,7 @@ catch { $('#load').textContent = 'Trình duyệt này chưa bật đồ họa 3D
 renderer.toneMapping = THREE.CustomToneMapping; renderer.toneMappingExposure = 1;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 const scene = new THREE.Scene(); scene.fog = new THREE.FogExp2(HAZE, .00062);
-const camera = new THREE.PerspectiveCamera(62, 1, .3, 4200);
+const camera = new THREE.PerspectiveCamera(62, 1, .55, 3200);
 const hemi = new THREE.HemisphereLight('#a9cfff', '#c99a63', 1.32); scene.add(hemi);
 const sun = new THREE.DirectionalLight('#ffe4bd', 4.6); scene.add(sun, sun.target);
 { // reflections for paint, chrome and glass: a small picture of sky, street and horizon
@@ -117,8 +117,10 @@ function setLevel(l) {
   level = l; const q = LEVEL[l]; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, q.pr)); sun.castShadow = !!q.sh; if (q.sh && sun.shadow.mapSize.x !== q.sh) { sun.shadow.mapSize.set(q.sh, q.sh); sun.shadow.map?.dispose(); sun.shadow.map = null; }
   Object.assign(G.view, { far: q.far, near: q.near, k: q.k, cam: camera }); if (G.crowd) { G.crowd.n = q.npc; G.crowd.cars = q.cars; } scene.fog.density = 1.12 / q.far; G.world && (G.world.sea.material.uniforms.d.value = scene.fog.density); resize(); G.muot?.apply(); /* the haze is thick enough where the light models begin and end */
 }
-function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? (device === 'tablet' ? 68 : 74) : 62; camera.updateProjectionMatrix(); sizeMap(); }
+function resize() { const vv = window.visualViewport, w = Math.round(vv?.width || innerWidth), h = Math.round(vv?.height || innerHeight); canvas.style.width = w + 'px'; canvas.style.height = h + 'px'; renderer.setSize(w, h, false); camera.aspect = w / Math.max(1, h); camera.fov = w < h ? (device === 'tablet' ? 68 : 74) : 62; camera.updateProjectionMatrix(); sizeMap(); }
 addEventListener('resize', () => { resize(); if (G.world) render(); });
+addEventListener('orientationchange', () => setTimeout(() => { resize(); if (G.world) render(); }, 180));
+window.visualViewport?.addEventListener('resize', () => { resize(); if (G.world) render(); });
 const solid = () => G.crowd ? [...G.vehicles, ...G.crowd.traffic] : G.vehicles;
 function addVehicle(kind, colour, x, z, a, type) {
   const m = (kind === 'bike' ? makeBike : makeCar)(colour, type), v = { ...m, own: true, spec: { ...SPEC[kind], ...TUNE[type] }, x, z, a, y: 0, v: 0, st: 0, slip: 0, tilt: 0 };
