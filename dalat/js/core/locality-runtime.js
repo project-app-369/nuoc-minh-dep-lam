@@ -16,6 +16,7 @@ import { Civic } from '../congdan.js';
 import { Feed } from '../feed.js';
 import { Home } from '../nha.js';
 import { Drone } from '../drone.js';
+import { Eye } from '../fp.js';
 import { AudioPlus } from '../voice.js';
 import { Smooth } from '../muot.js';
 import { attachColdWear } from '../coldwear.js';
@@ -409,6 +410,7 @@ export async function runLocality(env, plugin) {
   G.feed = new Feed(A);
   G.nha = new Home(A);
   G.drone = new Drone(A);
+  G.eye = new Eye(A);
   G.audio = new AudioPlus(A);
   G.muot = new Smooth({ G, W, renderer, camera, store, coarse, LEVEL, setLevel, level });
 
@@ -693,11 +695,15 @@ export async function runLocality(env, plugin) {
       summonVehicle('car');
     } else if (e.code === 'KeyU' && G.mode === 'play') {
       G.drone?.toggle?.();
+    } else if (e.code === 'KeyH' && G.mode === 'play' && G.ride) {
+      sound.horn?.(G.ride.kind);
     }
   });
 
   // Main step & render loop
   let last = 0, miniT = 0, streamT = 0, lastRoomId = null;
+  cam.zoom = cam.zoom || 1;
+  cam.manual = cam.manual || 0;
   function step(dt) {
     G.t += dt;
     const curRoomId = G.room?.id || null;
@@ -718,12 +724,19 @@ export async function runLocality(env, plugin) {
     sky?.tick?.(dt);
     if ((streamT -= dt) <= 0) { streamT = 2.0; extStreamer?.stream?.(me.x, me.z, 880); }
 
-    // Input movement
+    // Core movement input (keyboard WASD/Arrows, touch joystick, pedals, sprint, jump)
+    input.read?.();
     const mx = input.mx || 0, my = input.my || 0;
+    const lookK = input.touch ? 0.0062 : 0.0046;
+    if (input.lookX || input.lookY) cam.manual = 0; else cam.manual += dt;
     const yaw = cam.yaw;
-    cam.yaw -= (input.lookX || 0) * 0.005;
-    cam.pitch = clamp((cam.pitch || 0.22) + (input.lookY || 0) * 0.004, -0.35, 0.85);
     const fx = Math.sin(yaw), fz = Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
+
+    if (!G.eye?.on) {
+      cam.yaw = wrap(cam.yaw - (input.lookX || 0) * lookK);
+      cam.pitch = clamp((cam.pitch || 0.22) + (input.lookY || 0) * lookK, -0.35, 1.15);
+      cam.zoom = clamp((cam.zoom || 1) + (input.zoom || 0) * 0.16, 0.55, 2.6);
+    }
 
     if (G.room) {
       const speed = (input.run ? 5.2 : 3.4);
@@ -733,9 +746,9 @@ export async function runLocality(env, plugin) {
       G.room.resolve(me, 0.45);
       me.v = Math.hypot(vx, vz);
       if (me.v > 0.1) me.a = Math.atan2(vx, vz);
-      me.y = 0;
+      me.y = 0; me.vy = 0; me.air = false;
       me.doll.root.position.set(me.x, 0, me.z);
-      me.doll.root.rotation.set(0, me.a, 0);
+      me.doll.root.rotation.set(0, G.eye?.on ? cam.yaw : me.a, 0);
       me.doll.update(dt, { v: me.v });
     } else if (G.ride) {
       const v = G.ride;
@@ -758,7 +771,7 @@ export async function runLocality(env, plugin) {
       if (!W.inWater(nx, nz)) { v.x = nx; v.z = nz; }
       W.resolve(v, v.kind === 'car' ? 1.25 : 0.72);
       updateVehicleSlope(v, dt);
-      me.x = v.x; me.y = v.y; me.z = v.z; me.a = v.a;
+      me.x = v.x; me.y = v.y; me.z = v.z; me.a = v.a; me.air = false; me.vy = 0;
       if (v.open && me.doll.root.visible) me.doll.update(dt, { v: 0, mode: 'bike' });
     } else {
       const speed = (input.run ? 6.8 : 4.2) * (G.kit?.pep > 0 ? 1.25 : 1);
@@ -769,16 +782,25 @@ export async function runLocality(env, plugin) {
       W.resolve(me, 0.5);
       me.v = Math.hypot(vx, vz);
       if (me.v > 0.1) me.a = Math.atan2(vx, vz);
-      me.y = W.height(me.x, me.z) + (W.nearRoad(me.x, me.z, 0.4) ? 0.32 : 0.02);
+      const gH = W.height(me.x, me.z) + (W.nearRoad(me.x, me.z, 0.4) ? 0.32 : 0.02);
+      if (input.hit?.('Space') && !me.air) { me.vy = 4.6; me.air = true; }
+      if (me.air) {
+        me.vy -= 13 * dt;
+        me.y += me.vy * dt;
+        if (me.y <= gH && me.vy < 0) { me.y = gH; me.air = false; me.vy = 0; }
+      } else {
+        me.y += (gH - me.y) * ease(20, dt);
+      }
       me.doll.root.position.set(me.x, me.y, me.z);
-      me.doll.root.rotation.set(0, me.a, 0);
-      me.doll.update(dt, { v: me.v });
+      me.doll.root.rotation.set(0, G.eye?.on ? cam.yaw : me.a, 0);
+      me.doll.update(dt, { v: me.v, air: me.air });
     }
 
-    // Update camera (Drone override -> Kit camera override -> indoor clamped snap / outdoor smooth chase)
-    if (!G.drone?.view?.(camera) && !G.kit?.view?.(camera)) {
+    // Update camera (Reset Eye -> Drone override -> Kit camera -> First-Person Eye -> Third-Person chase)
+    G.eye?.reset?.();
+    if (!G.drone?.view?.(camera) && !G.kit?.view?.(camera) && !G.eye?.view?.(dt)) {
       if (G.room) {
-        const dist = 2.6, hOff = 1.9;
+        const dist = 2.6 * clamp(cam.zoom || 1, 0.65, 1.4), hOff = 1.9;
         const bx = G.room.box || [-14, 14, -18, 18];
         const maxH = (G.room.high || 3.6) - 0.35;
         const cx = clamp(me.x - Math.sin(cam.yaw) * dist, bx[0] + 0.45, bx[1] - 0.45);
@@ -787,7 +809,7 @@ export async function runLocality(env, plugin) {
         camera.position.set(cx, cy, cz);
         camera.lookAt(me.x, 1.45, me.z);
       } else {
-        const dist = G.ride ? (G.ride.kind === 'car' ? 8.2 : 6.0) : 5.4;
+        const dist = (G.ride ? (G.ride.kind === 'car' ? 8.2 : 6.0) : 5.4) * (cam.zoom || 1);
         const hOff = G.ride ? 3.0 : 2.3;
         const cx = me.x - Math.sin(cam.yaw) * dist;
         const cz = me.z - Math.cos(cam.yaw) * dist;
@@ -876,9 +898,10 @@ export async function runLocality(env, plugin) {
     renderer, scene, camera, W, store, A, PLACES, landmarkRes,
     begin, menu, openMap: toggleMap, setLevel, mount, dismount, summonVehicle,
     venues, life: evLife, street: streetLife, passport, stars, quests, specials,
-    expr, sky,
+    expr, sky, eye: G.eye,
     setMood: id => expr?.setMood?.(id),
     act: id => expr?.act?.(id),
+    setFirstPerson: on => G.eye?.set?.(on),
     enterVenue: id => venues?.enter(id),
     exitVenue: () => venues?.exit(),
     interact: () => activeOffer?.go?.(),

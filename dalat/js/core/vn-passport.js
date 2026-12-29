@@ -12,6 +12,23 @@ const DEFAULT_BONUS = 100000;
 const fmtDay = t => new Date(t).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
 const hashStr = s => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
 
+// 4 canonical Vietnamese Passport sub-sections (standardized from Vũng Tàu for ALL localities)
+export const STANDARD_STAMP_SHAPES = {
+  ditich: 'octagon',
+  canh: 'circle',
+  chua: 'scallop',
+  choi: 'roundRect',
+};
+
+export const buildStandardPages = (matchers = {}) => [
+  ['ditich', 'Di tích lịch sử', '#9c3f1c', 'ditich', matchers.ditich || (p => p.c === 'ditich'), 'octagon'],
+  ['canh', 'Danh lam thắng cảnh', '#0b6a78', 'bien', matchers.canh || (p => p.c === 'canh' || p.c === 'bien'), 'circle'],
+  ['chua', 'Chùa, đình, nhà thờ', '#7a2f7a', 'chua', matchers.chua || (p => p.c === 'chua'), 'scallop'],
+  ['choi', 'Điểm du lịch', '#c0261e', 'sao', matchers.choi || (p => p.c === 'choi'), 'roundRect'],
+];
+
+export const STANDARD_PASSPORT_PAGES = buildStandardPages();
+
 // Distinct ink stamp border shapes per sub-section
 export const STAMP_SHAPES = {
   octagon: (g, r) => {

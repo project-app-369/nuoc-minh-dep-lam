@@ -1,17 +1,17 @@
-// The Vũng Tàu passport: thin locality configuration reusing core/vn-passport.js.
+// The Vũng Tàu passport: thin locality configuration reusing CorePassport's 4 canonical sub-sections.
 // Stamps are keepsakes of the game, never exchanged for anything outside it.
 import { PLACES } from './landmarks.js';
 import { INTRO } from './gioithieu.js';
 import { signOf } from './dau.js';
-import { CorePassport, renderStamp } from './core/vn-passport.js';
+import { CorePassport, renderStamp, buildStandardPages } from './core/vn-passport.js';
 
 const SCENE = new Set(['hai-dang', 'nghinh-phong', 'ho-may']);
-const PAGES = [
-  ['ditich', 'Di tích lịch sử', '#9c3f1c', 'ditich', p => p.c === 'ditich', 'octagon'],
-  ['canh', 'Danh lam thắng cảnh', '#0b6a78', 'bien', p => p.c === 'bien' || SCENE.has(p.id), 'circle'],
-  ['chua', 'Chùa, đình, nhà thờ', '#7a2f7a', 'chua', p => p.c === 'chua', 'scallop'],
-  ['choi', 'Điểm du lịch', '#c0261e', 'sao', p => p.c === 'choi', 'roundRect'],
-];
+const PAGES = buildStandardPages({
+  ditich: p => p.c === 'ditich',
+  canh: p => p.c === 'bien' || SCENE.has(p.id),
+  chua: p => p.c === 'chua',
+  choi: p => p.c === 'choi',
+});
 
 const PAGE_MAP = new Map();
 const BOOK = PLACES.filter(p => {
