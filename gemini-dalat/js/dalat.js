@@ -11,6 +11,7 @@ import { Person, randomLook } from './person.js';
 import { makeBike, makeCar } from './vehicles.js';
 import { vt3dPlants } from './vt3d-plants.js';
 import { attachColdWear, coldLevel } from './coldwear.js';
+import { loadDaLatRealMap } from './dalat-realmap.js';
 
 const BOUNDS = 275;
 const LAKE_CX = 0, LAKE_CZ = 6;
@@ -849,6 +850,39 @@ export async function startDaLat({ $, scene, camera, renderer, sun, hemi, me, mi
     g.fill(); g.stroke(); g.restore();
   }
 
+  // Preload real Overture Maps 2026-12-16.0 + AWS DEM dataset (734 KB)
+  let realMap = null, showRealMap = false;
+  const REAL_PINS = [
+    { n: 'Hồ Xuân Hương', x: -108.9, z: 177.0 },
+    { n: 'Chợ Đà Lạt', x: -838.5, z: -99.5 },
+    { n: 'Quảng trường Lâm Viên', x: 10.9, z: 320.7 },
+    { n: 'Nhà thờ Con Gà', x: -860.3, z: 575.1 },
+    { n: 'Ga Đà Lạt', x: 1056.3, z: -11.1 },
+    { n: 'Đồi Cù', x: -326.7, z: -508.8 },
+    { n: 'Vườn hoa TP', x: 359.4, z: -763.1 },
+  ];
+  loadDaLatRealMap('./data/dalat.json').then(rm => {
+    realMap = rm;
+    window.__dalatRealMap = rm;
+    const rb = $('#dl-realmap-btn');
+    if (rb) rb.hidden = false;
+    if (mapOpen && showRealMap) drawFullMap();
+  }).catch(err => console.warn('dalat realmap', err));
+
+  const mapEl = $('#map');
+  const realBtn = document.createElement('button');
+  realBtn.type = 'button';
+  realBtn.id = 'dl-realmap-btn';
+  realBtn.hidden = true;
+  realBtn.textContent = 'Xem bản đồ thật (Overture 2026-12)';
+  realBtn.style.cssText = "position:fixed;left:50%;top:calc(16px + var(--t));transform:translateX(-50%);z-index:8;min-height:42px;padding:0 16px;border-radius:999px;background:rgba(16,58,74,.9);color:#fff6df;border:1px solid rgba(255,246,223,.4);font:700 13px 'Be Vietnam Pro',sans-serif;cursor:pointer;white-space:nowrap";
+  mapEl?.append(realBtn);
+  realBtn.onclick = () => {
+    showRealMap = !showRealMap;
+    realBtn.textContent = showRealMap ? 'Quay lại bản đồ khu chơi' : 'Xem bản đồ thật (Overture 2026-12)';
+    drawFullMap();
+  };
+
   let mapOpen = false, firstPerson = false, activePrompt = null;
   function sizeMap() {
     const d = Math.min(2, devicePixelRatio || 1);
@@ -863,6 +897,26 @@ export async function startDaLat({ $, scene, camera, renderer, sun, hemi, me, mi
     const d = mapCanvas.width / Math.max(1, innerWidth);
     const g = mapCanvas.getContext('2d');
     g.setTransform(d, 0, 0, d, 0, 0);
+    if (showRealMap && realMap) {
+      const w = innerWidth, h = innerHeight;
+      g.clearRect(0, 0, w, h);
+      g.fillStyle = '#dde9d7'; g.fillRect(0, 0, w, h);
+      const k = Math.min(w / 2600, h / 1900);
+      realMap.draw2D(g, w, h, 0, -140, k);
+      for (const p of REAL_PINS) {
+        const px = w / 2 + p.x * k;
+        const py = h / 2 + (p.z + 140) * k;
+        g.fillStyle = '#b8463e';
+        g.beginPath(); g.arc(px, py, 6, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = '#fff6df'; g.lineWidth = 2; g.stroke();
+        g.font = '700 12px "Be Vietnam Pro", sans-serif'; g.textAlign = 'center';
+        const tw = g.measureText(p.n).width + 10;
+        g.fillStyle = 'rgba(255,248,232,0.92)';
+        g.beginPath(); g.roundRect(px - tw / 2, py - 24, tw, 18, 6); g.fill();
+        g.fillStyle = '#18333a'; g.fillText(p.n, px, py - 11);
+      }
+      return;
+    }
     drawMapOn(g, innerWidth, innerHeight, 0, 0, Math.min(innerWidth, innerHeight) / 560, false);
   }
   function openMap(on) {
@@ -882,6 +936,7 @@ export async function startDaLat({ $, scene, camera, renderer, sun, hemi, me, mi
   $('#mini').onclick = () => openMap(true);
   $('#mapx').onclick = () => openMap(false);
   mapCanvas.onclick = e => {
+    if (showRealMap) return;
     const k = Math.min(innerWidth, innerHeight) / 560;
     const wx = (e.clientX - innerWidth / 2) / k;
     const wz = (e.clientY - innerHeight / 2) / k;
