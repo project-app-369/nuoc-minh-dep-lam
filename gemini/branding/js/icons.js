@@ -56,6 +56,7 @@ const DRAW = { // name: [disc, shapes]; the board is 48 by 48
   congdan: [K, p('M24 5l15 6v11c0 10-6.500 17-15 21C15.500 39 9 32 9 22V11z', G) + l('M16 23l6 6 11-12', K, 4)],
   siren: [K, p('M12 34V24a12 12 0 0 1 24 0v10z', G) + p('M24 12a12 12 0 0 1 12 12v10H24z', GD) + r(8, 33, 32, 7, 2.500, W) + l('M24 3v4M7 11l3 3M41 11l-3 3', W, 3) + p('M17 28v-4a7 7 0 0 1 5-6.500z', W)],
   nhiemvu: [B, r(11, 8, 26, 32, 3, W) + r(18, 5, 12, 6, 2, G) + l('M16 19l3 3 6-6M16 29l3 3 6-6', T, 2.8) + l('M28 19h5M28 29h5', K, 2.4)],
+  feed: [P, r(9, 8, 30, 32, 4, W) + r(13, 12, 22, 14, 2, S) + p('M13 26v-3l5-5 4 4 3-3 6 7z', ND) + p('M20 35.5c-3.5-2.3-5-3.8-5-5.6 0-1.5 1.1-2.5 2.5-2.5.9 0 1.8.5 2.5 1.4.7-.9 1.6-1.4 2.5-1.4 1.4 0 2.5 1 2.5 2.5 0 1.8-1.5 3.3-5 5.6z', R) + l('M27 31.5h7M27 35h5', K, 2.2)],
 };
 export const has = n => !!DRAW[n];
 export function icon(n, bare = false) { const q = DRAW[n]; if (!q) { console.warn('icon', n); return ''; } return `<svg class="fi${bare ? ' in' : ''}" viewBox="0 0 48 48" aria-hidden="true" focusable="false">${bare ? '' : `<circle cx="24" cy="24" r="24" fill="${q[0]}"/><g transform="translate(24 24) scale(.8) translate(-24 -24)">`}${q[1]}${bare ? '' : '</g>'}</svg>`; }
