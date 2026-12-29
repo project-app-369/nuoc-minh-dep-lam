@@ -147,7 +147,7 @@ function walk(dt, bot) {
     for (const o of G.room ? G.folk : G.crowd.list) { const d = Math.hypot(me.x - o.x, me.z - o.z); if (d < .5 && d > .01 && Math.abs((o.y || 0) - me.y) < 2) { me.x += (me.x - o.x) / d * (.5 - d); me.z += (me.z - o.z) / d * (.5 - d); } }
     if (!W.within(me.x, me.z) || (!G.room && !G.sea.may(me.x, me.z))) { me.x = ox; me.z = oz; me.v *= .5; }
   }
-  let g = ground(me.x, me.z); if (!G.room && !G.perch) g = G.sea.level(g); if (input.hit('Space') && G.sea.on) G.sea.dive(); else if (input.hit('Space') && !me.air) { me.vy = 4.6; me.air = true; }
+  let g = ground(me.x, me.z); if (!G.room && !G.perch) g = G.sea.level(g); if (input.hit('Space')) { if (G.sea.on) G.sea.dive(); else if (!me.air) { me.vy = 4.6; me.air = true; } }
   if (me.air) { me.vy -= 13 * dt; me.y += me.vy * dt; if (me.y <= g && me.vy < 0) { me.y = g; me.air = false; me.vy = 0; } } else me.y += (g - me.y) * ease(G.room?.tight ? 11 : 20, dt);
   me.doll.root.position.set(me.x, me.y, me.z); me.doll.root.rotation.set(0, me.a, 0);
 }

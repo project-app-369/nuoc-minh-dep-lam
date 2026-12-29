@@ -56,36 +56,37 @@ export class AudioPlus {
   }
 
   mountUI() {
+    document.getElementById('audbar')?.remove();
+    document.getElementById('audset')?.remove();
     const st = document.createElement('style');
-    st.textContent = `#audbar{pointer-events:auto;display:flex;align-items:center;gap:4px;margin-top:6px;flex-wrap:wrap}
-#audbar button,#audbar select{min-height:28px;padding:0 8px;border-radius:8px;border:0;background:rgba(16,58,74,.74);color:#fff6df;font:700 11.5px/1 "Be Vietnam Pro",system-ui,sans-serif;box-shadow:inset 0 0 0 1px rgba(255,246,223,.24);cursor:pointer}
-#audbar button[aria-pressed="false"]{opacity:.55}
-#audbar select{max-width:118px}`;
+    st.textContent = `#audset{margin-top:8px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+#audset label{display:inline-flex;align-items:center;gap:6px;font-weight:600;cursor:pointer}
+#audset select{min-height:36px;padding:0 10px;border-radius:10px;border:2px solid var(--ink);background:#fff;color:var(--ink);font:inherit;font-weight:600}`;
     document.head.append(st);
-    const bar = this.bar = document.createElement('div');
-    bar.id = 'audbar';
-    bar.innerHTML = `<button type="button" data-k="bgm" aria-pressed="${this.bgmOn}" title="Nhạc nền">♫ Nhạc</button>`
-      + `<button type="button" data-k="voice" aria-pressed="${this.voiceOn}" title="Giọng nói nhân vật & NPC">🗣 Voice</button>`
-      + `<select data-k="reg" title="Giọng vùng miền nhân vật chính">`
+    const row = this.bar = document.createElement('div');
+    row.id = 'audset';
+    row.className = 'row';
+    row.innerHTML = `<label for="am_bgm"><input type="checkbox" id="am_bgm" ${this.bgmOn ? 'checked' : ''}> Nhạc nền</label>`
+      + `<label for="am_voice"><input type="checkbox" id="am_voice" ${this.voiceOn ? 'checked' : ''}> Giọng nói (Voice)</label>`
+      + `<label for="am_reg">Giọng nhân vật <select id="am_reg">`
       + `<option value="nam">Miền Nam</option><option value="tay">Miền Tây</option><option value="bac">Miền Bắc</option><option value="trung">Miền Trung</option>`
-      + `</select>`;
-    const sel = bar.querySelector('select');
+      + `</select></label>`;
+    const bgmEl = row.querySelector('#am_bgm');
+    const voiceEl = row.querySelector('#am_voice');
+    const sel = row.querySelector('#am_reg');
     sel.value = this.region;
-    bar.onclick = e => {
-      const k = e.target.closest('button')?.dataset.k;
-      if (!k) return;
+    bgmEl.onchange = () => {
       this.A.sound?.start?.();
+      this.bgmOn = bgmEl.checked;
+      this.A.store.set('am_bgm', this.bgmOn ? 1 : 0);
       this.sfx('ui');
-      if (k === 'bgm') {
-        this.bgmOn = !this.bgmOn;
-        this.A.store.set('am_bgm', this.bgmOn ? 1 : 0);
-        e.target.setAttribute('aria-pressed', String(this.bgmOn));
-      } else if (k === 'voice') {
-        this.voiceOn = !this.voiceOn;
-        this.A.store.set('am_voice', this.voiceOn ? 1 : 0);
-        if (!this.voiceOn) try { this.synth?.cancel(); } catch {}
-        e.target.setAttribute('aria-pressed', String(this.voiceOn));
-      }
+    };
+    voiceEl.onchange = () => {
+      this.A.sound?.start?.();
+      this.voiceOn = voiceEl.checked;
+      this.A.store.set('am_voice', this.voiceOn ? 1 : 0);
+      if (!this.voiceOn) try { this.synth?.cancel(); } catch {}
+      this.sfx('ui');
     };
     sel.onchange = () => {
       this.region = sel.value;
@@ -93,8 +94,9 @@ export class AudioPlus {
       this.sfx('ui');
       this.say(this.A.me, this.region === 'bac' ? 'Xin chào, hôm nay trời đẹp thế.' : this.region === 'trung' ? 'Chào ni, bữa ni biển êm quá trời.' : this.region === 'tay' ? 'Chào bạn nha, ra biển mát dữ thần luôn.' : 'Chào bạn nha, Vũng Tàu nay gió mát quá!', true);
     };
-    const host = document.querySelector('#top > div');
-    if (host) host.append(bar);
+    const anchor = document.querySelector('#sound')?.closest('.row');
+    if (anchor?.parentNode) anchor.parentNode.insertBefore(row, anchor.nextSibling);
+    else document.querySelector('#menu section')?.append(row);
   }
 
   // ---------- Extra synthesized SFX ----------
