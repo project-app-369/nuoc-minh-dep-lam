@@ -73,7 +73,7 @@ import { Quests } from './nhiemvu.js';
 import { SPEC, TUNE, drive as roll, ride, shove } from './drive.js';
 
 const $ = s => document.querySelector(s), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), ease = (k, dt) => 1 - Math.exp(-k * dt), pick = a => a[Math.random() * a.length | 0], esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const PREFIX = 'baitruoc-dalat.';
+const PREFIX = 'baitruoc-gemini.';
 const _bootStore = createStore(PREFIX, '');
 const _qCity = new URLSearchParams(location.search).get('city');
 if (_qCity && cityConfig(_qCity).id === _qCity) _bootStore.set('city', _qCity);
@@ -101,8 +101,16 @@ const minDim = Math.min(screen.width || innerWidth, screen.height || innerHeight
 const isIPad = /iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 const device = (coarse || isIPad) ? (minDim >= 600 || isIPad ? 'tablet' : 'phone') : 'desktop';
 let renderer;
-try { renderer = new THREE.WebGLRenderer({ canvas, antialias: device === 'desktop' || devicePixelRatio < 2, powerPreference: 'high-performance' }); }
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: device === 'desktop' || devicePixelRatio < 2, powerPreference: device === 'desktop' ? 'high-performance' : 'default' }); }
 catch { $('#load').textContent = 'Trình duyệt này chưa bật đồ họa 3D (WebGL). Bạn thử mở bằng Chrome hoặc Safari mới hơn nhé.'; throw new Error('no webgl'); }
+canvas.addEventListener('webglcontextlost', e => {
+  e.preventDefault();
+  if (G?.mode === 'play') toast('Máy đang thiếu bộ nhớ đồ họa — tạm hạ xuống mức Thấp để giữ game.');
+  try { G.quality = 'low'; store.set('quality', 'low'); setLevel('low'); } catch {}
+}, false);
+canvas.addEventListener('webglcontextrestored', () => {
+  try { setLevel('low'); resize(true); if (G.world) render(); } catch {}
+}, false);
 renderer.toneMapping = THREE.CustomToneMapping; renderer.toneMappingExposure = 1;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 const scene = new THREE.Scene(); scene.fog = new THREE.FogExp2(HAZE, .00062);
@@ -130,15 +138,22 @@ const TIERS = {
   desktop: { low: { pr: 1, sh: 0, far: 720, near: 140, k: .7, npc: 18, cars: 11 }, mid: { pr: 1.5, sh: 2048, far: 1200, near: 200, k: 1, npc: 38, cars: 23 }, high: { pr: 2, sh: 3072, far: 1750, near: 270, k: 1.35, npc: 46, cars: 28 } },
 };
 const LEVEL = TIERS[device];
-let level = device === 'phone' && navigator.deviceMemory && navigator.deviceMemory <= 2 ? 'low' : 'mid';
+let level = device === 'phone' && (!navigator.deviceMemory || navigator.deviceMemory <= 4) ? 'low' : 'mid';
 function setLevel(l) {
   level = l; const q = LEVEL[l]; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, q.pr)); sun.castShadow = !!q.sh; if (q.sh && sun.shadow.mapSize.x !== q.sh) { sun.shadow.mapSize.set(q.sh, q.sh); sun.shadow.map?.dispose(); sun.shadow.map = null; }
-  Object.assign(G.view, { far: q.far, near: q.near, k: q.k, cam: camera }); if (G.crowd) { G.crowd.n = q.npc; G.crowd.cars = q.cars; } scene.fog.density = 1.12 / q.far; if (G.world?.sea?.material?.uniforms?.d) G.world.sea.material.uniforms.d.value = scene.fog.density; resize(); G.muot?.apply(); /* the haze is thick enough where the light models begin and end */
+  Object.assign(G.view, { far: q.far, near: q.near, k: q.k, cam: camera }); if (G.crowd) { G.crowd.n = q.npc; G.crowd.cars = q.cars; } scene.fog.density = 1.12 / q.far; if (G.world?.sea?.material?.uniforms?.d) G.world.sea.material.uniforms.d.value = scene.fog.density; resize(true); G.muot?.apply(); /* the haze is thick enough where the light models begin and end */
 }
-function resize() { const vv = window.visualViewport, w = Math.round(vv?.width || innerWidth), h = Math.round(vv?.height || innerHeight); canvas.style.width = w + 'px'; canvas.style.height = h + 'px'; renderer.setSize(w, h, false); camera.aspect = w / Math.max(1, h); camera.fov = w < h ? (device === 'tablet' ? 68 : 74) : 62; camera.updateProjectionMatrix(); sizeMap(); }
-addEventListener('resize', () => { resize(); if (G.world) render(); });
-addEventListener('orientationchange', () => setTimeout(() => { resize(); if (G.world) render(); }, 180));
-window.visualViewport?.addEventListener('resize', () => { resize(); if (G.world) render(); });
+let lastRW = 0, lastRH = 0, resizeT = 0;
+function resize(force = false) {
+  const vv = window.visualViewport, w = Math.round(vv?.width || innerWidth), h = Math.round(vv?.height || innerHeight);
+  if (!force && lastRW && w === lastRW && Math.abs(h - lastRH) < 40) return;
+  lastRW = w; lastRH = h;
+  canvas.style.width = w + 'px'; canvas.style.height = h + 'px'; renderer.setSize(w, h, false); camera.aspect = w / Math.max(1, h); camera.fov = w < h ? (device === 'tablet' ? 68 : 74) : 62; camera.updateProjectionMatrix(); sizeMap();
+}
+const onResize = () => { clearTimeout(resizeT); resizeT = setTimeout(() => { resize(false); if (G.world) render(); }, 150); };
+addEventListener('resize', onResize);
+addEventListener('orientationchange', () => setTimeout(() => { resize(true); if (G.world) render(); }, 180));
+window.visualViewport?.addEventListener('resize', onResize);
 const solid = () => G.crowd ? [...G.vehicles, ...G.crowd.traffic] : G.vehicles;
 function addVehicle(kind, colour, x, z, a, type) {
   const m = (kind === 'bike' ? makeBike : makeCar)(colour, type), v = { ...m, own: true, spec: { ...SPEC[kind], ...TUNE[type] }, x, z, a, y: 0, v: 0, st: 0, slip: 0, tilt: 0 };

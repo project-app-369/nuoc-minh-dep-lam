@@ -170,7 +170,13 @@ export function createDaLatSpecials(A, W, scene, { profile, dlAudio, quests }) {
       return null;
     },
     tick(dt, t) {
-      try { slice?.update?.(dt, t); } catch {}
+      const ctx = {
+        hour: A.sky?.h ?? 12,
+        temp: A.sky?.degrees ?? 16,
+        rain: A.sky?.rain ?? 0,
+        night: A.sky?.dark ?? 0,
+      };
+      try { slice?.update?.(dt, ctx); } catch {}
       try { exp?.update?.(dt, t); } catch {}
     },
   };
