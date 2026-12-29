@@ -1,0 +1,6 @@
+atlas.webp is composed by src/plants-atlas.js from these pictures, all CC0 1.0 (public domain dedication).
+The coconut frond, casuarina twigs and frangipani flowers are drawn by that script, not photographed.
+
+ambientCG (https://ambientcg.com/view?id=<id>), CC0: LeafSet002, LeafSet022, LeafSet023, LeafSet024, Bark009
+Poly Haven (https://polyhaven.com/a/<id>), CC0: island_tree_01, jacaranda_tree, periwinkle_plant, fern_02, shrub_03,
+  grass_medium_01, grass_bermuda_01, palm_tree_bark, japanese_camphor_bark, bark_willow
