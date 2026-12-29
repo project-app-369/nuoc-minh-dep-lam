@@ -16,6 +16,9 @@ import { loadDaLatRealMap } from './dalat-realmap.js';
 import { CITY_PROFILES, STARTER_MONEY, tempAt, mountAirChip } from './city-profile.js';
 import { createDaLatPassport } from './dalat-passport.js';
 import { createDaLatAudio } from './dalat-audio.js';
+import { createDaLatStars } from './dalat-sao.js';
+import { createDaLatSliceOfLife, dalatSeasonFlowerPalette } from './dalat-doithuong.js';
+import { createDaLatQuests } from './dalat-nhiemvu.js';
 import { Smooth } from './muot.js';
 
 const PROFILE = CITY_PROFILES.dalat;
@@ -274,7 +277,7 @@ export async function startDaLat({ $, scene, camera, renderer, sun, hemi, me, mi
   // ---------- Instanced Highland Flowers via shared hoa.js (Vườn hoa TP + Lâm Viên + bờ hồ) ----------
   {
     const flowerSpots = [];
-    const dalatFlowerColors = ['#7fa6e8', '#b594e0', '#f5c43b', '#f28fb0', '#e85d75', '#fbf5e6'];
+    const dalatFlowerColors = dalatSeasonFlowerPalette(new Date().getMonth());
     // Vườn hoa Thành phố Đà Lạt (359, -763)
     for (let i = 0; i < 64; i++) {
       const a = rand() * Math.PI * 2, r = 6 + rand() * 34;
@@ -433,8 +436,9 @@ export async function startDaLat({ $, scene, camera, renderer, sun, hemi, me, mi
     addBoxCollider(cx, cz, 28, 7);
   }
 
-  // World labels for all 9 landmarks
+  // World labels for landmarks inside currently loaded bounds
   for (const p of DALAT_PLACES) {
+    if (p.x < x0 || p.x > x1 || p.z < z0 || p.z > z1) continue;
     const sp = makeLabelSprite(p.n, 'rgba(20, 44, 52, 0.86)', '#fff7e6', 22, false);
     sp.position.set(p.x, heightAt(p.x, p.z) + (p.id === 'nha-tho-con-ga' || p.id === 'su-pham' ? 46 : 24), p.z);
     root.add(sp);
@@ -488,6 +492,7 @@ export async function startDaLat({ $, scene, camera, renderer, sun, hemi, me, mi
         addMoney(-v.price);
         addHealth(v.heal);
         sound.chime?.();
+        quests?.notify('buy_vendor', { id: v.id });
         toast(`${v.toast} (+${v.heal}% sức khỏe, còn ${vnd(money)})`);
       },
     });
@@ -510,6 +515,7 @@ export async function startDaLat({ $, scene, camera, renderer, sun, hemi, me, mi
         photosTaken += 1;
         store.set('dalat.photos', photosTaken);
         sound.chime?.();
+        quests?.notify('take_dog_photo', { count: photosTaken });
         if (!store.get('noflash', false)) {
           const fl = document.createElement('div');
           fl.style.cssText = 'position:fixed;inset:0;background:#fff;opacity:0.85;z-index:99;pointer-events:none;transition:opacity 0.45s ease';
@@ -647,13 +653,25 @@ export async function startDaLat({ $, scene, camera, renderer, sun, hemi, me, mi
   const stopRouteBtn = $('#stop');
   if (stopRouteBtn) stopRouteBtn.onclick = clearGuide;
 
-  // ---------- Passport Dialog (properly instantiated — fixes ReferenceError!) ----------
+  // ---------- Passport, 12 Quests, 20 Stars & Slice-of-Life/Events ----------
   const passport = createDaLatPassport({
     places: DALAT_PLACES,
     visited,
     isPremium,
     onGuide: (p, fromPremium) => setGuide(p, fromPremium),
     onTeleport: p => teleportTo(p),
+  });
+  const quests = createDaLatQuests({
+    store, sound, toast, addMoney,
+    onGuide: g => g && setGuide(g, false),
+  });
+  const stars = createDaLatStars({
+    root, heightAt, store, sound, toast, addMoney, gameTime, coarse,
+    onMeet: (star, won) => quests.notify('star_meet', { id: star.id, won }),
+  });
+  const slice = createDaLatSliceOfLife({
+    root, heightAt, realMap, store, sound, toast, addMoney, addHealth, me, cam, coarse,
+    onEvent: (ev, payload) => quests.notify(ev, payload),
   });
 
   // ---------- Unified #air HUD Chip (identical to Vung Tau & all future cities) ----------
@@ -847,11 +865,12 @@ export async function startDaLat({ $, scene, camera, renderer, sun, hemi, me, mi
   }
   for (const q of document.querySelectorAll('.nav .side')) q.remove();
 
-  // Reuse standard #act button for interactions & vehicle dismount
+  // Reuse standard #act button for interactions, boat exit & vehicle dismount
   const actBtn = $('#act');
   const actSpan = actBtn?.querySelector('span');
   if (actBtn) {
     actBtn.onclick = () => {
+      if (slice.isBoating) { slice.exitBoat(); return; }
       if (activeRide) { dismountRide(); return; }
       activePrompt?.action();
     };
@@ -883,6 +902,9 @@ export async function startDaLat({ $, scene, camera, renderer, sun, hemi, me, mi
   if (drawerGrid) {
     const items = [
       ['bookb', 'M6 3h12v18H6zM12 7.5a3.2 3.2 0 1 0 .01 0M9.5 17h5', 'Hộ chiếu', () => passport.open()],
+      ['saob', 'M12 3l2.6 5.4 6 .8-4.3 4.2 1 6L12 16.5 6.7 19.4l1-6-4.3-4.2 6-.8z', '20 Sao Đà Lạt', () => stars.open()],
+      ['questb', 'M5 5h14v14H5zM9 9h6M9 13h4M9 17h6', 'Nhiệm vụ', () => quests.open()],
+      ['sliceb', 'M12 3l4 6h-3l4 6h-3.5l3 5H7.5l3-5H7l4-6H8z', 'Săn quả thông', () => slice.openStatus()],
       ['homeb', 'M3 11l9-8 9 8M5.5 9.5V21h13V9.5M10 21v-6h4v6', 'Đặt Home', () => {
         const cur = activeRide || me;
         home = { x: Math.round(cur.x), z: Math.round(cur.z), a: +cur.a.toFixed(2), n: $('#street').textContent || 'Đà Lạt' };
@@ -897,6 +919,7 @@ export async function startDaLat({ $, scene, camera, renderer, sun, hemi, me, mi
         const s = PROFILE.skySpots[idx];
         skySpotId = s.id;
         store.set('dalat.skySpot', skySpotId);
+        quests.notify('sky_spot', { id: s.id });
         toast(`Điểm đón sáng 05:00: ${s.n} — ${s.desc}`);
       }],
       ['moodb', 'M12 3v2M12 19v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M3 12h2M19 12h2M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z', 'Thời tiết', () => {
@@ -983,20 +1006,32 @@ export async function startDaLat({ $, scene, camera, renderer, sun, hemi, me, mi
   }
 
   // ---------- Keyboard Shortcuts ----------
+  let dogSpinT = 0;
+  const anyModalOpen = () => passport.isOpen || stars.isOpen || quests.isOpen || slice.isOpen;
   addEventListener('keydown', e => {
     if ($('#title') && !$('#title').hidden) return;
     if (e.code === 'Escape') {
       if (passport.isOpen) { passport.close(); return; }
+      if (stars.isOpen) { stars.close(); return; }
+      if (quests.isOpen) { quests.close(); return; }
+      if (slice.isOpen) { slice.closeStatus(); return; }
       if (mapOpen) { openMap(false); return; }
       if (!$('#drawer').hidden) { $('#drawer').hidden = true; return; }
       setMenu($('#menu').hidden);
       return;
     }
-    if (!$('#menu').hidden || passport.isOpen) return;
+    if (!$('#menu').hidden || anyModalOpen()) return;
     if (e.code === 'KeyM') { openMap(!mapOpen); return; }
     if (mapOpen) return;
     if (e.code === 'KeyV') { firstPerson = !firstPerson; toast(firstPerson ? 'Góc nhìn thứ nhất' : 'Góc nhìn thứ ba'); }
-    else if (e.code === 'KeyE') { if (activeRide) dismountRide(); else if (activePrompt) activePrompt.action(); }
+    else if (e.code === 'KeyE') { if (slice.isBoating) slice.exitBoat(); else if (activeRide) dismountRide(); else if (activePrompt) activePrompt.action(); }
+    else if (e.code === 'KeyQ') {
+      if (Math.hypot(me.x - 11, me.z - 324) < 16) {
+        dogSpinT = 2.4;
+        sound.chime?.();
+        toast('Gâu gâu! Hai bé cún Alaska & Samoyed nghe tiếng huýt sáo liền xoay vòng mừng rỡ!');
+      }
+    }
     else if (e.code === 'Digit1') summonMyVehicle('bike');
     else if (e.code === 'Digit2') summonMyVehicle('car');
     else if (e.code === 'KeyU') toggleDrone();
@@ -1046,7 +1081,11 @@ export async function startDaLat({ $, scene, camera, renderer, sun, hemi, me, mi
     for (const m of mists) m.position.x = m.userData.x0 + Math.sin(t * m.userData.spd + m.userData.ph) * 24;
     for (const s of steams) { const cy = (t * 0.55 + s.userData.ph) % 1; s.position.y = s.userData.y0 + cy * 1.9; s.scale.setScalar(0.85 + cy * 0.8); s.lookAt(camera.position); }
     for (const b of boats) { b.position.y = 0.35 + Math.sin(t * 1.6 + b.userData.ph) * 0.14; b.rotation.z = Math.sin(t * 1.1 + b.userData.ph) * 0.04; }
-    for (const d of dogs) if (d.userData.tail) d.userData.tail.rotation.z = Math.sin(t * 5.2) * 0.25;
+    for (const d of dogs) {
+      if (d.userData.tail) d.userData.tail.rotation.z = Math.sin(t * 5.2) * 0.25;
+      if (dogSpinT > 0) d.rotation.y += dt * 7.5;
+    }
+    if (dogSpinT > 0) dogSpinT = Math.max(0, dogSpinT - dt);
 
     if (rainPts.visible) {
       const rp = rainGeo.attributes.position.array;
@@ -1066,6 +1105,11 @@ export async function startDaLat({ $, scene, camera, renderer, sun, hemi, me, mi
     if (!playerCold.state.mounted) playerCold.update(tmp, wearMode, PROFILE.climate.coldThresholds);
     if (t - lastClock > 4) { lastClock = t; updateColdWearUI(); }
 
+    // Update 20 Stars & Slice-of-Life (boating, night market, acoustic, rainbow, breath, pinecones)
+    const curMood = MOODS[moodIdx];
+    stars.update(dt, tmp, wearMode);
+    slice.update(dt, { hour: gameTime().h, temp: tmp, rain: curMood.rain, night: curMood.night });
+
     for (const rc of roadCars) {
       const N = rc.pts.length - 1;
       rc.t = (rc.t + rc.spd * dt + 1) % 1;
@@ -1077,7 +1121,7 @@ export async function startDaLat({ $, scene, camera, renderer, sun, hemi, me, mi
       rc.veh.root.rotation.y = Math.atan2(dx * Math.sign(rc.spd), dz * Math.sign(rc.spd));
     }
 
-    if (started && !mapOpen && $('#menu').hidden && !passport.isOpen) {
+    if (started && !mapOpen && $('#menu').hidden && !anyModalOpen()) {
       input.read();
       if (input.lookX || input.lookY) {
         if (droneOn) { dronePos.yaw -= input.lookX * 0.0055; dronePos.pitch = clamp(dronePos.pitch + input.lookY * 0.004, -0.5, 1.1); }
@@ -1093,6 +1137,9 @@ export async function startDaLat({ $, scene, camera, renderer, sun, hemi, me, mi
         if (input.keys?.has('Space')) dronePos.y += 26 * dt;
         if (input.run) dronePos.y -= 26 * dt;
         dronePos.y = clamp(dronePos.y, heightAt(dronePos.x, dronePos.z) + 6, 260);
+        input.clearFrame();
+      } else if (slice.isBoating) {
+        slice.stepBoat(dt, input);
         input.clearFrame();
       } else if (activeRide) {
         const v = activeRide;
@@ -1145,9 +1192,10 @@ export async function startDaLat({ $, scene, camera, renderer, sun, hemi, me, mi
       if (near && !visited.has(near.id)) {
         visited.add(near.id); store.set('dalat.visited', [...visited]);
         let reward = 20000;
-        if (visited.size === 5 || visited.size === DALAT_PLACES.length) reward += 100000;
+        if (visited.size === 5 || visited.size === 15 || visited.size === DALAT_PLACES.length) reward += 100000;
         addMoney(reward);
         updateCountUI();
+        quests.notify('visit_landmark', { id: near.id });
         sound.chime?.();
         toast(`Đóng dấu hộ chiếu: ${near.n} (+${vnd(reward)}) — ${near.sub}`);
       }
@@ -1158,14 +1206,19 @@ export async function startDaLat({ $, scene, camera, renderer, sun, hemi, me, mi
         if (gd < 35) { toast(`Đã tới ${guideTarget.n}!`); clearGuide(); }
       }
 
-      // Action prompt on standard #act button
+      // Action prompt on standard #act button (vendors, dogs, 20 stars, slice-of-life, boat/ride exit)
       let bestAct = null, bd = 1e9;
-      if (!activeRide && !droneOn) {
-        for (const it of interactables) { const d = Math.hypot(it.x - me.x, it.z - me.z); if (d < it.r && d < bd) { bd = d; bestAct = it; } }
+      if (!activeRide && !droneOn && !slice.isBoating) {
+        const allActs = [...interactables, ...(stars.getInteractables() || []), ...(slice.getInteractables() || [])];
+        for (const it of allActs) { const d = Math.hypot(it.x - me.x, it.z - me.z); if (d < it.r && d < bd) { bd = d; bestAct = it; } }
       }
       activePrompt = bestAct;
       if (actBtn) {
-        if (activeRide) {
+        if (slice.isBoating) {
+          actBtn.hidden = false;
+          delete actBtn.dataset.i;
+          if (actSpan) actSpan.textContent = 'Trả thuyền lên bờ (E)';
+        } else if (activeRide) {
           actBtn.hidden = false;
           actBtn.dataset.i = 'xuong';
           if (actSpan) actSpan.textContent = 'Xuống xe';
@@ -1196,7 +1249,7 @@ export async function startDaLat({ $, scene, camera, renderer, sun, hemi, me, mi
       camera.position.set(me.x, me.y + 1.65, me.z);
       camera.lookAt(me.x + Math.sin(cam.yaw) * 12, me.y + 1.65 - Math.sin(cam.pitch) * 6, me.z + Math.cos(cam.yaw) * 12);
     } else {
-      const dist = (activeRide ? 13 : 11) * cam.zoom;
+      const dist = (activeRide || slice.isBoating ? 13 : 11) * cam.zoom;
       const cx = me.x - Math.sin(cam.yaw) * Math.cos(cam.pitch) * dist;
       const cz = me.z - Math.cos(cam.yaw) * Math.cos(cam.pitch) * dist;
       const cy = Math.max(heightAt(cx, cz) + 1.2, me.y + 2.3 + Math.sin(cam.pitch) * dist);
@@ -1237,7 +1290,7 @@ export async function startDaLat({ $, scene, camera, renderer, sun, hemi, me, mi
   requestAnimationFrame(loop);
   window.__dalat = {
     PROFILE, DALAT_PLACES, MOODS, realMap, me, cam,
-    passport, dlAudio,
+    passport, dlAudio, stars, slice, quests,
     teleportTo, applyMood, openMap, heightAt, interactables, coldRefs,
     summonMyVehicle, dismountRide, toggleDrone, setGuide, clearGuide,
     get money() { return money; },

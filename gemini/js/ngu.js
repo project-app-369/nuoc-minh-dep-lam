@@ -4,6 +4,7 @@ import { DAWN, dawnOf } from './weather.js';
 import { SEATS } from './ngamtroi.js';
 import { AIR } from './air.js';
 import { gameTime, until, minutes } from './gio.js';
+import { getCityProfile } from './city-profile.js';
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), smooth = (a, b, v) => { v = clamp((v - a) / (b - a)); return v * v * (3 - 2 * v); }, pick = a => a[Math.random() * a.length | 0], C = s => new THREE.Color(s), pause = s => new Promise(r => setTimeout(r, s * 1000));
 const LATE = 23, MORN = 4.8, TV = 'Giờ này còn ai ngoài đường đâu ta…';
@@ -63,7 +64,9 @@ export class Night {
   seats() { const b = this.A.watch(), p = this.back, d = q => Math.hypot(q.x - p.x, q.z - p.z); return SEATS.filter(q => q.am).sort((q, r) => !!b.book.at[q.id] - !!b.book.at[r.id] || d(q) - d(r)); } // places not yet in the book first, then the nearest
   ask() {
     const L = this.seats(), last = this.A.store.get('ghesom', ''); this.to = L.find(q => q.id === last) || L[0]; this.want = null; this.pE.hidden = false; this.ui.classList.remove('run'); const seen = this.A.watch().book.at;
-    this.pE.innerHTML = `<h2>Ngủ ngon nha</h2><p>Sáng mai bạn muốn dậy lúc nào, ở đâu?</p><div role="radiogroup" aria-label="Giờ dậy"><button type="button" role="radio" aria-checked="false" data-k="som"><i></i>Dậy sớm đón bình minh<small></small></button><div class="cho" role="group" aria-label="Chỗ ngắm bình minh" hidden>${L.map(q => `<button type="button" data-q="${q.id}" aria-pressed="false">${q.n}${seen[q.id] ? '<small>đã ngắm</small>' : ''}</button>`).join('')}</div><button type="button" role="radio" aria-checked="false" data-k="nuong"><i></i>Ngủ nướng<small>Khoảng 7 giờ, thức dậy ở nhà: ${this.A.home().at.n}</small></button></div><button type="button" class="ok" disabled>Tắt đèn đi ngủ</button>`; this.st = 'ask'; this.place(this.to.id);
+    const profile = getCityProfile(this.A.store?.get('city', 'vungtau') || 'vungtau');
+    const earlyLabel = profile.skySpots?.some(s => s.kind === 'cloudHunt') ? 'Dậy sớm săn mây (05:00)' : 'Dậy sớm đón bình minh';
+    this.pE.innerHTML = `<h2>Ngủ ngon nha</h2><p>Sáng mai bạn muốn dậy lúc nào, ở đâu?</p><div role="radiogroup" aria-label="Giờ dậy"><button type="button" role="radio" aria-checked="false" data-k="som"><i></i>${earlyLabel}<small></small></button><div class="cho" role="group" aria-label="Chỗ ngắm bình minh" hidden>${L.map(q => `<button type="button" data-q="${q.id}" aria-pressed="false">${q.n}${seen[q.id] ? '<small>đã ngắm</small>' : ''}</button>`).join('')}</div><button type="button" role="radio" aria-checked="false" data-k="nuong"><i></i>Ngủ nướng<small>Khoảng 7 giờ, thức dậy ở nhà: ${this.A.home().at.n}</small></button></div><button type="button" class="ok" disabled>Tắt đèn đi ngủ</button>`; this.st = 'ask'; this.place(this.to.id);
   }
   place(id) { const q = this.to = SEATS.find(q => q.id === id); this.pE.querySelector('[data-k=som] small').textContent = `Báo thức 05:15, thức dậy ở ${q.n}`; for (const b of this.pE.querySelectorAll('[data-q]')) b.setAttribute('aria-pressed', b.dataset.q === id); }
   choose(k) { this.want = k; for (const b of this.pE.querySelectorAll('[role=radio]')) b.setAttribute('aria-checked', b.dataset.k === k); this.pE.querySelector('.cho').hidden = k !== 'som'; this.pE.querySelector('.ok').disabled = false; }
