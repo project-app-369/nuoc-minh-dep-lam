@@ -72,7 +72,7 @@ const CSS = `#saoso .sq{align-self:stretch;width:100%;max-width:760px;overflow:a
 export class Stars extends Out {
   constructor(A) {
     super(A, 'saoso', 'Tin đồn và sổ chữ ký'); const s = document.createElement('style'); s.textContent = CSS; document.head.append(s); this.d = A.store.get('sao', {}) || {}; this.L = new Map(); this.t = 0; this.talkT = 30; this.told = new Set(); this.stage = new Stage(A, this);
-    const m = /[?&]sao=(\w+)/.exec(location.search)?.[1]; if (m && /\/nightly\/|^\/(index\.html)?$/.test(location.pathname) && !/claude/.test(location.hostname)) this.force = CAST.find(q => q.id === m); // only on nightly: ?sao=ti brings one person at once, on this device alone
+    const m = /[?&]sao=(\w+)/.exec(location.search)?.[1]; if (m && /\/(nightly|gemini)\/|^\/(index\.html)?$/.test(location.pathname) && !/claude/.test(location.hostname)) this.force = CAST.find(q => q.id === m); // ?sao=ti brings one person at once on nightly/gemini
   }
   here(ms = now()) { const L = present(ms); if (this.force && !L.some(v => v.q === this.force)) L.push(this.trial ??= { q: this.force, c: 'thu', day: 0, at: ms, end: ms + 9e8 }); return L; }
   of(id) { return this.d[id] || { n: 0 }; }
@@ -123,7 +123,8 @@ export class Stars extends Out {
   }
   // ---------- the autograph goes into the book ----------
   award(s, won) { // returns what to tell the player
-    const A = this.A, id = s.q.id, b = this.d[id] ??= { n: 0, first: now() }; if (this.done(s)) return ''; b.n++; b.last = this.key(s.v); if (won) b.win = (b.win || 0) + 1; this.save(); A.kit().pay(won ? 30000 : 10000, 'Chơi cùng ' + s.q.n); A.sound.chime(); A.mark?.('sao', s.q.n);
+    const PAY = { thuong: [30000, 10000], thinh: [60000, 20000], hiem: [120000, 40000], rat: [250000, 80000], huyen: [500000, 150000] };
+    const A = this.A, id = s.q.id, b = this.d[id] ??= { n: 0, first: now() }; if (this.done(s)) return ''; b.n++; b.last = this.key(s.v); if (won) b.win = (b.win || 0) + 1; this.save(); const p = PAY[s.q.tier] || PAY.thuong; A.kit().pay(won ? p[0] : p[1], 'Chơi cùng ' + s.q.n); A.sound.chime(); A.mark?.('sao', s.q.n);
     let t = b.n === 1 ? 'Chữ ký đã nằm trong sổ, mở mục Tin đồn trong điện thoại để xem.' : `Lần gặp thứ ${b.n}, chữ ký mới đã vào sổ.`; if (b.n >= MEET) { const g = SAO.find(g => g.id === s.q.gift), S = A.shop(); if (g && !S.own.has(g.id)) { S.own.add(g.id); A.store.set('tudo', [...S.own]); t = `Gặp đủ ${MEET} lần, ${s.q.n} tặng bạn ${g.n}! Mở Tiệm đồ để mang thử.`; } } return t;
   }
   // ---------- the page in the phone ----------

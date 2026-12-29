@@ -31,7 +31,7 @@ export class Stage {
   leave(quiet) { const s = this.s, A = this.A, G = A.G; if (!s) return; this.song = null; this.box.hidden = true; this.box.querySelector('.x2').innerHTML = ''; document.querySelector('#hud').classList.remove('talking'); if (G.talk === s.w) { G.talk = null; G.mode = 'play'; A.input.on = true; A.cam.clear = .6; } this.s = null; this.shoot = null; if (!quiet && !s.off) { A.bubble(s.w, 'Gặp lại sau nha!'); s.w.p.emote('vay', 'vui'); } }
   gone(s) { if (this.s === s) this.leave(true); if (this.shoot?.s === s) this.shoot = null; }
   tap(k, v) {
-    const s = this.s, q = s?.q; if (!s) return; if (k === 'bye') return this.leave(); if (k === 'choi') return this[{ ti: 'quiz', gio: 'quiz', lam: 'way', my: 'pose', suong: 'songs' }[q.id]](); if (k === 'menu') return this.menu();
+    const s = this.s, q = s?.q; if (!s) return; if (k === 'bye') return this.leave(); if (k === 'choi') return this[{ ti: 'quiz', gio: 'quiz', lam: 'way', my: 'pose', suong: 'songs' }[q.id] || (q.songs ? 'songs' : q.near ? 'pose' : q.good ? 'way' : 'quiz')](); if (k === 'menu') return this.menu();
     if (k === 'chuyen') { const n = Math.max(1, Math.min(3, this.S.of(q.id).n + (this.S.done(s) ? 0 : 1))); s.said = ((s.said ?? n) - 1 + n) % n; this.line(q.more[s.said]); }
     if (k === 'anh') { this.leave(true); s.pal = 1; s.next = 0; s.w.p.em = null; this.A.kit().photo('selfie'); } if (k === 'tl') this.reply(+v); if (k === 'tiep') this.ask(); if (k === 'bai') this.sing(q.songs[+v]);
   }
