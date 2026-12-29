@@ -1,4 +1,4 @@
-// Dedicated Đà Lạt build: opens Đà Lạt directly regardless of saved city on the same origin.
+// Which city to walk around in. Vũng Tàu and Đà Lạt are open; the others stay closed until built.
 export const CITIES = [
   { id: 'dalat', n: 'Đà Lạt', t: 'Hồ Xuân Hương, đồi thông, sương sớm', desc: 'Đà Lạt bước đầu: dạo quanh Hồ Xuân Hương, Chợ Đà Lạt, Quảng trường Lâm Viên, Đồi Cù và đồi thông sương sớm.', open: 1, sky: '#b9d3ea', art: '<path d="M0 84q50-46 100-14 34-18 60 4v46H0z" fill="#7fa3a0"/><path d="M0 100q60-26 160-4v24H0z" fill="#41735c"/><path d="M24 104l14-44 14 44zM58 100l11-34 11 34zM112 104l15-48 15 48z" fill="#23503f"/>' },
   { id: 'vungtau', n: 'Vũng Tàu', t: 'Biển, hải đăng, bánh khọt', desc: 'Vũng Tàu lúc hoàng hôn, từ mũi Nghinh Phong đến Ẹo Ông Từ. Đi bộ, chạy xe, làm quen với người trên phố.', open: 0, sky: '#ffb25c', art: '<circle cx="118" cy="38" r="17" fill="#fff0b8"/><path d="M0 74q40-34 82-6 34-22 78 8v44H0z" fill="#3b7a4a"/><path d="M52 58V26l5-5 5 5v32z" fill="#fff6df"/><path d="M52 34h10v7H52zM52 48h10v7H52z" fill="#d8342b"/><path d="M50 26h14l-7-9z" fill="#103a4a"/><path d="M0 88q20-7 40 0t40 0 40 0 40 0v32H0z" fill="#1c8fae"/><path d="M0 102q20-7 40 0t40 0 40 0 40 0v18H0z" fill="#8fd3e8"/>' },
@@ -15,16 +15,18 @@ export function chooseCity(now, done) {
   if (!box) { const st = document.createElement('style'); st.textContent = CSS; document.head.append(st); box = document.createElement('div'); box.id = 'city'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-labelledby', 'cityh'); document.body.append(box); }
   const openNames = CITIES.filter(c => c.open).map(c => c.n).join(' và ');
   let on = cityConfig(now);
-  box.innerHTML = `<div><h2 id="cityh">Chọn thành phố</h2><p role="status">${openNames} đang mở cửa đón bạn.</p><div class="cs">${CITIES.map(c => `<button type="button" data-id="${c.id}" class="${c.open ? '' : 'no'}" style="--s:${c.sky}" aria-pressed="${c === on}"><svg viewBox="0 0 160 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${c.art}</svg><span>${c.n}<small>${c.open ? c.t : 'Chưa mở'}</small></span></button>`).join('')}</div><button type="button" class="go">Vào ${on.n}</button></div>`;
+  box.innerHTML = `<div><h2 id="cityh">Chọn thành phố</h2><p role="status">${openNames} đang mở cửa. Mỗi địa phương là một chuyến đi mới — ví tiền, túi đồ và xe riêng biệt theo từng nơi.</p><div class="cs">${CITIES.map(c => `<button type="button" data-id="${c.id}" class="${c.open ? '' : 'no'}" style="--s:${c.sky}" aria-pressed="${c === on}"><svg viewBox="0 0 160 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${c.art}</svg><span>${c.n}<small>${c.open ? c.t : 'Chưa mở'}</small></span></button>`).join('')}</div><button type="button" class="go">Vào ${on.n}</button></div>`;
   box.hidden = false;
+  const closeEsc = e => { if (e.key === 'Escape' && !box.hidden) { e.preventDefault(); box.hidden = true; removeEventListener('keydown', closeEsc); } };
+  addEventListener('keydown', closeEsc);
   box.onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.classList.contains('go')) { box.hidden = true; done(on.id); return; }
+    if (b.classList.contains('go')) { box.hidden = true; removeEventListener('keydown', closeEsc); done(on.id); return; }
     const c = CITIES.find(q => q.id === b.dataset.id); if (!c) return;
     if (!c.open) { box.querySelector('p').textContent = `${c.n} chưa mở. Hiện bạn dạo được ${openNames}.`; return; }
     on = c;
     for (const q of box.querySelectorAll('.cs button')) q.setAttribute('aria-pressed', q === b);
-    box.querySelector('p').textContent = c.t;
+    box.querySelector('p').textContent = `${c.t} (ví tiền và túi đồ riêng theo từng nơi).`;
     box.querySelector('.go').textContent = `Vào ${on.n}`;
   };
   box.querySelector('.go').focus({ preventScroll: true });

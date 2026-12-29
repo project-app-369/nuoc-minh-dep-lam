@@ -15,16 +15,18 @@ export function chooseCity(now, done) {
   if (!box) { const st = document.createElement('style'); st.textContent = CSS; document.head.append(st); box = document.createElement('div'); box.id = 'city'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-labelledby', 'cityh'); document.body.append(box); }
   const openNames = CITIES.filter(c => c.open).map(c => c.n).join(' và ');
   let on = cityConfig(now);
-  box.innerHTML = `<div><h2 id="cityh">Chọn thành phố</h2><p role="status">${openNames} đang mở cửa đón bạn.</p><div class="cs">${CITIES.map(c => `<button type="button" data-id="${c.id}" class="${c.open ? '' : 'no'}" style="--s:${c.sky}" aria-pressed="${c === on}"><svg viewBox="0 0 160 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${c.art}</svg><span>${c.n}<small>${c.open ? c.t : 'Chưa mở'}</small></span></button>`).join('')}</div><button type="button" class="go">Vào ${on.n}</button></div>`;
+  box.innerHTML = `<div><h2 id="cityh">Chọn thành phố</h2><p role="status">${openNames} đang mở cửa. Mỗi địa phương là một chuyến đi mới — ví tiền, túi đồ và xe riêng biệt theo từng nơi.</p><div class="cs">${CITIES.map(c => `<button type="button" data-id="${c.id}" class="${c.open ? '' : 'no'}" style="--s:${c.sky}" aria-pressed="${c === on}"><svg viewBox="0 0 160 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${c.art}</svg><span>${c.n}<small>${c.open ? c.t : 'Chưa mở'}</small></span></button>`).join('')}</div><button type="button" class="go">Vào ${on.n}</button></div>`;
   box.hidden = false;
+  const closeEsc = e => { if (e.key === 'Escape' && !box.hidden) { e.preventDefault(); box.hidden = true; removeEventListener('keydown', closeEsc); } };
+  addEventListener('keydown', closeEsc);
   box.onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.classList.contains('go')) { box.hidden = true; done(on.id); return; }
+    if (b.classList.contains('go')) { box.hidden = true; removeEventListener('keydown', closeEsc); done(on.id); return; }
     const c = CITIES.find(q => q.id === b.dataset.id); if (!c) return;
     if (!c.open) { box.querySelector('p').textContent = `${c.n} chưa mở. Hiện bạn dạo được ${openNames}.`; return; }
     on = c;
     for (const q of box.querySelectorAll('.cs button')) q.setAttribute('aria-pressed', q === b);
-    box.querySelector('p').textContent = c.t;
+    box.querySelector('p').textContent = `${c.t} (ví tiền và túi đồ riêng theo từng nơi).`;
     box.querySelector('.go').textContent = `Vào ${on.n}`;
   };
   box.querySelector('.go').focus({ preventScroll: true });
