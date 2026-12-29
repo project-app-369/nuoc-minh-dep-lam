@@ -1,74 +1,58 @@
-// The Vũng Tàu passport: stand at a place worth seeing, read about it, press its ink stamp into the book. Stamps are keepsakes of the game, never exchanged for anything outside it.
-import { tags } from './nhan.js';
-import { Out, esc, slug, wrap, fit, TAG, LINK, INK, CREAM, GOLD, RED, HEAD, BODY } from './out.js';
+// The Vũng Tàu passport: thin locality configuration reusing core/vn-passport.js.
+// Stamps are keepsakes of the game, never exchanged for anything outside it.
 import { PLACES } from './landmarks.js';
 import { INTRO } from './gioithieu.js';
-import { signOf, sign, path } from './dau.js';
+import { signOf } from './dau.js';
+import { CorePassport, renderStamp } from './core/vn-passport.js';
 
 const SCENE = new Set(['hai-dang', 'nghinh-phong', 'ho-may']);
-const PAGES = [['ditich', 'Di tích lịch sử', '#9c3f1c', 'ditich', p => p.c === 'ditich'], ['canh', 'Danh lam thắng cảnh', '#0b6a78', 'bien', p => p.c === 'bien' || SCENE.has(p.id)], ['chua', 'Chùa, đình, nhà thờ', '#7a2f7a', 'chua', p => p.c === 'chua'], ['choi', 'Điểm du lịch', '#c0261e', 'sao', p => p.c === 'choi']];
-const PAGE = new Map(), BOOK = PLACES.filter(p => { if (p.school) return false; const g = PAGES.find(q => q[4](p)); if (g) PAGE.set(p.id, g); return !!g; });
-const RANK = [[0, 'Khách mới tới'], [5, 'Khách quen'], [15, 'Thổ địa tập sự'], [30, 'Rành Vũng Tàu'], [BOOK.length, 'Thuộc lòng Vũng Tàu']], PAY = 20000, BONUS = 100000, S = 240;
-const day = t => new Date(t).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' }), hash = s => { let h = 7; for (const c of s) h = h * 31 + c.charCodeAt(0) >>> 0; return h; }, rank = n => RANK.filter(r => n >= r[0]).at(-1)[1];
-const TOP = p => /^Di tích quốc gia/.test(INTRO[p.id]?.hang || ''); // sites on the national list get a richer stamp
-export const inBook = id => PAGE.has(id);
+const PAGES = [
+  ['ditich', 'Di tích lịch sử', '#9c3f1c', 'ditich', p => p.c === 'ditich', 'octagon'],
+  ['canh', 'Danh lam thắng cảnh', '#0b6a78', 'bien', p => p.c === 'bien' || SCENE.has(p.id), 'circle'],
+  ['chua', 'Chùa, đình, nhà thờ', '#7a2f7a', 'chua', p => p.c === 'chua', 'scallop'],
+  ['choi', 'Điểm du lịch', '#c0261e', 'sao', p => p.c === 'choi', 'roundRect'],
+];
 
-// one stamp: its outline tells the page, the ink is uneven like real ink
-const EDGE = {
-  ditich: (g, r) => { for (let i = 0; i < 8; i++) { const a = (i + .5) * Math.PI / 4; g.lineTo(Math.cos(a) * r * 1.06, Math.sin(a) * r * 1.06); } },
-  canh: (g, r) => g.arc(0, 0, r, 0, 7),
-  chua: (g, r) => { for (let i = 0; i <= 96; i++) { const a = i / 96 * Math.PI * 2, q = r * (.97 + .045 * Math.cos(a * 12)); g.lineTo(Math.cos(a) * q, Math.sin(a) * q); } },
-  choi: (g, r) => g.roundRect(-r * .98, -r * .86, r * 1.96, r * 1.72, r * .24),
-};
-const inks = {}; export function stamp(p, t) {
-  const key = p.id + t; if (inks[key]) return inks[key]; const c = document.createElement('canvas'), g = c.getContext('2d'), [k, , hue] = PAGE.get(p.id), h = hash(p.id); c.width = c.height = S; g.translate(S / 2, S / 2); g.rotate((h % 17 - 8) / 48); g.strokeStyle = g.fillStyle = hue; g.lineJoin = 'round'; const R = S * .465;
-  for (const [f, w] of (TOP(p) ? [[1, 4], [.94, 4], [.86, 1.6]] : [[1, 6], [.9, 2]])) { g.beginPath(); EDGE[k](g, R * f); g.closePath(); g.lineWidth = w; g.stroke(); }
-  g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `800 ${TOP(p) ? 11.5 : 14}px ${BODY}`; g.fillText(TOP(p) ? 'DI TÍCH QUỐC GIA' : 'VŨNG TÀU', 0, -R * .7); const s = 54 / 24; g.save(); g.translate(-27, -R * .6); g.scale(s, s); g.fill(path(signOf(p)), 'evenodd'); g.restore();
-  let px = 21, L; do { g.font = `800 ${px}px ${BODY}`; L = wrap(g, p.n.replace(/,.*$/, ''), R * 1.52); px--; } while ((L.length > 2 || L.some(l => g.measureText(l).width > R * 1.56)) && px > 12); L.forEach((l, i) => g.fillText(l, 0, R * .15 + (i - (L.length - 1) / 2) * (px + 3))); g.font = `700 15px ${BODY}`; g.fillText(day(t), 0, R * .6);
-  g.globalCompositeOperation = 'destination-out'; let q = h; const rnd = () => (q = q * 1103515245 + 12345 >>> 0) / 4294967296; for (let i = 0; i < 420; i++) { g.globalAlpha = .25 + rnd() * .6; g.beginPath(); g.arc((rnd() - .5) * S, (rnd() - .5) * S, rnd() ** 3 * 2.6 + .4, 0, 7); g.fill(); } const f = g.createRadialGradient((h % 5 - 2) * 26, (h % 7 - 3) * 18, 10, 0, 0, S * .62); f.addColorStop(0, 'rgba(0,0,0,0)'); f.addColorStop(1, 'rgba(0,0,0,.34)'); g.globalAlpha = 1; g.fillStyle = f; g.fillRect(-S, -S, S * 2, S * 2);
-  return inks[key] = c;
+const PAGE_MAP = new Map();
+const BOOK = PLACES.filter(p => {
+  if (p.school) return false;
+  const g = PAGES.find(q => q[4](p));
+  if (g) PAGE_MAP.set(p.id, g);
+  return !!g;
+});
+
+const TOP = p => /^Di tích quốc gia/.test(INTRO[p.id]?.hang || '');
+export const inBook = id => PAGE_MAP.has(id);
+
+export function stamp(p, t) {
+  const g = PAGE_MAP.get(p.id);
+  return renderStamp(p, t, {
+    cityLabel: 'VŨNG TÀU',
+    color: g ? g[2] : '#0b6a78',
+    shape: g ? g[5] : 'circle',
+    iconName: signOf(p),
+    topLabel: TOP(p) ? 'DI TÍCH QUỐC GIA' : null,
+  });
 }
-const CSS = `#hochieu .see{padding:6px 0}#hochieu .hq{align-self:stretch;width:100%;max-width:760px;overflow:auto;display:grid;gap:10px;align-content:start}.hp{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;background:#12465a;color:#fff6df;border-radius:14px;padding:10px 14px}.hp canvas{width:64px;height:64px;border-radius:10px;background:#fff6df}.hp b{display:block;font-size:17px;line-height:1.25}.hp small{font-size:13.5px}.hp i{display:block;height:8px;border-radius:4px;background:rgba(255,246,223,.25);margin-top:6px;overflow:hidden}.hp i::after{content:"";display:block;height:100%;width:var(--w);background:#ffc23d;border-radius:4px}
-.htab{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;position:sticky;top:0;z-index:1;background:var(--cream);padding:2px 0 4px}.htab button{min-height:56px;padding:5px 4px;border-radius:12px;background:#f6e2b9;font-weight:700;font-size:12.5px;line-height:1.15;display:grid;justify-items:center;align-content:center;gap:2px;color:var(--ink)}.htab .dau{color:var(--k)}.htab [aria-pressed=true]{background:var(--k);color:#fff}.htab [aria-pressed=true] .dau{color:#fff}
-.hla{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;padding:10px;border-radius:12px;background:#fffaf0;box-shadow:inset 0 0 0 1px #e3d3a9}.hla button{display:grid;justify-items:center;align-content:center;gap:4px;min-height:124px;padding:4px;border-radius:10px;font-size:12.5px;font-weight:600;line-height:1.2;color:#5a5140}.hla canvas{width:112px;height:112px;max-width:100%;mix-blend-mode:multiply}.hla .hno{border:2px dashed #d9c797}.hla .hno .dau{color:#b9a87c}.hla .hbeen{border-color:var(--k)}.hla .hbeen .dau{color:var(--k)}.hla small{font-size:12px;font-weight:600;color:var(--k)}
-.hbio{align-self:stretch;width:100%;max-width:640px;overflow:auto;display:grid;gap:10px;align-content:start}.hbio .htop{display:grid;grid-template-columns:1fr 132px;gap:12px;align-items:center;background:#fffaf0;border-radius:14px;padding:12px;box-shadow:inset 0 0 0 1px #e3d3a9}.hbio .kind{display:flex;align-items:center;gap:7px;font-weight:700;color:var(--k);font-size:14.5px}.hbio h3{margin:4px 0;font-size:21px;line-height:1.2}.hbio .tag{font-size:14px;font-weight:600}.hbio p{font-size:16px;line-height:1.55}.hbio .src{font-size:13.5px}.hbio .src a{color:#1c5fa8;font-weight:600}.hs{width:132px;height:132px;border-radius:12px;border:2px dashed #d9c797;display:grid;place-items:center;text-align:center;font-size:13px;font-weight:600;color:#6d6552;line-height:1.25}.hs.hin{border-color:transparent}.hs canvas{width:132px;height:132px;mix-blend-mode:multiply}.hs.hhit canvas{animation:hit .42s cubic-bezier(.3,0,.2,1)}@keyframes hit{0%{transform:scale(2.3) rotate(-9deg);opacity:0}55%{transform:scale(.93);opacity:1}100%{transform:none}}@media(prefers-reduced-motion:reduce){.hs.hhit canvas{animation:none}}`;
 
-export class Passport extends Out {
-  constructor(A) { super(A, 'hochieu', 'Hộ chiếu Vũng Tàu'); this.d = A.store.get('hochieu', {}) || {}; for (const k in this.d) if (!PAGE.has(k)) delete this.d[k]; this.pg = 'ditich'; const s = document.createElement('style'); s.textContent = CSS; document.head.append(s); }
-  has(id) { return !!this.d[id]; }
-  count(k) { return BOOK.filter(p => this.d[p.id] && (!k || PAGE.get(p.id)[0] === k)).length; }
-  dist(p) { const m = this.A.me, a = p.at, D = (x, z) => Math.hypot(x - m.x, z - m.z); let d = p.spot ? 1e9 : D(p.x, p.z) - Math.min(30, p.r * .4); if (a) { d = Math.min(d, D(a[0], a[1])); if (a[6] != null) d = Math.min(d, D(a[6], a[7])); } else d = Math.min(d, D(p.x, p.z)); return d; }
-  near() { let b = null, bd = 20; for (const p of BOOK) { if (Math.abs(p.x - this.A.me.x) > 260 || Math.abs(p.z - this.A.me.z) > 260) continue; const d = this.dist(p) + (this.d[p.id] ? 8 : 0); if (d < bd) { bd = d; b = p; } } return b; }
-  offer() { const p = this.near(); return p && !this.d[p.id] ? { n: 'Đóng dấu hộ chiếu', go: () => this.read(p) } : null; } // the button goes once the stamp is in, so it never stays in the way
-  open() { this.at = null; this.show(); this.draw(); }
-  draw() {
-    const n = this.count(), N = BOOK.length, [k, name, hue] = PAGES.find(q => q[0] === this.pg), L = BOOK.filter(p => PAGE.get(p.id)[0] === k), next = RANK.find(r => r[0] > n), y = this.box.querySelector('.hq')?.scrollTop || 0;
-    this.page('Hộ chiếu Vũng Tàu', `<div class="hq" style="--k:${hue}"><div class="hp"><canvas width="128" height="128"></canvas><span><b>${esc(this.A.mine.name || 'Khách')}</b><small>${rank(n)}, ${n}/${N} dấu${next ? `. Còn ${next[0] - n} dấu nữa là “${next[1]}”` : ''}</small><i style="--w:${n / N * 100}%"></i></span></div><div class="htab" role="group" aria-label="Trang">${PAGES.map(q => `<button type="button" data-k="pg" data-v="${q[0]}" aria-pressed="${q[0] === k}" style="--k:${q[2]}">${sign(q[3], 20)}${q[1]}<span>${this.count(q[0])}/${BOOK.filter(p => PAGE.get(p.id)[0] === q[0]).length}</span></button>`).join('')}</div><div class="hla">${L.map(p => this.d[p.id] ? `<button type="button" data-k="read" data-v="${p.id}" aria-label="${esc(p.n)}, đã đóng dấu"><canvas width="${S}" height="${S}" data-id="${p.id}"></canvas></button>` : `<button type="button" class="hno${this.A.G.visited.has(p.id) ? ' hbeen' : ''}" data-k="read" data-v="${p.id}">${sign(signOf(p), 26)}${esc(p.n)}${this.A.G.visited.has(p.id) ? '<small>Đã ghé, chưa đóng dấu</small>' : ''}</button>`).join('')}</div></div>`,
-      `<p>Đi bộ tới nơi, bấm “Đóng dấu hộ chiếu”. Bấm vào một ô để đọc về nơi đó.</p>${this.count(k) ? '<div class="r"><button type="button" class="go" data-k="pic">Làm ảnh trang này</button></div>' : ''}`, true);
-    this.box.querySelectorAll('.hla canvas').forEach(c => c.getContext('2d').drawImage(stamp(PLACES.find(p => p.id === c.dataset.id), this.d[c.dataset.id]), 0, 0)); this.A.face(this.box.querySelector('.hp canvas'), this.A.mine.look, 'vui'); this.box.querySelector('.hq').scrollTop = y;
-  }
-  read(p, hit) { // the page about one place
-    if (this.box.hidden) { this.show(); this.solo = true; } this.at = p; const I = INTRO[p.id], [k, name, hue] = PAGE.get(p.id), t = this.d[p.id], here = !this.A.G.room && this.dist(p) < 24, facts = [I?.hang, I?.nam && (/^\d{4}$/.test(I.nam) ? 'Năm ' : 'Xây ') + I.nam].filter(Boolean).join('. ');
-    this.page(name, `<div class="hbio" style="--k:${hue}"><div class="htop"><div><div class="kind">${sign(signOf(p))}${name}</div><h3>${esc(p.n)}</h3>${facts ? `<div class="tag">${esc(facts)}</div>` : ''}</div><div class="hs${t ? ' hin' : ''}${hit ? ' hhit' : ''}">${t ? `<canvas width="${S}" height="${S}" role="img" aria-label="Dấu ngày ${day(t)}"></canvas>` : here ? 'Chỗ đóng dấu' : 'Tới nơi mới đóng dấu được'}</div></div>${(I?.doan || [p.t]).map(q => `<p>${esc(q)}</p>`).join('')}${I?.nguon?.length ? `<div class="src">Nguồn: ${I.nguon.map(([n, u]) => /^https:\/\//.test(u) ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a>` : esc(n)).join(', ')}</div>` : ''}</div>`,
-      `${hit ? `<p role="status">${hit}</p>` : ''}<div class="r">${!t && here ? '<button type="button" class="go" data-k="ink">Đóng dấu</button>' : !here ? '<button type="button" class="go" data-k="way">Chỉ đường tới đây</button>' : ''}<button type="button" data-k="book">Xem cả cuốn</button></div>`, true);
-    if (t) this.box.querySelector('.hs canvas').getContext('2d').drawImage(stamp(p, t), 0, 0);
-  }
-  ink() {
-    const p = this.at, A = this.A; if (!p || this.d[p.id] || this.dist(p) >= 24) return; this.d[p.id] = Date.now(); A.store.set('hochieu', this.d); this.pg = PAGE.get(p.id)[0]; const n = this.count(), up = RANK.find(r => r[0] === n), full = this.count(this.pg) === BOOK.filter(q => PAGE.get(q.id)[0] === this.pg).length, won = PAY + (up || full ? BONUS : 0); A.kit().pay(won);
-    A.sound.thud?.(.7); setTimeout(() => A.sound.chime(), 260); this.read(p, `Dấu thứ ${n}/${BOOK.length}. ${up ? `Bạn lên hạng “${up[1]}”. ` : ''}${full ? `Đủ dấu trang ${PAGE.get(p.id)[1]}! ` : ''}Thưởng ${won.toLocaleString('vi-VN')} đ trong game.`);
-  }
-  tap(k, v) {
-    if (k === 'x') { if (this.at && !this.solo) { this.at = null; this.draw(); } else this.shut(); } if (k === 'pg') { this.pg = v; this.draw(); } if (k === 'read') this.read(PLACES.find(p => p.id === v)); if (k === 'ink') this.ink(); if (k === 'book') { if (this.at) this.pg = PAGE.get(this.at.id)[0]; this.at = null; this.solo = false; this.draw(); }
-    if (k === 'way') { const p = this.at, a = p.at; this.shut(); this.A.setRoute({ x: a?.[6] ?? p.x, z: a?.[7] ?? p.z, n: p.n }); } if (k === 'pic') this.pic(); if (k === 'share') this.share(); if (k === 'save') this.save();
-  }
-  shut() { this.solo = false; this.at = null; super.shut(); }
-  async pic() { // one page of the book as a picture
-    const c = document.createElement('canvas'), g = c.getContext('2d'), W = c.width = 1080, H = c.height = 1350, [k, name, hue] = PAGES.find(q => q[0] === this.pg), L = BOOK.filter(p => this.d[p.id] && PAGE.get(p.id)[0] === k), n = this.count();
-    await Promise.race([Promise.all([document.fonts?.load('40px "Dela Gothic One"', name), document.fonts?.load('700 40px "Be Vietnam Pro"', name)]), new Promise(r => setTimeout(r, 1500))]).catch(() => { }); const face = document.createElement('canvas'); face.width = face.height = 220; await Promise.race([this.A.face(face, this.A.mine.look, 'vui'), new Promise(r => setTimeout(r, 1500))]).catch(() => { });
-    g.fillStyle = '#12465a'; g.fillRect(0, 0, W, H); g.fillStyle = CREAM; g.beginPath(); g.roundRect(40, 40, W - 80, H - 180, 34); g.fill(); g.save(); g.clip(); g.strokeStyle = hue; g.globalAlpha = .08; g.lineWidth = 3; for (let i = 0; i < 26; i++) { g.beginPath(); for (let x = 40; x <= W - 40; x += 12) g.lineTo(x, 250 + i * 42 + Math.sin(x / 74 + i * .7) * 16); g.stroke(); } g.restore(); g.globalAlpha = 1;
-    g.save(); g.beginPath(); g.roundRect(80, 80, 170, 170, 24); g.fillStyle = '#f6e2b9'; g.fill(); g.clip(); g.drawImage(face, 80, 80, 170, 170); g.restore(); g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = hue; fit(g, name, 280, 136, W - 360, 50, HEAD); g.fillStyle = INK; fit(g, this.A.mine.name || 'Khách', 280, 190, W - 360, 38, '"Be Vietnam Pro",system-ui,sans-serif'); g.font = `600 30px ${BODY}`; g.fillText(`${rank(n)}, ${n}/${BOOK.length} dấu`, 280, 236);
-    const cols = L.length <= 4 ? 2 : L.length <= 9 ? 3 : 4, rows = Math.ceil(L.length / cols), bw = (W - 140) / cols, bh = Math.min(bw, (H - 460) / Math.max(rows, 1)), y0 = 280 + ((H - 460) - bh * rows) / 2; g.globalCompositeOperation = 'multiply'; L.forEach((p, i) => { const s = Math.min(bw, bh) * 1.02, inRow = Math.min(cols, L.length - (i / cols | 0) * cols), x = W / 2 + ((i % cols) - (inRow - 1) / 2) * bw; g.drawImage(stamp(p, this.d[p.id]), x - s / 2, y0 + (i / cols | 0) * bh + (bh - s) / 2, s, s); }); g.globalCompositeOperation = 'source-over';
-    g.fillStyle = GOLD; g.textAlign = 'center'; g.font = `44px ${HEAD}`; g.fillText('Hộ chiếu Vũng Tàu', W / 2, H - 78); g.fillStyle = CREAM; g.font = `600 28px ${BODY}`; const last = [...L].sort((a, b) => this.d[b.id] - this.d[a.id]).slice(0, 3); fit(g, `Nước mình đẹp lắm  ${tags(last).slice(0, 4).join(' ')}`, W / 2, H - 34, W - 80, 28, BODY);
-    const b = await new Promise(r => c.toBlob(r, 'image/jpeg', .92)); if (!b || this.box.hidden) return; this.give(b, `${slug('ho chieu vung tau ' + name)}.jpg`, `Hộ chiếu Vũng Tàu của mình: ${n}/${BOOK.length} dấu.`, last); this.page('Trang hộ chiếu của bạn', `<img alt="Trang ${name} với ${L.length} dấu" src="${this.out.url}">`, `<p>${this.hold('ảnh')}</p><div class="r">${this.buttons()}<button type="button" data-k="book">Về cuốn hộ chiếu</button></div>`);
+export class Passport extends CorePassport {
+  constructor(A) {
+    super(A, {
+      cityId: 'vungtau',
+      cityName: 'Vũng Tàu',
+      title: 'Hộ chiếu Vũng Tàu',
+      stampLabel: 'VŨNG TÀU',
+      pages: PAGES,
+      places: PLACES,
+      stories: INTRO,
+      nationalTest: TOP,
+      ranks: [
+        [0, 'Khách mới tới'],
+        [5, 'Khách quen'],
+        [15, 'Thổ địa tập sự'],
+        [30, 'Rành Vũng Tàu'],
+        [BOOK.length, 'Thuộc lòng Vũng Tàu'],
+      ],
+    });
   }
 }

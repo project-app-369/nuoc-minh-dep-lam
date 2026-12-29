@@ -511,7 +511,7 @@ export class World {
 
   sky() {
     const dome = new THREE.Mesh(new THREE.SphereGeometry(3800, 64, 40), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { s: { value: SUN }, t: { value: 0 }, m: AIR.moon, ni: AIR.night, du: AIR.dusk, cl: AIR.cloud, fl: AIR.flash, hz: AIR.haze, pa: AIR.pa, pb: AIR.pb, pc: AIR.pc, pg: AIR.pg, pk: AIR.pk, ve: AIR.veil, sh: AIR.show },
-      vertexShader: 'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      vertexShader: 'varying vec3 d;void main(){d=normalize(position);vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=vec4(p.xy,p.w*.9999,p.w);}',
       fragmentShader: `precision highp float;
       varying vec3 d;uniform vec3 s,m,hz,pa,pb,pc,pg,pk,sh;uniform float t,ni,du,cl,fl,ve;
       float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}

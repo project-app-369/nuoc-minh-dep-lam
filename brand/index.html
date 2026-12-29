@@ -2,14 +2,14 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<title>Nước mình đẹp lắm (brand)</title>
+<title>Nước mình đẹp lắm · Brand</title>
 <script>addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.__bip = e; dispatchEvent(new Event('bip')); });</script>
-<meta name="description" content="Bản thử nghiệm Brand (bảng hiệu & logo thực địa) của Nước mình đẹp lắm (Vũng Tàu 3D).">
+<meta name="description" content="Dạo quanh Việt Nam 3D: Vũng Tàu, Đà Lạt và nhiều thành phố khác.">
 <meta name="theme-color" content="#7c2d12">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/192.png"><link rel="apple-touch-icon" href="icons/180.png">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Brand"><meta name="robots" content="noindex"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Brand"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="pwa.css">
@@ -197,7 +197,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;align-items
 </div>
 <div id="toast" role="status"></div>
 
-<div id="look" role="dialog" aria-labelledby="lookh" hidden><div id="ltop"><h2 id="lookh">Nhân vật của bạn</h2><input type="text" id="name" maxlength="18" autocomplete="off" aria-label="Tên của bạn" placeholder="Đặt tên"><button type="button" class="alt" id="rand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l10 10h3M4 17h3l3-3M14 10l3-3h3M17.5 4.5L20 7l-2.5 2.5M17.5 14.5L20 17l-2.5 2.5"/></svg><span>Ngẫu nhiên</span></button><button type="button" class="go" id="lookok">Xong</button></div><div id="lpanel"><div id="ltabs"></div><div id="lparts"></div><div id="rows"></div></div></div>
+<div id="look" role="dialog" aria-labelledby="lookh" hidden><div id="ltop"><h2 id="lookh">Nhân vật của bạn</h2><input type="text" id="name" maxlength="18" autocomplete="name" aria-label="Tên của bạn" placeholder="Đặt tên"><button type="button" class="alt" id="rand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l10 10h3M4 17h3l3-3M14 10l3-3h3M17.5 4.5L20 7l-2.5 2.5M17.5 14.5L20 17l-2.5 2.5"/></svg><span>Ngẫu nhiên</span></button><button type="button" class="go" id="lookok">Xong</button></div><div id="lpanel"><div id="ltabs"></div><div id="lparts"></div><div id="rows"></div></div></div>
 
 <div id="map" role="dialog" aria-label="Bản đồ thành phố" hidden><canvas id="mapc"></canvas>
   <div id="kinds" role="group" aria-label="Lọc địa danh"></div>
@@ -205,6 +205,69 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;align-items
   <div class="mapb"><button type="button" id="mapx" aria-label="Đóng bản đồ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><button type="button" id="zin" aria-label="Phóng to"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" id="zout" aria-label="Thu nhỏ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button><button type="button" id="zme" aria-label="Vị trí của bạn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button><button type="button" id="zall" aria-label="Xem cả thành phố"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
   <div id="dest" hidden><b></b><small></small><p></p><div><button type="button" class="go" id="go2">Chỉ đường</button><button type="button" class="alt" id="go3">Tự đi tới</button><button type="button" class="alt" id="go4">Gọi xe</button><button type="button" class="alt" id="jump">Đến ngay</button><button type="button" class="go" id="goask">Chọn</button></div></div><div id="asktop" hidden><b></b><span></span></div></div>
 
+<style>
+#splash{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:24px;background:radial-gradient(circle at 50% 28%,#21596e 0%,#0f3240 68%,#081c26 100%);color:#fff6df;transition:opacity .35s ease,visibility .35s ease}
+#splash.dl{background:radial-gradient(circle at 50% 28%,#2f5b58 0%,#18393b 68%,#0c2023 100%)}
+#splash.done{opacity:0;visibility:hidden;pointer-events:none}
+#splash .card{width:min(420px,100%);text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px}
+#splash .emblem{width:76px;height:76px;border-radius:20px;background:rgba(255,246,223,.1);border:1.5px solid rgba(255,246,223,.28);display:grid;place-items:center;box-shadow:0 12px 32px rgba(0,0,0,.35)}
+#splash .emblem svg{width:46px;height:46px}
+#splash .tag{display:inline-flex;align-items:center;padding:4px 12px;border-radius:999px;background:rgba(255,214,122,.18);border:1px solid rgba(255,214,122,.45);color:#ffe49c;font:700 12.5px/1.2 "Be Vietnam Pro",system-ui,sans-serif;letter-spacing:.02em}
+#splash h2{margin:0;font:400 clamp(24px,6vw,32px)/1.15 "Dela Gothic One",system-ui,sans-serif;color:#fff7e6;text-shadow:0 2px 12px rgba(0,0,0,.35)}
+#splash .pwrap{width:100%;display:flex;flex-direction:column;gap:6px;margin-top:4px}
+#splash .prow{display:flex;justify-content:space-between;align-items:center;font:600 13px/1.3 "Be Vietnam Pro",system-ui,sans-serif;color:#e7f2f5}
+#splash .ptrack{width:100%;height:10px;border-radius:999px;background:rgba(255,255,255,.16);overflow:hidden}
+#splash .pfill{display:block;height:100%;width:4%;border-radius:999px;background:linear-gradient(90deg,#f5b942,#ffd978);transition:width .2s ease}
+#splash .tip{margin:6px 0 0;font:500 12.5px/1.45 "Be Vietnam Pro",system-ui,sans-serif;color:rgba(255,246,223,.76);max-width:340px}
+</style>
+<div id="splash" role="status" aria-live="polite" aria-label="Đang tải thành phố">
+  <div class="card">
+    <div class="emblem"><svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><circle cx="46" cy="18" r="8" fill="#ffd978"/><path d="M6 48q14-18 28-6 12-10 24 6v10H6z" fill="#4f9470"/><path d="M22 46l6-18 6 18zM36 46l5-14 5 14z" fill="#23503f"/><path d="M6 52q12-4 24 0t28 0v6H6z" fill="#2b8ea8"/></svg></div>
+    <span class="tag" id="sp-city">Đang chuẩn bị</span>
+    <h2>Nước mình đẹp lắm</h2>
+    <div class="pwrap">
+      <div class="prow"><span id="sp-msg">Đang khởi tạo...</span><b id="sp-pct">4%</b></div>
+      <div class="ptrack"><span class="pfill" id="sp-bar"></span></div>
+    </div>
+    <p class="tip" id="sp-tip">Chỉ tải dữ liệu của thành phố bạn đang mở để vào game nhanh hơn.</p>
+  </div>
+</div>
+<script>
+(() => {
+  const sp = document.getElementById('splash'), cityEl = document.getElementById('sp-city'), msgEl = document.getElementById('sp-msg'), pctEl = document.getElementById('sp-pct'), barEl = document.getElementById('sp-bar'), tipEl = document.getElementById('sp-tip');
+  let cid = new URLSearchParams(location.search).get('city') || '';
+  if (!cid) { try { cid = JSON.parse(localStorage.getItem('baitruoc-dalat.city') || localStorage.getItem('baitruoc-vungtau.city') || localStorage.getItem('baitruoc-gemini.city') || localStorage.getItem('baitruoc.city') || '""') || ''; } catch {} }
+  const isDL = cid === 'dalat';
+  if (isDL) sp.classList.add('dl');
+  cityEl.textContent = isDL ? 'Thành phố Đà Lạt' : 'Thành phố Vũng Tàu';
+  const tips = isDL
+    ? ['Mở Bản đồ (M) để tìm 32 địa danh · Bấm 1/2 gọi xe · U bay Drone VR.', 'Bấm vào mục Săn mây 05:00 hoặc đạp vịt trên Hồ Xuân Hương để trải nghiệm phố núi.']
+    : ['Mở Bản đồ (M) để khám phá Vũng Tàu · Bấm 1/2 gọi xe · U bay Drone VR.', 'Mỗi thành phố chỉ tải dữ liệu riêng khi bạn chọn đến đó.'];
+  tipEl.textContent = tips[Math.floor(Date.now() / 5000) % tips.length];
+  let closed = false;
+  window.__bootSplash = {
+    set(text, p) {
+      if (closed) return;
+      const pct = Math.max(4, Math.min(100, Math.round((p || 0) * 100)));
+      if (text) msgEl.textContent = text;
+      pctEl.textContent = pct + '%';
+      barEl.style.width = pct + '%';
+      if (pct >= 100) setTimeout(() => window.__bootSplash.done(), 180);
+    },
+    done() {
+      if (closed) return;
+      closed = true;
+      sp.classList.add('done');
+      setTimeout(() => { sp.hidden = true; }, 380);
+    },
+  };
+  const bootEl = document.getElementById('boot');
+  if (bootEl && typeof MutationObserver !== 'undefined') {
+    const ob = new MutationObserver(() => { if (bootEl.hidden) { window.__bootSplash.done(); ob.disconnect(); } });
+    ob.observe(bootEl, { attributes: true, attributeFilter: ['hidden'] });
+  }
+})();
+</script>
 <div id="title"><div>
   <h1>Nước mình đẹp lắm</h1>
   <p>Vũng Tàu lúc hoàng hôn, từ mũi Nghinh Phong đến Ẹo Ông Từ. Đi bộ, chạy xe, làm quen với người trên phố.</p>
@@ -213,7 +276,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;align-items
     <label for="email">Email<input type="email" id="email" required autocomplete="email" maxlength="120"></label><label for="pass">Mật khẩu<input type="password" id="pass" required minlength="8" maxlength="72" autocomplete="current-password"></label>
     <p id="signerr" role="alert"></p><div class="row"><button class="go" id="signgo">Đăng nhập</button><button type="button" id="google">Tiếp tục với Google</button><button type="button" id="forgot">Quên mật khẩu</button><button type="button" id="guest">Quay lại</button></div></form>
   <p id="signed" hidden><span></span> <button type="button" id="signout">Đăng xuất</button></p>
-  <form id="ready" hidden><label for="who0">Tên của bạn<input type="text" id="who0" maxlength="18" autocomplete="off" placeholder="Khách"></label><button id="go">Bắt đầu chơi</button><button type="button" id="remake" hidden>Đổi nhân vật</button><button type="button" id="town" hidden>Thành phố: <b></b></button><button type="button" id="signin" hidden>Đăng nhập để lưu nhân vật</button></form>
+  <form id="ready" hidden><p id="hiwho" hidden style="margin:0 0 8px;font-weight:700;color:#103a4a;width:100%"></p><label for="who0">Tên của bạn<input type="text" id="who0" maxlength="18" autocomplete="name" placeholder="Khách"></label><button id="go">Bắt đầu chơi</button><button type="button" id="remake" hidden>Đổi nhân vật</button><button type="button" id="town" hidden>Thành phố: <b></b></button><button type="button" id="signin" hidden>Đăng nhập để lưu nhân vật</button></form>
 </div></div>
 <div id="fade" aria-hidden="true"><b></b></div>
 <div id="credit">Bản đồ © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · <a href="quyen-rieng-tu.html" target="_blank" rel="noopener">Quyền riêng tư</a></div>
@@ -229,11 +292,11 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;align-items
   <div class="row"><label for="quality">Đồ họa <select id="quality"><option value="auto">Tự động</option><option value="low">Thấp</option><option value="mid">Trung bình</option><option value="high">Cao</option></select></label><label for="sound"><input type="checkbox" id="sound"> Âm thanh</label><label for="noflash"><input type="checkbox" id="noflash"> Tắt chớp</label></div>
   <div class="row" style="margin-top:8px"><button type="button" class="ghost" id="bakexp">Sao lưu mã tiến độ</button><button type="button" class="ghost" id="bakimp">Khôi phục từ mã</button><a href="quyen-rieng-tu.html" target="_blank" rel="noopener" style="align-self:center;font-weight:700;color:#1c5fa8">Quyền riêng tư &amp; Điều khoản</a></div>
   <h3 id="contributors">Contributors, nguồn dữ liệu và giấy phép</h3>
-  <ul class="src"><li>Đường phố, bờ biển, địa danh: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, giấy phép ODbL</li><li>Nền nhà, địa điểm: <a href="https://overturemaps.org" target="_blank" rel="noopener">Overture Maps Foundation</a> (ODbL), gồm nền nhà của Microsoft và Google Open Buildings</li><li>Chiều cao nhà ước tính: Google Open Buildings 2.5D Temporal (CC BY 4.0)</li><li>Màu mái và cây xanh: contains modified Copernicus Sentinel data 2024–2026</li><li>Độ cao địa hình: AWS Terrain Tiles / SRTM, NASA/USGS</li><li>52 model địa danh (không kèm logo thương hiệu), cây cối đa loài, xe đô thị và dữ liệu mốc bản đồ: <a href="https://github.com/forcedfakelaugh/vung-tau-3d" target="_blank" rel="noopener">Vũng Tàu 3D</a> (MIT / ODbL); mặt tiền đo từ ảnh <a href="https://www.mapillary.com" target="_blank" rel="noopener">Mapillary</a> (CC BY-SA 4.0)</li><li>Logo, nhãn hiệu thương mại trên bảng hiệu mặt phố thuộc quyền sở hữu của các đơn vị tương ứng, chỉ dùng để mô phỏng cảnh quan thực địa trên nhánh thử nghiệm brand và không mang ý nghĩa đại diện hay tài trợ</li><li>Ảnh vân đường phố, gạch, gỗ, tường gạch, mái ngói, tôn, bê tông, cỏ, cát, sỏi và tán lá cây: <a href="https://ambientcg.com" target="_blank" rel="noopener">ambientCG</a> &amp; <a href="https://polyhaven.com" target="_blank" rel="noopener">Poly Haven</a> (CC0 1.0)</li><li>Hình người: Microsoft Rocketbox Avatar Library (giấy phép MIT)</li><li>Mặt tiền, hẻm nhỏ, bên trong các công trình và người dân là phỏng dựng</li></ul>
+  <ul class="src"><li>Đường phố, bờ biển, địa danh: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, giấy phép ODbL</li><li>Nền nhà, địa điểm: <a href="https://overturemaps.org" target="_blank" rel="noopener">Overture Maps Foundation</a> (ODbL), gồm nền nhà của Microsoft và Google Open Buildings</li><li>Chiều cao nhà ước tính: Google Open Buildings 2.5D Temporal (CC BY 4.0)</li><li>Màu mái và cây xanh: contains modified Copernicus Sentinel data 2024–2026</li><li>Độ cao địa hình: AWS Terrain Tiles / SRTM, NASA/USGS</li><li>52 model địa danh (không kèm logo thương hiệu), cây cối đa loài, xe đô thị và dữ liệu mốc bản đồ: <a href="https://github.com/forcedfakelaugh/vung-tau-3d" target="_blank" rel="noopener">Vũng Tàu 3D</a> (MIT / ODbL); mặt tiền đo từ ảnh <a href="https://www.mapillary.com" target="_blank" rel="noopener">Mapillary</a> (CC BY-SA 4.0)</li><li>Ảnh vân đường phố, gạch, gỗ, tường gạch, mái ngói, tôn, bê tông, cỏ, cát, sỏi và tán lá cây: <a href="https://ambientcg.com" target="_blank" rel="noopener">ambientCG</a> &amp; <a href="https://polyhaven.com" target="_blank" rel="noopener">Poly Haven</a> (CC0 1.0)</li><li>Hình người: Microsoft Rocketbox Avatar Library (giấy phép MIT)</li><li>Mặt tiền, hẻm nhỏ, bên trong các công trình và người dân là phỏng dựng</li></ul>
 </section></div>
 <script>window.again = () => {
-  let n = 0; try { n = +sessionStorage.getItem('nuoc-minh-dep-lam-brand-lai') || 0; sessionStorage.setItem('nuoc-minh-dep-lam-brand-lai', n + 1); } catch { n = 9; } if (n < 2) { setTimeout(() => location.reload(), 1500 * (n + 1)); return; }
-  try { sessionStorage.removeItem('nuoc-minh-dep-lam-brand-lai'); } catch { } const b = document.createElement('button'); b.type = 'button'; b.id = 'lai'; b.textContent = 'Mạng yếu, chưa tải xong. Bấm để thử lại'; b.onclick = () => location.reload(); document.body.append(b); };</script>
+  let n = 0; try { n = +sessionStorage.getItem('nuoc-minh-dep-lam-lai') || 0; sessionStorage.setItem('nuoc-minh-dep-lam-lai', n + 1); } catch { n = 9; } if (n < 2) { setTimeout(() => location.reload(), 1500 * (n + 1)); return; }
+  try { sessionStorage.removeItem('nuoc-minh-dep-lam-lai'); } catch { } const b = document.createElement('button'); b.type = 'button'; b.id = 'lai'; b.textContent = 'Mạng yếu, chưa tải xong. Bấm để thử lại'; b.onclick = () => location.reload(); document.body.append(b); };</script>
 <script type="module" src="js/game.js" onerror="again()"></script>
 <script type="module" src="pwa.js"></script>
 </body>

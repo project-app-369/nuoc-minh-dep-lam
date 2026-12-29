@@ -1,8 +1,10 @@
 // Bảng tin sự kiện: đăng ảnh chụp sự kiện (hoặc cảnh thường), chia sẻ để tăng tương tác (+35% tim), nhận tiền theo độ hiếm & lượt tim.
 import { Out, esc, LINK } from './out.js';
+import { getCityProfile } from './city-profile.js';
 
 const vnd = n => Math.round(n).toLocaleString('vi-VN') + '\u00a0đ';
 const pick = a => a[Math.random() * a.length | 0];
+const cityOf = A => getCityProfile(A?.store?.get('city', 'vungtau') || 'vungtau');
 const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true" style="width:14px;height:14px;fill:currentColor;vertical-align:-2px"><path d="M12 21s-7.2-4.6-9.5-9C.6 8.3 2.5 4.5 6.4 4.5c2 0 3.6 1 5.6 3.1 2-2.1 3.6-3.1 5.6-3.1 3.9 0 5.8 3.8 3.9 7.5-2.3 4.4-9.5 9-9.5 9z"/></svg>';
 
 export const RARITY = {
@@ -13,13 +15,13 @@ export const RARITY = {
   nho:   { label: 'Đời thường',  color: '#5a636a', bg: '#eceae2', rate: 150,  min: 6,  max: 18 },
 };
 
-const CAPTIONS = {
-  huyen: ['Khoảnh khắc cực hiếm ở Vũng Tàu hôm nay!', 'Cả phố xôn xao, may quá kịp giơ máy!', 'Huyền thoại là có thật, ai cũng phải ngước nhìn.'],
+const captionsFor = city => ({
+  huyen: [`Khoảnh khắc cực hiếm ở ${city} hôm nay!`, 'Cả phố xôn xao, may quá kịp giơ máy!', 'Huyền thoại là có thật, ai cũng phải ngước nhìn.'],
   rat:   ['Gặp đúng lúc hiếm có khó tìm luôn nè!', 'Đứng gần mà tim đập thình thịch!', 'Đưa máy lên chụp liền kẻo lỡ!'],
-  hiem:  ['Khung cảnh đẹp đến nao lòng.', 'Đi dạo mà gặp đúng khoảnh khắc này là hên cả ngày!', 'Giữ lại một chút nắng gió Vũng Tàu.'],
-  thuong:['Chuyện nhỏ đáng yêu ngoài phố biển.', 'Vũng Tàu lúc nào cũng nhộn nhịp ghê!', 'Ghé ngang thấy hay hay nên chụp lại.'],
-  nho:   ['Một góc bình yên ở Vũng Tàu.', 'Đi dạo hóng gió biển chút xíu.', 'Check-in nhanh rồi đi ăn bánh khọt!'],
-};
+  hiem:  ['Khung cảnh đẹp đến nao lòng.', 'Đi dạo mà gặp đúng khoảnh khắc này là hên cả ngày!', `Giữ lại một chút nắng gió ${city}.`],
+  thuong:['Chuyện nhỏ đáng yêu ngoài phố biển.', `${city} lúc nào cũng nhộn nhịp ghê!`, 'Ghé ngang thấy hay hay nên chụp lại.'],
+  nho:   [`Một góc bình yên ở ${city}.`, 'Đi dạo hóng gió biển chút xíu.', 'Check-in nhanh rồi đi ăn bánh khọt!'],
+});
 
 // Phát hiện sự kiện hiếm nhất đang diễn ra gần người chơi lúc bấm máy
 export function detectEvent(A) {
@@ -65,7 +67,8 @@ export function detectEvent(A) {
 
   const order = { huyen: 5, rat: 4, hiem: 3, thuong: 2, nho: 1 };
   hit.sort((a, b) => order[b.tier] - order[a.tier]);
-  const top = hit[0] || { k: 'checkin', n: `Dạo phố ${A.here() || 'Vũng Tàu'}`, tier: 'nho' };
+  const city = cityOf(A);
+  const top = hit[0] || { k: 'checkin', n: `Dạo phố ${A.here() || city.name}`, tier: 'nho' };
   const R = RARITY[top.tier];
   return { ...top, label: R.label, rate: R.rate };
 }
@@ -127,14 +130,16 @@ export class Feed extends Out {
     const R = RARITY[ev.tier] || RARITY.nho;
     const baseTarget = Math.round(R.min + Math.random() * (R.max - R.min));
     const id = 'p' + Date.now() + (Math.random() * 999 | 0);
+    const city = cityOf(this.A);
+    const caps = captionsFor(city.name);
     const post = {
       id,
       at: Date.now(),
       dur: 60000 + Math.random() * 45000, // tim tăng dần trong 60–105 giây
       img: pic.d,
-      place: pic.p || pic.n || 'Vũng Tàu',
+      place: pic.p || pic.n || city.name,
       ev,
-      cap: pick(CAPTIONS[ev.tier] || CAPTIONS.nho),
+      cap: pick(caps[ev.tier] || caps.nho),
       likes: Math.max(1, Math.round(baseTarget * 0.08)),
       target: baseTarget,
       shared: false,
@@ -190,7 +195,8 @@ export class Feed extends Out {
     try {
       if (navigator.share) {
         const blob = await (await fetch(p.img)).blob();
-        const file = new File([blob], 'vungtau-sukien.jpg', { type: 'image/jpeg' });
+        const city = cityOf(this.A);
+        const file = new File([blob], `${city.id}-sukien.jpg`, { type: 'image/jpeg' });
         if (navigator.canShare?.({ files: [file] })) {
           await navigator.share({ files: [file], title: 'Nước mình đẹp lắm', text });
           ok = true;

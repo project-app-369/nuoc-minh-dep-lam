@@ -1,0 +1,177 @@
+// Đà Lạt everyday street life configured onto core/vn-life.js + Đà Lạt-unique experiences
+// (swan boats, acoustic buskers, pinecones, horse carriage, vintage train, 05:00 3D cloud hunt).
+import { createDaLatSliceOfLife } from '../../dalat-doithuong.js';
+import { createDaLatExperiences } from '../../dalat-trai-nghiem.js';
+
+export function buildDaLatLife(W) {
+  const snapRoad = (x, z, side = 1, extra = 0.85) => {
+    const r = W.nearestRoad(x, z);
+    const nx = -Math.cos(r.a), nz = Math.sin(r.a);
+    const off = (r.r?.w || 6) * 0.5 + extra;
+    const px = r.x + nx * side * off;
+    const pz = r.z + nz * side * off;
+    if (W.inWater(px, pz) || W.inBuilding(px, pz, 0.5)) return { x: r.x, z: r.z, a: r.a };
+    return { x: px, z: pz, a: r.a + (side > 0 ? Math.PI / 2 : -Math.PI / 2) };
+  };
+
+  const spots = [
+    // Bán vé số dạo (em bé, cụ già, bác xe lăn)
+    { id: 'dl-veso-lv', kind: 'veso', who: 'be', n: 'Em bé bán vé số Lâm Viên', x: 24, z: 302, a: -1.2 },
+    { id: 'dl-veso-cho', kind: 'veso', who: 'gia', n: 'Cụ già bán vé số Chợ Đà Lạt', x: -822, z: -72, a: 0.4 },
+    { id: 'dl-veso-hb', kind: 'veso', who: 'xe', n: 'Bác bán vé số Khu Hòa Bình', x: -775, z: -115, a: 0.8 },
+    { id: 'dl-veso-ga', kind: 'veso', who: 'gia', n: 'Cụ già bán vé số Ga Đà Lạt', x: 1030, z: -15, a: -1.4 },
+    // Gánh hàng rong sữa đậu nành, bánh tráng nướng, khoai nướng, dâu tây
+    {
+      id: 'dl-rong-sua', kind: 'rong', n: 'Gánh sữa đậu nành nóng Lâm Viên', x: -4, z: 292, a: 0.5,
+      item: 'suadaunanh', price: 15000, vendorName: 'Cô bán sữa đậu nành',
+      act: 'Uống sữa đậu nành nóng (15.000đ)', warm: 'Ấm bụng giữa sương lạnh Đà Lạt (+18% SK)',
+      thanks: 'Uống liền cho nóng nha con, thêm đường không nè!',
+      vendorLook: { m: 'nu6', age: 'gia', f: 1, build: 'map', ao: 'aolen', topC: '#7b4350', botC: '#23262d', hat: 'nonla', scale: .94 },
+    },
+    {
+      id: 'dl-rong-btn', kind: 'rong', n: 'Bánh tráng nướng Chợ Đêm', x: -848, z: -64, a: 0.2,
+      item: 'banhtrangnuong', price: 25000, vendorName: 'Cô bán bánh tráng nướng',
+      act: 'Mua bánh tráng nướng (25.000đ)', warm: 'Giòn thơm nóng hổi (+18% SK)',
+      thanks: 'Chút mỡ hành trứng cút béo thơm liền nè con!',
+      vendorLook: { m: 'nu4', age: 'lon', f: 1, build: 'vua', ao: 'phao', topC: '#2e6150', botC: '#252b34', hat: 'nonla', scale: .94 },
+    },
+    {
+      id: 'dl-rong-khoai', kind: 'rong', n: 'Khoai lang nướng bờ hồ', x: -96, z: 266, a: -0.9,
+      item: 'khoainuong', price: 20000, vendorName: 'Bác bán khoai nướng',
+      act: 'Mua khoai lang nướng (20.000đ)', warm: 'Ngọt bùi nóng hổi ven hồ (+18% SK)',
+    },
+    {
+      id: 'dl-rong-dau', kind: 'rong', n: 'Gánh dâu tây lắc Lâm Viên', x: 34, z: 312, a: -0.4,
+      item: 'dautay', price: 35000, vendorName: 'Chị bán dâu tây',
+      act: 'Mua dâu tây tươi (35.000đ)', warm: 'Chua ngọt thơm ngon (+18% SK)',
+    },
+    // Đàn cún Alaska & Samoyed chụp hình ở Quảng trường Lâm Viên + bờ hồ
+    {
+      id: 'dl-cho-lv', kind: 'cho', n: 'Alaska & Samoyed Lâm Viên', x: 8, z: 342, a: 0,
+      act: 'Vuốt ve & chụp ảnh với Alaska/Samoyed',
+      dogs: [['#f2f2f2', '#d9d9d9', 1.18], ['#3e4652', '#f2f2f2', 1.22], ['#c88e5a', '#7c4c28', 0.98]],
+    },
+    { id: 'dl-cho-hxh', kind: 'cho', n: 'Cún dạo Hồ Xuân Hương', x: -120, z: 255, a: 0.7 },
+    // Cưới, cầu hôn, giận dỗi
+    { id: 'dl-cuoi-vh', kind: 'cuoi', n: 'Chụp ảnh cưới Vườn hoa TP', x: 345, z: -725, a: 0.2 },
+    { id: 'dl-cauhon-hxh', kind: 'cauhon', n: 'Cầu hôn ven Hồ Xuân Hương', x: -492, z: 82, a: -1.1 },
+    { id: 'dl-doi-lv', kind: 'giandoi', n: 'Cặp đôi giận dỗi bờ hồ', x: -24, z: 300, a: 1.5 },
+  ];
+
+  // 12 vendor carts aligned cleanly along real Đà Lạt road kerbs
+  const cartSeeds = [
+    [-810, -82, 'caphe', 'CÀ PHÊ ĐÀ LẠT', 'cafe', 25000],
+    [-855, -75, 'bap', 'KHOAI · BẮP NƯỚNG', 'khoainuong', 20000],
+    [15, 290, 'banhmi', 'BÁNH MÌ XÍU MẠI', 'banhmi', 25000],
+    [52, 295, 'traicay', 'DÂU TÂY · TRÁI CÂY', 'dautay', 45000],
+    [-480, 92, 'caphe', 'SỮA ĐẬU NÀNH', 'suadaunanh', 15000],
+    [350, -700, 'traicay', 'HOA & DÂU TÂY', 'hoa', 40000],
+    [1018, -10, 'banhmi', 'BÁNH MÌ NÓNG', 'banhmi', 25000],
+    [-830, 540, 'bunthit', 'BÁNH TRÁNG NƯỚNG', 'banhtrangnuong', 25000],
+    [-310, -470, 'caphe', 'CÀ PHÊ ĐỒI CÙ', 'cafe', 25000],
+    [1100, -280, 'raucu', 'RAU CỦ ĐÀ LẠT', 'atiso', 25000],
+    [-1560, 770, 'bap', 'KHOAI LANG NƯỚNG', 'khoainuong', 20000],
+    [-1550, -890, 'traicay', 'HỒNG · DÂU ĐÀ LẠT', 'dautay', 40000],
+  ];
+  const cartSpots = cartSeeds.map(([x, z, type, label, item, price], i) => {
+    const p = snapRoad(x, z, i % 2 ? 1 : -1, 0.9);
+    return { id: `dl-cart-${i}`, ...p, type, label, item, price };
+  });
+
+  // 14 Vietnamese traffic signs along key Đà Lạt roads
+  const signKinds = ['toc40', 'toc50', 'cam_do', 're_phai', 'truong', 'stop', 'cam_di'];
+  const signSeeds = [
+    [-840, -60], [-740, -100], [-620, 40], [-480, 120], [-260, 220], [-60, 280], [80, 285],
+    [240, 200], [520, 60], [920, -20], [1080, -240], [320, -650], [-820, 490], [-1450, 720],
+  ];
+  const signSpots = signSeeds.map(([x, z], i) => {
+    const p = snapRoad(x, z, i % 2 ? 1 : -1, 0.45);
+    return { id: `dl-sign-${i}`, ...p, kind: signKinds[i % signKinds.length] };
+  });
+
+  const hotspots = [
+    { n: 'Khu Hòa Bình / Chợ Đà Lạt', re: /Nguyễn Thị Minh Khai|Phan Bội Châu|Lê Đại Hành|Khu Hòa Bình/i, hrs: [[7.0, 9.0], [17.0, 21.0]], mult: 1.45, students: false },
+    { n: 'Ngã 5 Đại học Đà Lạt', re: /Phù Đổng Thiên Vương|Đinh Tiên Hoàng|Trần Nhân Tông/i, hrs: [[6.8, 8.2], [11.0, 12.2], [16.5, 18.0]], mult: 1.4, students: true },
+  ];
+
+  const lines = {
+    rong: [
+      ['Cho con ly sữa đậu nành nóng ít đường nha cô!', 'Có liền con ơi, trời lạnh uống ấm bụng lắm!'],
+      ['Bánh tráng nướng thêm trứng cút với phô mai nha!', 'Chờ cô một phút trên bếp than hồng nhé!'],
+    ],
+    veso: [
+      ['Trời Đà Lạt lạnh, cô chú mua giùm tờ vé số lấy hên nha!', 'Số đẹp chiều xổ, chúc phát tài ạ!'],
+    ],
+  };
+
+  return {
+    spots,
+    cartSpots,
+    signSpots,
+    hotspots,
+    peakStreetsRe: /Trần Quốc Toản|Nguyễn Thị Minh Khai|Trần Phú|Hùng Vương/i,
+    peakLabel: 'Cuối tuần đông khách du lịch Đà Lạt',
+    peddlerItem: 'suadaunanh',
+    peddlerLabel: 'Ủng hộ hàng rong Đà Lạt (15.000đ)',
+    peddlerWarm: 'Thưởng thức món nóng phố núi (+18% SK)',
+    lines,
+  };
+}
+
+export function createDaLatSpecials(A, W, scene, { profile, dlAudio, quests }) {
+  const realMapAdapter = {
+    heightAt: (x, z) => W.height(x, z),
+    inLake: (x, z) => W.inWater(x, z),
+    nearRoad: (x, z, pad) => W.nearRoad(x, z, pad),
+    roadNameAt: (x, z, d) => W.roadNameAt(x, z, d),
+    inBuilding: (x, z, pad) => W.inBuilding(x, z, pad),
+    resolveBuildings: (p, r) => W.resolve(p, r),
+    meta: W.meta,
+  };
+  const addMoney = (amt, why) => A.kit?.()?.pay?.(amt, why);
+  const addHealth = (amt, why) => A.health?.()?.restore?.(amt, why);
+
+  let slice = null, exp = null;
+  try {
+    slice = createDaLatSliceOfLife({
+      root: scene, heightAt: (x, z) => W.height(x, z), realMap: realMapAdapter,
+      store: A.store, sound: A.sound, toast: A.toast, addMoney, addHealth,
+      me: A.me, cam: A.cam, coarse: false,
+      onEvent: (ev, payload) => quests?.notify?.(ev, payload),
+    });
+  } catch (e) { console.warn('dalat-doithuong', e); }
+
+  try {
+    exp = createDaLatExperiences({
+      root: scene, heightAt: (x, z) => W.height(x, z), realMap: realMapAdapter,
+      profile, store: A.store, sound: A.sound, dlAudio, toast: A.toast, addMoney,
+      me: A.me, cam: A.cam,
+      onEvent: (ev, payload) => quests?.notify?.(ev, payload),
+    });
+  } catch (e) { console.warn('dalat-trai-nghiem', e); }
+
+  return {
+    slice,
+    exp,
+    openCloudHunt: () => exp?.openCloudHunt?.(),
+    offer() {
+      const sList = slice?.getInteractables?.() || [];
+      for (const it of sList) {
+        if (Math.hypot((it.x ?? 1e9) - A.me.x, (it.z ?? 1e9) - A.me.z) < (it.r || 6)) {
+          return { n: it.label || it.n || 'Trải nghiệm Đà Lạt', go: () => it.act?.() || it.go?.() };
+        }
+      }
+      const eList = exp?.getInteractables?.() || [];
+      for (const it of eList) {
+        if (Math.hypot((it.x ?? 1e9) - A.me.x, (it.z ?? 1e9) - A.me.z) < (it.r || 8)) {
+          return { n: it.label || it.n || 'Trải nghiệm Đà Lạt', go: () => it.act?.() || it.go?.() };
+        }
+      }
+      return null;
+    },
+    tick(dt, t) {
+      try { slice?.update?.(dt, t); } catch {}
+      try { exp?.update?.(dt, t); } catch {}
+    },
+  };
+}

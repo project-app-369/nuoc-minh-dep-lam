@@ -5,10 +5,10 @@ import { Out } from './out.js';
 import { icon } from './icons.js';
 import { shine } from './denxe.js';
 import { now as time, gameTime, skyAt, until, minutes, MINUTES } from './gio.js';
+import { getCityProfile, tempAt, mountAirChip } from './city-profile.js';
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), smooth = (a, b, v) => { v = clamp((v - a) / (b - a)); return v * v * (3 - 2 * v); }, mix = (a, b, k) => a + (b - a) * k;
-// Long-term averages for Vũng Tàu, month by month (weather2travel.com): warmest and coolest of the day, wet days in the month.
-const MONTH = [[29, 22, 7], [29, 23, 5], [30, 24, 5], [32, 26, 8], [32, 25, 15], [31, 25, 16], [31, 25, 18], [30, 24, 18], [30, 24, 20], [30, 24, 19], [29, 24, 14], [29, 22, 11]];
+const DEFAULT_PROFILE = getCityProfile('vungtau');
 export const KIND = { nang: { n: 'Nắng', cloud: .05, rain: 0, wind: .15 }, may: { n: 'Nhiều mây', cloud: .62, rain: 0, wind: .3 }, mua: { n: 'Mưa', cloud: .86, rain: .55, wind: .4 }, bao: { n: 'Bão', cloud: 1, rain: 1, wind: 1 } };
 // Skies of dawn and dusk. n: name, w: how often, then low band, middle, top, glow, lit cloud, veil of high cloud.
 export const DAWN = [
@@ -30,9 +30,11 @@ const glowPicture = (w, h, f) => { const c = Object.assign(document.createElemen
 
 const T3 = new THREE.Vector3();
 export class Weather extends Out {
-  constructor(A, { sun, hemi, scene, world, paint, coarse, contact }) {
+  constructor(A, { sun, hemi, scene, world, paint, coarse, contact, profile }) {
     super(A, 'troi', 'Thời tiết và giờ'); Object.assign(this, { sun, hemi, scene, W: world, paint, coarse });
-    this.own = 0; this.slip = 0; this.set = ''; this.stay = false; this.left = 9; this.month = new Date(time() + 252e5).getUTCMonth(); const q = gameTime(); this._h = q.h; this.day = q.day; this.kind = skyAt(time(), MONTH[this.month][2]); this.bolt = 8; this.fl = 0;
+    this.profile = profile || getCityProfile(A.store?.get('city', 'vungtau')) || DEFAULT_PROFILE;
+    const months = this.profile.climate.months;
+    this.own = 0; this.slip = 0; this.set = ''; this.stay = false; this.left = 9; this.month = new Date(time() + 252e5).getUTCMonth(); const q = gameTime(); this._h = q.h; this.day = q.day; this.kind = skyAt(time(), months[this.month][2]); this.bolt = 8; this.fl = 0;
     this.now = { ...KIND[this.kind] }; this.wet = this.now.rain; this.calm = matchMedia('(prefers-reduced-motion: reduce)').matches; this.noFlash = !!A.store?.get('noflash', false); this.x = new THREE.Vector3(); this.y = new THREE.Vector3(); this.z = new THREE.Vector3(); this.old = new THREE.Vector3();
     this.lights = Array.from({ length: coarse ? 1 : 2 }, () => { const l = new THREE.PointLight('#ffcf87', 0, 22, 1.4); scene.add(l); return l; });
     this.pools(); this.drops(); this.lightning(); this.gear(); this.chip(); this.light(true);
@@ -42,19 +44,19 @@ export class Weather extends Out {
   get h() { return this._h; }
   set h(v) { this.solo(OWN); this._h = ((v % 24) + 24) % 24; }
   solo(s) { this.own = s; this.slip = 0; }
-  back() { if (!this.own) return; this.own = 0; this.set = ''; this.stay = false; this.rate = 1; const q = gameTime(); this.slip = ((this._h - q.h + 36) % 24) - 12; this.day = q.day; this.kind = skyAt(time(), MONTH[this.month][2]); this.lampT = 0; } // the sky runs over to the common hour
+  back() { if (!this.own) return; this.own = 0; this.set = ''; this.stay = false; this.rate = 1; const q = gameTime(); this.slip = ((this._h - q.h + 36) % 24) - 12; this.day = q.day; this.kind = skyAt(time(), this.profile.climate.months[this.month][2]); this.lampT = 0; } // the sky runs over to the common hour
   get held() { return !!(this.watch || this.A.G.fest?.on); }
   run(dt, play) {
     if (this.own) { if (play && !this.stay) { this._h += dt * (this.rate ?? 1) / (this._h > 6 && this._h < 18 ? DAY : NIGHT); if (this._h >= 24) { this._h -= 24; this.day++; } } if (!this.held && play && (this.own -= dt) <= 0) { this.own = 1; this.back(); this.A.toast(`Về lại giờ chung của cả phố, ${this.say(gameTime().h)}`); } return; }
-    const q = gameTime(); this.slip = Math.abs(this.slip) < .004 ? 0 : this.slip * Math.exp(-dt * 1.6); this._h = (q.h + this.slip + 24) % 24; this.day = q.day; const k = skyAt(time(), MONTH[this.month][2]); if (k !== this.kind) { this.kind = k; if (this.A.G.mode === 'play') this.A.toast(NEWS[k]); }
+    const q = gameTime(); this.slip = Math.abs(this.slip) < .004 ? 0 : this.slip * Math.exp(-dt * 1.6); this._h = (q.h + this.slip + 24) % 24; this.day = q.day; const k = skyAt(time(), this.profile.climate.months[this.month][2]); if (k !== this.kind) { this.kind = k; if (this.A.G.mode === 'play') this.A.toast(NEWS[k]); }
   }
   say(h) { const m = Math.floor(h * 12) * 5; return `${String(m / 60 | 0).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; }
   get dawn() { return this.pal || dawnOf(this.day, this.h < 12); } // today's sky at sunrise or sunset
   tint() { const q = this.dawn; if (this.tinted === q) return; this.tinted = q; ['pa', 'pb', 'pc', 'pg', 'pk'].forEach((k, i) => AIR[k].value.set(q.c[i])); AIR.veil.value = q.v; }
   get dark() { return AIR.night.value; }
   get storm() { return smooth(.6, 1, this.now.rain); }
-  get degrees() { // coolest a little before sunrise, warmest at one in the afternoon
-    const [hi, lo] = MONTH[this.month], h = this.h, k = h >= 5.5 && h < 13 ? Math.sin((h - 5.5) / 7.5 * Math.PI / 2) : Math.cos(((h < 5.5 ? h + 24 : h) - 13) / 16.5 * Math.PI / 2); return Math.round(mix(lo, hi + 1.5 - this.now.cloud * 2.5, k) - this.now.rain * 3 * (.35 + .65 * k));
+  get degrees() { // unified temperature curve across all localities (city-profile.js)
+    return tempAt(this.profile, this.h, this.month, this.now.rain, this.now.cloud);
   }
   get clock() { return this.say(this._h); }
   line() { const k = this.now.rain > .75 ? 'bao' : this.now.rain > .25 ? 'mua' : this.dark > .6 ? 'dem' : this.now.cloud < .3 && this.h > 10 && this.h < 14.5 ? 'nang' : null, L = k && SAY[k]; return L && Math.random() < .45 ? L[Math.random() * L.length | 0] : null; }
@@ -159,16 +161,16 @@ export class Weather extends Out {
     if (this.streak) { const show = this.fl > .08 && !G.room && !this.calm && !this.noFlash; this.streak.visible = show; if (show) this.streakMat.opacity = clamp(this.fl * 1.4); }
     this.light(); const c = camera.position; this.lampMat.uniforms.h.value = this.A.renderer.domElement.height * .8; const lamp = AIR.lamps > .01; this.dots.visible = this.pool.visible = this.cars.visible = this.beam.visible = lamp && !G.room; if (lamp) { if ((this.lampT -= dt) < 0) { this.lampT = .5; this.lampsNear(me.x, me.z); } if (play || G.crowd.traffic.length) this.traffic(); }
     const o = G.ride || me, L = lamp ? (this.near || []).slice(0, 5).map(([, q]) => [Math.hypot(q[0] - o.x, q[2] - o.z), q]).sort((a, b) => a[0] - b[0]) : []; const ST = this.W.spot; this.lights.forEach((l, i) => { if (!i && ST && !G.room) { l.position.set(...ST.p); l.color.set('#ffe6c4').lerp(ST.c, .25); l.distance = 30; l.intensity = 105; return; } if (l.distance > 22) { l.distance = 22; l.color.set('#ffcf87'); } const q = L[i]; if (!q) { l.intensity = 0; return; } const lim = L[this.lights.length]?.[0] ?? 40; l.position.set(q[1][0], q[1][1] - .3, q[1][2]); l.intensity = 34 * AIR.lamps * smooth(0, 5, lim - q[0]) * (1 - smooth(16, 24, q[0])); });
-    this.wetness(dt, c, me); this.dress(); sound.weather?.(G.room ? n.rain * .25 : n.rain, G.room ? 0 : n.wind); G.wet = this.wet; const s = `${this.clock} ${this.degrees}°${this.own ? ' r' : ''}`; if (s !== this.txt || this.ic !== this.kindNow) { this.txt = s; this.ic = this.kindNow; this.chipE.innerHTML = `${SHAPE[this.ic]}<b>${this.clock}</b><span>${this.degrees}°</span>${this.own ? '<span>cảnh riêng</span>' : ''}`; this.chipE.setAttribute('aria-label', `${this.clock}, ${this.degrees} độ, ${this.word}. Mở thời tiết`); }
+    this.wetness(dt, c, me); this.dress(); sound.weather?.(G.room ? n.rain * .25 : n.rain, G.room ? 0 : n.wind); G.wet = this.wet; const s = `${this.clock} ${this.degrees}°${this.own ? ' r' : ''}`; if (s !== this.txt || this.ic !== this.kindNow) { this.txt = s; this.ic = this.kindNow; this.airChip.render({ iconKind: this.ic, clock: this.clock, degrees: this.degrees, own: !!this.own, word: this.word }); }
   }
   get kindNow() { const k = this.set || this.kind; return k === 'nang' && this.dark > .5 ? 'dem' : k; }
   get word() { return this.kindNow === 'dem' ? 'trời quang' : KIND[this.set || this.kind].n.toLowerCase(); }
 
   // ---------- the small clock, and the page in the phone ----------
-  chip() { const b = this.chipE = document.createElement('button'); b.type = 'button'; b.id = 'air'; b.title = 'Giờ, nhiệt độ, thời tiết'; const s = document.createElement('style'); s.textContent = '#air{position:absolute;left:0;top:calc(100% + 5px);display:flex;align-items:center;gap:4px;height:24px;padding:0 8px 0 5px;border-radius:12px;background:rgba(16,58,74,.62);color:#fff6df;font-size:12.5px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:auto}#air::after{content:"";position:absolute;inset:-6px -8px -12px}#air b{font-weight:700}#air svg{width:15px;height:15px}'; document.head.append(s); const m = document.querySelector('#mini'); const h = document.createElement('div'); h.style.cssText = 'position:relative;flex:none'; m.before(h); h.append(m, b); b.onclick = () => this.open(); this.txt = ''; }
+  chip() { this.airChip = mountAirChip(() => this.open()); this.chipE = this.airChip.el; this.txt = ''; }
   open() { this.show(); this.draw(); }
   draw() {
-    const on = (a, b) => a === b ? ' aria-pressed="true"' : '', b = this.box; this.page('Thời tiết và giờ', `<div class="list"><div class="row" style="background:#fff">${`<i style="width:52px;height:52px;display:block">${icon('troi')}</i>`}<span>${this.clock}, ${this.degrees}°C<small>${this.word[0].toUpperCase() + this.word.slice(1)}. Nhiệt độ theo giờ, theo mưa và theo mức trung bình tháng ${this.month + 1} ở Vũng Tàu.</small></span></div><p>${this.own ? `Bạn đang ở cảnh riêng, chỉ mình bạn thấy. Giờ chung của cả phố là ${this.say(gameTime().h)}.` : `Mọi người chơi đang thấy cùng giờ và cùng trời với bạn. Một ngày trong game dài khoảng ${MINUTES} phút.`}</p><p>Bình minh sau ${minutes(until(5.6))}, hoàng hôn sau ${minutes(until(17.4))}.</p>${this.own ? '<div class="r"><button type="button" data-k="chung">Về giờ chung</button></div>' : ''}<p><b>Cảnh riêng để chụp hình</b><br>Đổi giờ hoặc đổi trời trong 3 phút, chỉ trên máy bạn.</p><div class="r">${Object.entries(TIMES).map(([k, [n]]) => `<button type="button" data-k="hour" data-v="${k}">${n}</button>`).join('')}</div><div class="r">${Object.entries(KIND).map(([k, v]) => `<button type="button" data-k="kind" data-v="${k}"${on(k, this.set)}>${v.n}</button>`).join('')}</div></div>`, `<div class="r"><button type="button" class="go" data-k="x">Ra phố</button></div>`, true); b.querySelectorAll('.r [aria-pressed]').forEach(q => { q.style.outline = '3px solid #1c5fa8'; q.style.background = '#fff'; });
+    const on = (a, b) => a === b ? ' aria-pressed="true"' : '', b = this.box, [hi, lo] = this.profile.climate.months[this.month]; this.page('Thời tiết và giờ', `<div class="list"><div class="row" style="background:#fff">${`<i style="width:52px;height:52px;display:block">${icon('troi')}</i>`}<span>${this.clock}, ${this.degrees}°C<small>${this.word[0].toUpperCase() + this.word.slice(1)}. Khoảng nhiệt tháng ${this.month + 1} ở ${this.profile.name}: ${lo}°–${hi}°C.</small></span></div><p>${this.own ? `Bạn đang ở cảnh riêng, chỉ mình bạn thấy. Giờ chung của cả phố là ${this.say(gameTime().h)}.` : `Mọi người chơi đang thấy cùng giờ và cùng trời với bạn. Một ngày trong game dài khoảng ${MINUTES} phút.`}</p><p>Bình minh sau ${minutes(until(5.6))}, hoàng hôn sau ${minutes(until(17.4))}.</p>${this.own ? '<div class="r"><button type="button" data-k="chung">Về giờ chung</button></div>' : ''}<p><b>Cảnh riêng để chụp hình</b><br>Đổi giờ hoặc đổi trời trong 3 phút, chỉ trên máy bạn.</p><div class="r">${Object.entries(TIMES).map(([k, [n]]) => `<button type="button" data-k="hour" data-v="${k}">${n}</button>`).join('')}</div><div class="r">${Object.entries(KIND).map(([k, v]) => `<button type="button" data-k="kind" data-v="${k}"${on(k, this.set)}>${v.n}</button>`).join('')}</div></div>`, `<div class="r"><button type="button" class="go" data-k="x">Ra phố</button></div>`, true); b.querySelectorAll('.r [aria-pressed]').forEach(q => { q.style.outline = '3px solid #1c5fa8'; q.style.background = '#fff'; });
   }
   tap(k, v) { if (k === 'x') return this.shut(); if (this.held) { this.A.toast('Xem xong cảnh này rồi hãy đổi trời nhé'); return; } if (k === 'chung') this.back(); if (k === 'kind') { this.solo(OWN); this.stay = true; this.set = this.kind = v; Object.assign(this.now, KIND[v], { n: undefined }); this.wet = this.now.rain > .1 ? 1 : 0; } if (k === 'hour') { this.h = TIMES[v][1]; this.stay = true; } this.light(); this.lampT = 0; this.draw(); }
 }
