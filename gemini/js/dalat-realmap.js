@@ -165,7 +165,7 @@ export async function loadDaLatRealMap(url = './data/dalat.json') {
     }
   }
 
-  function build3D({ texGrass, texAsphalt, texPlaster, waterMat }) {
+  function build3D({ texGrass, texAsphalt, texPlaster, texRoofTile, waterMat }) {
     const group = new THREE.Group();
     group.name = 'dalat-real-map';
 
@@ -249,9 +249,9 @@ export async function loadDaLatRealMap(url = './data/dalat.json') {
     if (rIdx.length) {
       const rg = new THREE.BufferGeometry();
       rg.setAttribute('position', new THREE.Float32BufferAttribute(rPos, 3));
-      rg.setAttribute('normal', new THREE.Float32BufferAttribute(rNorm, 3));
       rg.setAttribute('uv', new THREE.Float32BufferAttribute(rUv, 2));
       rg.setIndex(rIdx);
+      rg.computeVertexNormals();
       const rm = new THREE.Mesh(
         rg,
         new THREE.MeshStandardMaterial({ map: texAsphalt, color: '#6b7278', roughness: 0.86, side: THREE.DoubleSide })
@@ -260,10 +260,11 @@ export async function loadDaLatRealMap(url = './data/dalat.json') {
       group.add(rm);
     }
 
-    // 4) Real buildings merged into one fast colored BufferGeometry, clearing all detailed landmark footprints
-    const bPos = [], bCol = [], bIdx = [];
-    const palette = ['#f0dfc0', '#e8ccb0', '#e4d8c5', '#d9c3ae', '#f4ebd6', '#d8cfd0'].map(c => new THREE.Color(c));
-    const roofPal = ['#a8462c', '#8c3d2e', '#6f4f3f', '#5a6168'].map(c => new THREE.Color(c));
+    // 4) Real buildings: textured walls with world-space UVs + separate pitched tiled roofs
+    const bPos = [], bUv = [], bCol = [], bIdx = [];
+    const rfPos = [], rfUv = [], rfCol = [], rfIdx = [];
+    const palette = ['#f4e4c4', '#ebd0b0', '#e6dac8', '#dcc4af', '#f6eee0', '#ded3d0'].map(c => new THREE.Color(c));
+    const roofPal = ['#c05336', '#a4432f', '#8d533c', '#746760', '#c86643'].map(c => new THREE.Color(c));
     for (let bi = 0; bi < bld.length; bi++) {
       const b = bld[bi];
       const pts = b.p;
@@ -291,33 +292,41 @@ export async function loadDaLatRealMap(url = './data/dalat.json') {
       // Embed foundation below the lowest footprint corner so hillside houses never float
       const base = minH - 1.8;
       const top = heightAt(cx, cz) + b.h;
+      const wallH = Math.max(2.0, top - base);
+      const span = Math.min(maxX - minX, maxZ - minZ);
+      const peakY = top + clamp(span * 0.2, 0.9, 3.4);
       const wc = palette[bi % palette.length];
       const rc = roofPal[bi % roofPal.length];
-      // Walls
+      // Walls with world-space UVs so plaster.webp renders real stucco texture
       for (let i = 0; i < n; i++) {
         const j = (i + 1) % n;
         const ax = pts[i * 2], az = pts[i * 2 + 1];
         const bx = pts[j * 2], bz = pts[j * 2 + 1];
+        const elen = Math.hypot(bx - ax, bz - az) || 1;
         const k = bPos.length / 3;
         bPos.push(ax, base, az, bx, base, bz, bx, top, bz, ax, top, az);
+        bUv.push(0, 0, elen / 5, 0, elen / 5, wallH / 5, 0, wallH / 5);
         for (let q = 0; q < 4; q++) bCol.push(wc.r, wc.g, wc.b);
         bIdx.push(k, k + 1, k + 2, k, k + 2, k + 3);
       }
-      // Roof cap
-      const kc = bPos.length / 3;
-      bPos.push(cx, top, cz); bCol.push(rc.r, rc.g, rc.b);
+      // Pitched tiled roof cap with real roof_tile.webp UVs
+      const kc = rfPos.length / 3;
+      rfPos.push(cx, peakY, cz); rfUv.push(0.5, 0.5); rfCol.push(rc.r, rc.g, rc.b);
       for (let i = 0; i < n; i++) {
-        bPos.push(pts[i * 2], top, pts[i * 2 + 1]);
-        bCol.push(rc.r, rc.g, rc.b);
+        const rx = pts[i * 2], rz = pts[i * 2 + 1];
+        rfPos.push(rx, top, rz);
+        rfUv.push((rx - cx) / 5 + 0.5, (rz - cz) / 5 + 0.5);
+        rfCol.push(rc.r, rc.g, rc.b);
       }
       for (let i = 0; i < n; i++) {
         const j = (i + 1) % n;
-        bIdx.push(kc, kc + 1 + j, kc + 1 + i);
+        rfIdx.push(kc, kc + 1 + j, kc + 1 + i);
       }
     }
     if (bIdx.length) {
       const bg = new THREE.BufferGeometry();
       bg.setAttribute('position', new THREE.Float32BufferAttribute(bPos, 3));
+      bg.setAttribute('uv', new THREE.Float32BufferAttribute(bUv, 2));
       bg.setAttribute('color', new THREE.Float32BufferAttribute(bCol, 3));
       bg.setIndex(bIdx);
       bg.computeVertexNormals();
@@ -328,6 +337,21 @@ export async function loadDaLatRealMap(url = './data/dalat.json') {
       bm.castShadow = false;
       bm.receiveShadow = true;
       group.add(bm);
+    }
+    if (rfIdx.length) {
+      const rfg = new THREE.BufferGeometry();
+      rfg.setAttribute('position', new THREE.Float32BufferAttribute(rfPos, 3));
+      rfg.setAttribute('uv', new THREE.Float32BufferAttribute(rfUv, 2));
+      rfg.setAttribute('color', new THREE.Float32BufferAttribute(rfCol, 3));
+      rfg.setIndex(rfIdx);
+      rfg.computeVertexNormals();
+      const rfm = new THREE.Mesh(
+        rfg,
+        new THREE.MeshStandardMaterial({ map: texRoofTile || texPlaster, vertexColors: true, roughness: 0.78, side: THREE.DoubleSide })
+      );
+      rfm.castShadow = false;
+      rfm.receiveShadow = true;
+      group.add(rfm);
     }
 
     return group;

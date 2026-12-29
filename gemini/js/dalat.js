@@ -163,7 +163,7 @@ export async function startDaLat({ $, scene, camera, renderer, sun, hemi, me, mi
   show('Dựng địa hình, Hồ Xuân Hương & 5.860 nhà thật', 0.35);
   await wait(0);
   const waterMat = new THREE.MeshStandardMaterial({ color: '#2b7d88', roughness: 0.16, metalness: 0.35, transparent: true, opacity: 0.9 });
-  const realGroup = realMap.build3D({ texGrass, texAsphalt, texPlaster, waterMat });
+  const realGroup = realMap.build3D({ texGrass, texAsphalt, texPlaster, texRoofTile, waterMat });
   root.add(realGroup);
 
   const colliders = [];
@@ -320,6 +320,41 @@ export async function startDaLat({ $, scene, camera, renderer, sun, hemi, me, mi
   const beakMat = new THREE.MeshStandardMaterial({ color: '#eb8f2f', roughness: 0.4 });
   const roofTileMat = new THREE.MeshStandardMaterial({ map: texRoofTile, color: '#be4d36', roughness: 0.8 });
   const plasterCream = new THREE.MeshStandardMaterial({ map: texPlaster, color: '#f3dfb2', roughness: 0.86 });
+  const winGlassMat = new THREE.MeshStandardMaterial({ color: '#2b4052', roughness: 0.18, metalness: 0.45, emissive: '#ffdf9a', emissiveIntensity: 0.16 });
+  const winTrimMat = new THREE.MeshStandardMaterial({ color: '#f5efe4', roughness: 0.72 });
+  const addShadow = (grp) => { grp.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); };
+  const addWindows = (grp, w, h, d, rows, cols, y0 = 0, wScale = 0.48, hScale = 0.56) => {
+    const cw = w / (cols + 1), ch = h / (rows + 0.8);
+    const pw = Math.max(0.7, cw * wScale), ph = Math.max(0.9, ch * hScale);
+    const gWin = new THREE.BoxGeometry(pw, ph, 0.16);
+    const gTrim = new THREE.BoxGeometry(pw + 0.24, ph + 0.24, 0.12);
+    for (let r = 0; r < rows; r++) {
+      const wy = y0 - h / 2 + ch * (r + 0.9);
+      for (let c = 0; c < cols; c++) {
+        const wx = -w / 2 + cw * (c + 1);
+        for (const sz of [-1, 1]) {
+          const t = new THREE.Mesh(gTrim, winTrimMat); t.position.set(wx, wy, sz * (d / 2 + 0.04)); grp.add(t);
+          const m = new THREE.Mesh(gWin, winGlassMat); m.position.set(wx, wy, sz * (d / 2 + 0.09)); grp.add(m);
+        }
+      }
+    }
+  };
+  const addSideWindows = (grp, w, h, d, rows, cols, y0 = 0, wScale = 0.48, hScale = 0.56) => {
+    const cd = d / (cols + 1), ch = h / (rows + 0.8);
+    const pw = Math.max(0.7, cd * wScale), ph = Math.max(0.9, ch * hScale);
+    const gWin = new THREE.BoxGeometry(0.16, ph, pw);
+    const gTrim = new THREE.BoxGeometry(0.12, ph + 0.24, pw + 0.24);
+    for (let r = 0; r < rows; r++) {
+      const wy = y0 - h / 2 + ch * (r + 0.9);
+      for (let c = 0; c < cols; c++) {
+        const wz = -d / 2 + cd * (c + 1);
+        for (const sx of [-1, 1]) {
+          const t = new THREE.Mesh(gTrim, winTrimMat); t.position.set(sx * (w / 2 + 0.04), wy, wz); grp.add(t);
+          const m = new THREE.Mesh(gWin, winGlassMat); m.position.set(sx * (w / 2 + 0.09), wy, wz); grp.add(m);
+        }
+      }
+    }
+  };
 
   // 1) Quảng trường Lâm Viên (11, 321) — Atiso & Dã Quỳ
   {
@@ -344,6 +379,8 @@ export async function startDaLat({ $, scene, camera, renderer, sun, hemi, me, mi
     g.add(flowerG);
     const stem = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 5.8, 8.2, 12), new THREE.MeshStandardMaterial({ color: '#4d7a47', roughness: 0.75 }));
     stem.position.set(18, 4.1, 16); g.add(stem);
+    addShadow(g);
+    plaza.castShadow = false;
     root.add(g);
     addCylCollider(cx - 18, cz + 14, 8.8);
     addCylCollider(cx + 18, cz + 16, 6.4);
@@ -360,6 +397,7 @@ export async function startDaLat({ $, scene, camera, renderer, sun, hemi, me, mi
     head.position.set(0, 2.85, 2.15); b.add(head);
     const beak = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.65, 6), beakMat);
     beak.rotation.x = Math.PI / 2; beak.position.set(0, 2.8, 2.65); b.add(beak);
+    addShadow(b);
     b.position.set(bx, 0.35, bz); b.rotation.y = ba;
     b.userData = { ph: rand() * Math.PI * 2 };
     root.add(b); boats.push(b);
@@ -369,12 +407,23 @@ export async function startDaLat({ $, scene, camera, renderer, sun, hemi, me, mi
   {
     const x = -512, z = 66, y = Math.max(0.5, heightAt(x, z));
     const g = new THREE.Group(); g.position.set(x, y, z);
-    const deck = new THREE.Mesh(new THREE.CylinderGeometry(16, 17, 3.2, 16), whiteMat);
+    const deck = new THREE.Mesh(new THREE.CylinderGeometry(16, 17, 3.2, 20), whiteMat);
     deck.position.y = 0.5; g.add(deck);
-    const top = new THREE.Mesh(new THREE.CylinderGeometry(12, 12, 6.2, 16), whiteMat);
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(12, 12, 6.2, 20), whiteMat);
     top.position.y = 5.2; g.add(top);
-    const roof = new THREE.Mesh(new THREE.CylinderGeometry(14, 14, 1.0, 16), new THREE.MeshStandardMaterial({ color: '#39705b', roughness: 0.6 }));
+    // Panoramic window ring & railing pillars
+    const glassBand = new THREE.Mesh(new THREE.CylinderGeometry(12.16, 12.16, 3.1, 20, 1, true), winGlassMat);
+    glassBand.position.y = 5.3; g.add(glassBand);
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      const pil = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 6.2, 8), winTrimMat);
+      pil.position.set(Math.cos(a) * 12.2, 5.2, Math.sin(a) * 12.2); g.add(pil);
+    }
+    const roof = new THREE.Mesh(new THREE.CylinderGeometry(14.5, 14.5, 1.0, 20), new THREE.MeshStandardMaterial({ color: '#39705b', roughness: 0.6 }));
     roof.position.y = 8.6; g.add(roof);
+    const parapet = new THREE.Mesh(new THREE.CylinderGeometry(16.2, 16.2, 0.45, 20, 1, true), winTrimMat);
+    parapet.position.y = 2.3; g.add(parapet);
+    addShadow(g);
     root.add(g);
     addCylCollider(x, z, 13.5);
   }
@@ -385,10 +434,16 @@ export async function startDaLat({ $, scene, camera, renderer, sun, hemi, me, mi
     const g = new THREE.Group(); g.position.set(cx, by, cz);
     const body = new THREE.Mesh(new THREE.BoxGeometry(42, 12.5, 22), plasterCream);
     body.position.y = 6.25; g.add(body);
+    addWindows(g, 42, 11.2, 22, 2, 8, 6.4, 0.56, 0.52);
+    addSideWindows(g, 42, 11.2, 22, 2, 4, 6.4, 0.54, 0.52);
     const upper = new THREE.Mesh(new THREE.BoxGeometry(34, 5.5, 18), plasterCream);
     upper.position.y = 15.2; g.add(upper);
+    addWindows(g, 34, 4.6, 18, 1, 7, 15.2, 0.56, 0.62);
+    const awning = new THREE.Mesh(new THREE.BoxGeometry(20, 0.65, 4.2), roofTileMat);
+    awning.position.set(0, 4.4, 12.8); g.add(awning);
     const roof = new THREE.Mesh(new THREE.ConeGeometry(25, 6.4, 4), roofTileMat);
     roof.scale.set(1.2, 1, 0.7); roof.rotation.y = Math.PI / 4; roof.position.y = 20.7; g.add(roof);
+    addShadow(g);
     root.add(g);
     addBoxCollider(cx, cz, 21, 11);
   }
@@ -400,11 +455,18 @@ export async function startDaLat({ $, scene, camera, renderer, sun, hemi, me, mi
     const pink = new THREE.MeshStandardMaterial({ map: texPlaster, color: '#d47f78', roughness: 0.85 });
     const slate = new THREE.MeshStandardMaterial({ map: texRoofTile, color: '#5b535e', roughness: 0.82 });
     const nave = new THREE.Mesh(new THREE.BoxGeometry(16, 13.5, 34), pink); nave.position.y = 6.75; g.add(nave);
+    addSideWindows(g, 16, 11.2, 34, 1, 6, 7.2, 0.36, 0.72);
     const nr = new THREE.Mesh(new THREE.ConeGeometry(12.2, 6.8, 4), slate); nr.rotation.y = Math.PI / 4; nr.scale.set(1, 1, 2.15); nr.position.y = 16.7; g.add(nr);
     const tower = new THREE.Mesh(new THREE.BoxGeometry(7, 30.5, 7), pink); tower.position.set(0, 15.25, 15.5); g.add(tower);
+    // Belfry clock & arched louvre
+    const clock = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 0.25, 16), new THREE.MeshStandardMaterial({ color: '#f7f1de', roughness: 0.45 }));
+    clock.rotation.x = Math.PI / 2; clock.position.set(0, 22.8, 19.05); g.add(clock);
+    const door = new THREE.Mesh(new THREE.BoxGeometry(3.2, 5.4, 0.35), new THREE.MeshStandardMaterial({ color: '#4d3228', roughness: 0.82 }));
+    door.position.set(0, 2.7, 19.02); g.add(door);
     const spire = new THREE.Mesh(new THREE.ConeGeometry(4.8, 12.5, 4), slate); spire.rotation.y = Math.PI / 4; spire.position.set(0, 36.5, 15.5); g.add(spire);
     const rooster = new THREE.Mesh(new THREE.SphereGeometry(0.75, 8, 8), new THREE.MeshStandardMaterial({ color: '#f5cb42', metalness: 0.7, roughness: 0.25 }));
     rooster.position.set(0, 43.3, 15.5); g.add(rooster);
+    addShadow(g);
     root.add(g);
     addBoxCollider(cx, cz, 12, 18);
   }
@@ -415,6 +477,9 @@ export async function startDaLat({ $, scene, camera, renderer, sun, hemi, me, mi
     const g = new THREE.Group(); g.position.set(cx, by, cz); g.rotation.y = -Math.PI / 2;
     const yellow = new THREE.MeshStandardMaterial({ map: texPlaster, color: '#f2cf78', roughness: 0.84 });
     const body = new THREE.Mesh(new THREE.BoxGeometry(36, 10.5, 14), yellow); body.position.y = 5.25; g.add(body);
+    addWindows(g, 36, 8.8, 14, 1, 7, 5.6, 0.5, 0.62);
+    const emblem = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 1.8, 0.3, 16), new THREE.MeshStandardMaterial({ color: '#f7f1de', roughness: 0.4 }));
+    emblem.rotation.x = Math.PI / 2; emblem.position.set(0, 12.2, 7.1); g.add(emblem);
     for (const gx of [-11, 0, 11]) {
       const peak = new THREE.Mesh(new THREE.ConeGeometry(6.8, 11, 4), roofTileMat);
       peak.rotation.y = Math.PI / 4; peak.scale.set(1.0, 1.0, 1.45);
@@ -429,8 +494,19 @@ export async function startDaLat({ $, scene, camera, renderer, sun, hemi, me, mi
     cab.position.set(-11, 4.1, 12); g.add(cab);
     const stack = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.44, 2.2, 8), darkIron);
     stack.position.set(-4.6, 5.7, 12); g.add(stack);
+    for (const wx of [-9.5, -7.2, -5.0, 1.2, 7.8]) {
+      for (const wz of [10.65, 13.35]) {
+        const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.68, 0.22, 12), darkIron);
+        wh.rotation.x = Math.PI / 2; wh.position.set(wx, 2.15, wz); g.add(wh);
+      }
+    }
     const coach = new THREE.Mesh(new THREE.BoxGeometry(10.5, 3.3, 2.8), coachWood);
     coach.position.set(4.5, 3.8, 12); g.add(coach);
+    for (let i = 0; i < 4; i++) {
+      const cw = new THREE.Mesh(new THREE.BoxGeometry(1.45, 1.15, 2.95), winGlassMat);
+      cw.position.set(1.2 + i * 2.2, 4.15, 12); g.add(cw);
+    }
+    addShadow(g);
     root.add(g);
     addBoxCollider(cx, cz, 10, 18);
   }
@@ -441,8 +517,15 @@ export async function startDaLat({ $, scene, camera, renderer, sun, hemi, me, mi
     const g = new THREE.Group(); g.position.set(cx, by, cz);
     const brick = new THREE.MeshStandardMaterial({ map: texPlaster, color: '#b85341', roughness: 0.86 });
     const arc = new THREE.Mesh(new THREE.BoxGeometry(54, 13.5, 12), brick); arc.position.y = 6.75; g.add(arc);
+    addWindows(g, 54, 12.2, 12, 2, 12, 6.8, 0.56, 0.56);
+    const arcRoof = new THREE.Mesh(new THREE.BoxGeometry(55, 1.2, 13), roofTileMat); arcRoof.position.y = 14.0; g.add(arcRoof);
     const tower = new THREE.Mesh(new THREE.BoxGeometry(7.5, 37.5, 7.5), brick); tower.position.set(27, 18.75, 0); g.add(tower);
+    for (const tz of [-3.82, 3.82]) {
+      const lv = new THREE.Mesh(new THREE.BoxGeometry(3.2, 6.5, 0.2), winGlassMat);
+      lv.position.set(27, 30.5, tz); g.add(lv);
+    }
     const cap = new THREE.Mesh(new THREE.ConeGeometry(5.5, 9, 4), roofTileMat); cap.rotation.y = Math.PI / 4; cap.position.set(27, 41.5, 0); g.add(cap);
+    addShadow(g);
     root.add(g);
     addBoxCollider(cx, cz, 28, 7);
   }
@@ -455,8 +538,13 @@ export async function startDaLat({ $, scene, camera, renderer, sun, hemi, me, mi
     const mossMat = new THREE.MeshStandardMaterial({ color: '#58784c', roughness: 0.88 });
     const t1 = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 6.2, 16, 10), barkMat); t1.position.set(-7, 8, 0); g.add(t1);
     const t2 = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 5.4, 19, 10), barkMat); t2.position.set(7, 9.5, -3); g.add(t2);
+    for (const [wx, wy, wz] of [[-7, 6.5, 5.2], [-7, 12.0, 4.6], [7, 7.2, 1.8], [7, 13.5, 1.1]]) {
+      const ow = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.15, 0.4, 10), winGlassMat);
+      ow.rotation.x = Math.PI / 2; ow.position.set(wx, wy, wz); g.add(ow);
+    }
     const bridge = new THREE.Mesh(new THREE.BoxGeometry(15, 1.4, 2.6), barkMat); bridge.position.set(0, 11, -1.5); bridge.rotation.z = 0.14; g.add(bridge);
     const dome = new THREE.Mesh(new THREE.DodecahedronGeometry(4.5, 1), mossMat); dome.position.set(7, 19.5, -3); g.add(dome);
+    addShadow(g);
     root.add(g);
     addCylCollider(cx - 7, cz, 6.5);
     addCylCollider(cx + 7, cz - 3, 5.8);
@@ -469,7 +557,10 @@ export async function startDaLat({ $, scene, camera, renderer, sun, hemi, me, mi
     const villaMat = new THREE.MeshStandardMaterial({ map: texPlaster, color: '#f2dea8', roughness: 0.84 });
     const terrace = new THREE.Mesh(new THREE.BoxGeometry(34, 3.2, 18), plasterCream); terrace.position.y = 1.6; g.add(terrace);
     const main = new THREE.Mesh(new THREE.BoxGeometry(28, 9.2, 14), villaMat); main.position.y = 7.6; g.add(main);
+    addWindows(g, 28, 8.2, 14, 2, 6, 7.6, 0.56, 0.56);
+    addSideWindows(g, 28, 8.2, 14, 2, 3, 7.6, 0.52, 0.56);
     const wing = new THREE.Mesh(new THREE.BoxGeometry(10, 4.2, 12), villaMat); wing.position.set(-8, 14.1, 0); g.add(wing);
+    addShadow(g);
     root.add(g);
     addBoxCollider(cx, cz, 16, 10);
   }
@@ -480,8 +571,12 @@ export async function startDaLat({ $, scene, camera, renderer, sun, hemi, me, mi
     const g = new THREE.Group(); g.position.set(cx, by, cz); g.rotation.y = 0.5;
     const roseMat = new THREE.MeshStandardMaterial({ map: texPlaster, color: '#c86a72', roughness: 0.84 });
     const nave = new THREE.Mesh(new THREE.BoxGeometry(15, 11.5, 28), roseMat); nave.position.y = 5.75; g.add(nave);
+    addSideWindows(g, 15, 9.6, 28, 1, 5, 6.2, 0.36, 0.68);
+    const crossV = new THREE.Mesh(new THREE.BoxGeometry(0.45, 3.4, 0.45), winTrimMat); crossV.position.set(0, 8.5, 14.2); g.add(crossV);
+    const crossH = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.45, 0.45), winTrimMat); crossH.position.set(0, 9.2, 14.2); g.add(crossH);
     const roof = new THREE.Mesh(new THREE.ConeGeometry(12.2, 9.5, 4), roofTileMat);
     roof.rotation.y = Math.PI / 4; roof.scale.set(1.0, 1.0, 1.85); roof.position.y = 16.2; g.add(roof);
+    addShadow(g);
     root.add(g);
     addBoxCollider(cx, cz, 10, 15);
   }
@@ -498,12 +593,20 @@ export async function startDaLat({ $, scene, camera, renderer, sun, hemi, me, mi
   function spawnNPC(x, z, a, opts = {}) {
     const look = opts.look || randomLook(rand, opts.age || 'lon');
     const p = new Person(look, coarse, false);
-    p.root.position.set(x, heightAt(x, z), z);
+    const py = Math.max(heightAt(x, z), Math.hypot(x - 11, z - 321) < 52 ? heightAt(11, 321) + 0.25 : -1e9);
+    p.root.position.set(x, py, z);
     p.root.rotation.y = a;
     root.add(p.root);
     const cold = attachColdWear(p, { seed: Math.floor(rand() * 100) + npcs.length });
     coldRefs.push(cold);
-    npcs.push({ person: p, cold, x, z, a });
+    npcs.push({
+      person: p, cold, x, z, a,
+      patrol: !!opts.patrol,
+      bx: x, bz: z,
+      pr: opts.patrolR || 5.5,
+      ph: rand() * Math.PI * 2,
+      ps: 0.22 + rand() * 0.14,
+    });
   }
 
   const vendorSpecs = [
@@ -514,8 +617,9 @@ export async function startDaLat({ $, scene, camera, renderer, sun, hemi, me, mi
   ];
   const cartWood = new THREE.MeshStandardMaterial({ color: '#8a5a3a', roughness: 0.85 });
   const stoolMat = new THREE.MeshStandardMaterial({ color: '#2b6fa8', roughness: 0.6 });
+  const plazaTopY = heightAt(11, 321) + 0.25;
   for (const v of vendorSpecs) {
-    const vy = heightAt(v.x, v.z);
+    const vy = Math.max(heightAt(v.x, v.z), Math.hypot(v.x - 11, v.z - 321) < 52 ? plazaTopY : -1e9);
     const g = new THREE.Group(); g.position.set(v.x, vy, v.z); g.rotation.y = v.a;
     const body = new THREE.Mesh(new THREE.BoxGeometry(3.1, 1.15, 1.45), cartWood); body.position.y = 0.92; g.add(body);
     const top = new THREE.Mesh(new THREE.BoxGeometry(3.3, 0.14, 1.65), new THREE.MeshStandardMaterial({ color: '#efe6d6', roughness: 0.65 })); top.position.y = 1.54; g.add(top);
@@ -578,9 +682,9 @@ export async function startDaLat({ $, scene, camera, renderer, sun, hemi, me, mi
   }
 
   // Extra strolling visitors near Lam Vien & southern lake shore
-  spawnNPC(0, 314, 1.4);
-  spawnNPC(20, 312, -1.6);
-  spawnNPC(-106, 240, Math.PI - 0.5);
+  spawnNPC(0, 314, 1.4, { patrol: true, patrolR: 6.5 });
+  spawnNPC(20, 312, -1.6, { patrol: true, patrolR: 6.0 });
+  spawnNPC(-106, 240, Math.PI - 0.5, { patrol: true, patrolR: 5.5 });
 
   // ---------- Multi-route Real Traffic across central Da Lat arteries ----------
   const targetStreets = ['Trần Quốc Toản', 'Nguyễn Thị Minh Khai', 'Trần Phú', 'Lê Đại Hành', 'Yersin', 'Hồ Tùng Mậu'];
@@ -609,14 +713,16 @@ export async function startDaLat({ $, scene, camera, renderer, sun, hemi, me, mi
       const vc = trafficSpecs[(ri * 2 + k) % trafficSpecs.length];
       try {
         const m = (vc.kind === 'bike' ? makeBike : makeCar)(vc.c, vc.k);
+        m.root.rotation.order = 'YXZ';
         root.add(m.root);
-        roadCars.push({ veh: m, pts, t: (0.15 + k * 0.45 + ri * 0.1) % 1, spd: vc.spd * (k % 2 ? -1 : 1), off: k % 2 ? -2.0 : 2.1 });
+        roadCars.push({ veh: m, pts, t: (0.15 + k * 0.45 + ri * 0.1) % 1, spd: vc.spd * (k % 2 ? -1 : 1), off: k % 2 ? -2.0 : 2.1, pitch: 0, px: null, pz: null });
       } catch (e) { console.warn('vehicle', e); }
     }
   });
 
   // ---------- Player's Shared Vehicles (carried from Vung Tau / owned_veh) ----------
-  let activeRide = null; // null | { kind, mesh, x, y, z, a, v, maxSpd }
+  let activeRide = null; // null | { kind, mesh, x, y, z, a, v, pitch, steer, lean, maxSpd }
+  let dollHome = null;
   const playerVeh = { bike: null, car: null };
   function summonMyVehicle(kind) {
     if (droneOn) toggleDrone(false);
@@ -624,22 +730,36 @@ export async function startDaLat({ $, scene, camera, renderer, sun, hemi, me, mi
     const spec = kind === 'car' ? (mine.veh?.car || { c: '#3f7f6b', k: 'vf3' }) : (mine.veh?.bike || { c: '#c8232c', k: 'evo' });
     if (!playerVeh[kind]) {
       const m = (kind === 'bike' ? makeBike : makeCar)(spec.c, spec.k);
+      m.root.rotation.order = 'YXZ';
       m.root.visible = false;
       root.add(m.root);
-      playerVeh[kind] = { kind, mesh: m, x: me.x, y: me.y, z: me.z, a: me.a, v: 0, maxSpd: kind === 'car' ? 22 : 17 };
+      playerVeh[kind] = { kind, mesh: m, x: me.x, y: me.y, z: me.z, a: me.a, v: 0, pitch: 0, steer: 0, lean: 0, maxSpd: kind === 'car' ? 22 : 17 };
     }
     const v = playerVeh[kind];
-    v.x = me.x + Math.sin(me.a) * 2.2;
-    v.z = me.z + Math.cos(me.a) * 2.2;
+    v.x = me.x + Math.sin(me.a) * 1.6;
+    v.z = me.z + Math.cos(me.a) * 1.6;
     resolve(v, kind === 'car' ? 1.4 : 0.9);
-    v.y = heightAt(v.x, v.z) + 0.28;
+    v.y = heightAt(v.x, v.z) + 0.02;
     v.a = me.a;
     v.v = 0;
+    v.pitch = 0;
+    v.steer = 0;
+    v.lean = 0;
     v.mesh.root.visible = true;
     v.mesh.root.position.set(v.x, v.y, v.z);
-    v.mesh.root.rotation.y = v.a;
+    v.mesh.root.rotation.set(0, v.a, 0);
+    if (v.mesh.lean) v.mesh.lean.rotation.z = 0;
+    if (v.mesh.fork) v.mesh.fork.rotation.y = 0;
+    // Mount the player avatar onto the vehicle seat (bike uses lean.userData.hold IK automatically!)
+    if (!dollHome) dollHome = me.doll.root.parent || scene;
+    const seatParent = v.mesh.lean || v.mesh.root;
+    const seat = v.mesh.seat || [0, 0.02, -0.14];
+    seatParent.add(me.doll.root);
+    me.doll.root.position.set(seat[0], seat[1], seat[2]);
+    me.doll.root.rotation.set(0, 0, 0);
+    me.doll.root.visible = !firstPerson && (kind === 'bike' || !!v.mesh.open);
+    me.doll.update?.(0.016, { v: 0, mode: kind === 'bike' ? 'bike' : 'seat', air: false });
     activeRide = v;
-    me.doll.root.visible = false;
     document.body.dataset.ride = kind;
     const spEl = $('#speed'); if (spEl) spEl.hidden = false;
     sound.chime?.();
@@ -648,6 +768,7 @@ export async function startDaLat({ $, scene, camera, renderer, sun, hemi, me, mi
   function dismountRide() {
     if (!activeRide) return;
     const v = activeRide;
+    if (dollHome && me.doll.root.parent !== dollHome) dollHome.add(me.doll.root);
     me.x = v.x - Math.cos(v.a) * 1.8;
     me.z = v.z + Math.sin(v.a) * 1.8;
     resolve(me, 0.7);
@@ -656,6 +777,9 @@ export async function startDaLat({ $, scene, camera, renderer, sun, hemi, me, mi
     me.v = 0;
     activeRide = null;
     me.doll.root.visible = !firstPerson;
+    me.doll.root.position.set(me.x, me.y, me.z);
+    me.doll.root.rotation.set(0, me.a, 0);
+    me.doll.update?.(0.016, { v: 0, air: false });
     delete document.body.dataset.ride;
     const spEl = $('#speed'); if (spEl) spEl.hidden = true;
     toast('Đã xuống xe.');
@@ -756,7 +880,20 @@ export async function startDaLat({ $, scene, camera, renderer, sun, hemi, me, mi
       : wearMode === 'off'
         ? { jacket: false, neckLayer: false, beanie: false }
         : coldLevel(tmp, PROFILE.climate.coldThresholds);
-    for (const c of coldRefs) c.update(lv, 'auto', PROFILE.climate.coldThresholds);
+    const pAo = mine.look?.ao || '';
+    const hasWarmTop = pAo === 'aolen' || pAo === 'mangto' || pAo === 'colo' || pAo === 'phao';
+    const hasHat = !!mine.look?.hat;
+    for (const c of coldRefs) {
+      if (c === playerCold) {
+        c.update({
+          jacket: lv.jacket && !hasWarmTop,
+          neckLayer: lv.neckLayer && pAo !== 'colo',
+          beanie: lv.beanie && !hasHat,
+        }, 'auto', PROFILE.climate.coldThresholds);
+      } else {
+        c.update(lv, 'auto', PROFILE.climate.coldThresholds);
+      }
+    }
     airChip.render({
       iconKind: currentIconKind(),
       clock: currentClock(),
@@ -1151,8 +1288,25 @@ export async function startDaLat({ $, scene, camera, renderer, sun, hemi, me, mi
     }
 
     const tmp = currentTemp();
-    for (const n of npcs) { n.person.update?.(dt, { v: 0, air: false }); if (!n.cold.state.mounted) n.cold.update(tmp, wearMode, PROFILE.climate.coldThresholds); }
-    if (!playerCold.state.mounted) playerCold.update(tmp, wearMode, PROFILE.climate.coldThresholds);
+    for (const n of npcs) {
+      let walkV = 0;
+      if (n.patrol) {
+        const tx = n.bx + Math.sin(t * n.ps + n.ph) * n.pr;
+        const tz = n.bz + Math.cos(t * n.ps * 0.72 + n.ph) * (n.pr * 0.65);
+        const dx = tx - n.x, dz = tz - n.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist > 0.01) {
+          walkV = clamp(dist / Math.max(dt, 0.016), 0, 2.2);
+          n.a += wrap(Math.atan2(dx, dz) - n.a) * ease(6, dt);
+          n.x = tx; n.z = tz;
+          n.person.root.position.set(n.x, heightAt(n.x, n.z), n.z);
+          n.person.root.rotation.y = n.a;
+        }
+      }
+      n.person.update?.(dt, { v: walkV, air: false });
+      if (!n.cold.state.mounted) n.cold.update(tmp, wearMode, PROFILE.climate.coldThresholds);
+    }
+    if (!playerCold.state.mounted) updateColdWearUI();
     if (t - lastClock > 4) { lastClock = t; updateColdWearUI(); }
 
     // Update 20 Stars & Slice-of-Life (boating, night market, acoustic, rainbow, breath, pinecones)
@@ -1162,13 +1316,27 @@ export async function startDaLat({ $, scene, camera, renderer, sun, hemi, me, mi
 
     for (const rc of roadCars) {
       const N = rc.pts.length - 1;
-      rc.t = (rc.t + rc.spd * dt + 1) % 1;
-      const fi = rc.t * N, i0 = Math.floor(fi) % N, i1 = (i0 + 1) % N, fr = fi - Math.floor(fi);
+      rc.t += rc.spd * dt;
+      if (rc.t >= 1) { rc.t = 1; rc.spd = -Math.abs(rc.spd); rc.off = -Math.abs(rc.off); }
+      else if (rc.t <= 0) { rc.t = 0; rc.spd = Math.abs(rc.spd); rc.off = Math.abs(rc.off); }
+      const fi = Math.min(N - 0.0001, rc.t * N), i0 = Math.floor(fi), i1 = Math.min(N, i0 + 1), fr = fi - i0;
       const x0r = rc.pts[i0][0], z0r = rc.pts[i0][1], x1r = rc.pts[i1][0], z1r = rc.pts[i1][1];
       let dx = x1r - x0r, dz = z1r - z0r; const len = Math.hypot(dx, dz) || 1; dx /= len; dz /= len;
       const cx = x0r + (x1r - x0r) * fr - dz * rc.off, cz = z0r + (z1r - z0r) * fr + dx * rc.off;
-      rc.veh.root.position.set(cx, heightAt(cx, cz) + 0.34, cz);
-      rc.veh.root.rotation.y = Math.atan2(dx * Math.sign(rc.spd), dz * Math.sign(rc.spd));
+      const sgn = Math.sign(rc.spd) || 1;
+      const fx = dx * sgn, fz = dz * sgn;
+      const cy = heightAt(cx, cz) + 0.04;
+      const slope = heightAt(cx + fx * 1.4, cz + fz * 1.4) - heightAt(cx - fx * 1.4, cz - fz * 1.4);
+      const tPitch = clamp(-Math.atan2(slope, 2.8), -0.32, 0.32);
+      rc.pitch += (tPitch - rc.pitch) * ease(8, dt);
+      rc.veh.root.position.set(cx, cy, cz);
+      rc.veh.root.rotation.set(rc.pitch, Math.atan2(fx, fz), 0);
+      if (rc.px !== null) {
+        const dMove = Math.hypot(cx - rc.px, cz - rc.pz);
+        const dRoll = dMove / (rc.veh.wr || 0.32);
+        for (const w of rc.veh.wheels || []) w.rotation.x += dRoll;
+      }
+      rc.px = cx; rc.pz = cz;
     }
 
     if (started && !mapOpen && $('#menu').hidden && !anyModalOpen()) {
@@ -1196,16 +1364,31 @@ export async function startDaLat({ $, scene, camera, renderer, sun, hemi, me, mi
         const gas = input.my;
         const turn = input.mx;
         const boost = input.run ? 1.35 : 1.0;
-        const targetV = gas * v.maxSpd * boost;
-        v.v += (targetV - v.v) * ease(gas ? 4.5 : 3.2, dt);
-        if (Math.abs(v.v) > 0.25) v.a -= turn * Math.sign(v.v) * 1.9 * dt;
-        v.x += Math.sin(v.a) * v.v * dt;
-        v.z += Math.cos(v.a) * v.v * dt;
+        const braking = gas !== 0 && Math.abs(v.v) > 0.6 && Math.sign(gas) !== Math.sign(v.v);
+        const targetV = braking ? 0 : (gas * v.maxSpd * (gas > 0 ? boost : 0.48));
+        v.v += (targetV - v.v) * ease(braking ? 9.0 : (gas ? 4.2 : 2.8), dt);
+        if (Math.abs(v.v) < 0.05 && gas === 0) v.v = 0;
+        if (Math.abs(v.v) > 0.2) v.a -= turn * Math.sign(v.v) * (v.kind === 'bike' ? 2.15 : 1.75) * dt;
+        const fx = Math.sin(v.a), fz = Math.cos(v.a);
+        v.x += fx * v.v * dt;
+        v.z += fz * v.v * dt;
         resolve(v, v.kind === 'car' ? 1.4 : 0.9);
-        const gy = heightAt(v.x, v.z) + 0.28;
-        v.y += (gy - v.y) * ease(16, dt);
+        const gy = heightAt(v.x, v.z) + 0.02;
+        v.y += (gy - v.y) * ease(18, dt);
+        const slope = heightAt(v.x + fx * 1.4, v.z + fz * 1.4) - heightAt(v.x - fx * 1.4, v.z - fz * 1.4);
+        const tPitch = clamp(-Math.atan2(slope, 2.8), -0.35, 0.35);
+        v.pitch += (tPitch - v.pitch) * ease(10, dt);
+        v.steer += (-turn * (v.kind === 'bike' ? 0.32 : 0.36) - v.steer) * ease(10, dt);
+        v.lean += ((v.kind === 'bike' ? clamp(turn * Math.abs(v.v) * 0.032, -0.32, 0.32) : 0) - v.lean) * ease(8, dt);
         v.mesh.root.position.set(v.x, v.y, v.z);
-        v.mesh.root.rotation.y = v.a;
+        v.mesh.root.rotation.set(v.pitch, v.a, 0);
+        if (v.mesh.lean) v.mesh.lean.rotation.z = v.lean;
+        if (v.mesh.fork) v.mesh.fork.rotation.y = v.steer;
+        if (v.mesh.front) for (const h of v.mesh.front) h.rotation.y = v.steer;
+        const dRoll = (v.v * dt) / (v.mesh.wr || 0.3);
+        for (const w of v.mesh.wheels || []) w.rotation.x += dRoll;
+        me.doll.root.visible = !firstPerson && (v.kind === 'bike' || !!v.mesh.open);
+        me.doll.update?.(dt, { v: Math.abs(v.v), mode: v.kind === 'bike' ? 'bike' : 'seat', air: false });
         me.x = v.x; me.y = v.y; me.z = v.z; me.a = v.a;
         cam.yaw += wrap(v.a - cam.yaw) * ease(3.5, dt);
         const kmhEl = $('#kmh'); if (kmhEl) kmhEl.textContent = String(Math.round(Math.abs(v.v) * 3.6));
