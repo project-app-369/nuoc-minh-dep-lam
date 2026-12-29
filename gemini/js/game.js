@@ -88,7 +88,7 @@ catch { $('#load').textContent = 'Trình duyệt này chưa bật đồ họa 3D
 renderer.toneMapping = THREE.CustomToneMapping; renderer.toneMappingExposure = 1;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 const scene = new THREE.Scene(); scene.fog = new THREE.FogExp2(HAZE, .00062);
-const camera = new THREE.PerspectiveCamera(62, 1, .55, 3200);
+const camera = new THREE.PerspectiveCamera(62, 1, .55, 6000);
 const hemi = new THREE.HemisphereLight('#a9cfff', '#c99a63', 1.32); scene.add(hemi);
 const sun = new THREE.DirectionalLight('#ffe4bd', 4.6); scene.add(sun, sun.target);
 { // reflections for paint, chrome and glass: a small picture of sky, street and horizon
