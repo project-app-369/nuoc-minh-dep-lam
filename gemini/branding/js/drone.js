@@ -126,7 +126,7 @@ export class Drone {
       return;
     }
     if (on && G.muaxe && !G.muaxe.hasDrone()) {
-      A.toast('Bạn chưa sở hữu Drone VR (1.200.000đ · Premium có sẵn)');
+      A.toast('Bạn chưa sở hữu Drone VR (4.500.000đ · Premium có sẵn)');
       G.muaxe.open();
       return;
     }
