@@ -33,7 +33,7 @@ export class Rides {
     const A = this.A, G = A.G, K = A.kit(); if (G.room || G.perch || this.v) return; if (K.money < cost) { A.toast(`Còn thiếu ${vnd(cost - K.money)}. Thử tìm việc trong điện thoại`); return; } const q = G.world.nearestRoad((G.ride || A.me).x, (G.ride || A.me).z); if (!q || q.d > 90) { A.toast('Ở đây xa đường quá, xe không vào được. Ra gần đường rồi gọi nhé'); return; }
     await A.fade(`${r.n} đang tới`, async () => {
       if (G.ride) A.dismount(true); G.follow = null; const T = r.c ? null : team(), v = A.addVehicle(r.kind, T ? T[r.kind] : r.c, q.x, q.z, q.a, T?.w === 50 || r.type === 'evo' && Math.random() < .4 ? r.type : r.kind === 'bike' ? 'ga' : r.type === 'vf8' ? 'nho' : r.type), look = T ? dressed(randomLook(Math.random, 'lon'), T, r.kind === 'bike') : { ...randomLook(Math.random, 'lon'), topC: r.top, print: '', ao: 'sot', hat: '', gear: [], bag: '', cane: 0 }, w = new Person(look, true); v.own = false; v.hired = { p, r, cost, m, w }; this.v = v; this.t = 0; this.say = 14;
-      const S = Math.sin(v.a), C = Math.cos(v.a), e = laneOf(q.r, r.kind); v.x -= C * e; v.z += S * e; v.lean.add(w.root); sit(w, v.seat); w.root.visible = r.kind === 'bike'; v.own = true; A.mount(v); v.own = false; if (r.kind === 'bike') { sit(A.me.doll, v.seat2); v.pose = 'pill'; } A.me.x = v.x; A.me.z = v.z; A.settle(v, 0, true); A.cam.yaw = v.a; if (!A.setRoute(p, true)) { this.v = null; A.dismount(true); this.drop(v); return; } G.auto = true; K.pay(-cost, r.n); A.sound.chime();
+      const S = Math.sin(v.a), C = Math.cos(v.a), e = laneOf(q.r, r.kind); v.x -= C * e; v.z += S * e; v.lean.add(w.root); sit(w, v.seat); w.ready?.then?.(() => { if (w.mesh) sit(w, v.seat); }); w.root.visible = r.kind === 'bike' || !!v.open; v.own = true; A.mount(v); v.own = false; if (r.kind === 'bike') { sit(A.me.doll, v.seat2); v.pose = 'pill'; } A.me.x = v.x; A.me.z = v.z; A.settle(v, 0, true); A.cam.yaw = v.a; if (!A.setRoute(p, true)) { this.v = null; A.dismount(true); this.drop(v); return; } G.auto = true; K.pay(-cost, r.n); A.sound.chime();
     }); if (this.v) setTimeout(() => this.v && A.bubble(this.head(), pick(HELLO)), 600);
   }
   head() { const v = this.v || this.last; return this.h ??= { npc: true, name: 'Tài xế', get x() { return v.x; }, x0: 0, p: v.hired.w, look: v.hired.w.look, get z() { return v.z; }, get y() { return v.y + (v.kind === 'bike' ? .3 : .1); } }; }
@@ -48,10 +48,32 @@ export class Rides {
     document.documentElement.classList.toggle('hired', !!v); if (!v) return; if (G.ride !== v) { this.end(false); return; } this.t += dt; v.hired.w.update(dt, { mode: v.kind === 'bike' || !v.open ? 'bike' : 'seat' }); if (!G.route) { this.end(D(v, v.hired.p) < 120 || this.t > 5); return; } G.auto = true; if ((this.say -= dt) < 0) { this.say = 22 + Math.random() * 20; A.bubble(this.head(), pick(v.hired.say || CHAT)); }
   }
   // ---------- your own vehicle ----------
+  syncButtons() {
+    const shop = this.A.muaxe?.();
+    const okBike = !shop || shop.hasBike(this.A.mine.veh.bike.k);
+    const okCar = !shop || shop.hasCar(this.A.mine.veh.car.k);
+    const b1 = document.querySelector('#drawer [data-key="Digit1"]');
+    const b2 = document.querySelector('#drawer [data-key="Digit2"]');
+    if (b1) b1.hidden = !okBike;
+    if (b2) b2.hidden = !okCar;
+  }
   own(kind) {
-    const A = this.A, G = A.G, v = G.mine[kind], K = A.kit(), n = kind === 'bike' ? 'xe máy' : 'xe'; if (G.room || G.perch) { A.toast('Ra ngoài rồi hãy gọi xe'); return; } if (G.ride) { A.toast('Xuống xe trước đã'); return; } const m = D(v, A.me), c = bring(kind, m); if (!c) { A.call(kind); return; }
+    const A = this.A, G = A.G, v = G.mine[kind], K = A.kit(), n = kind === 'bike' ? 'xe máy' : 'xe'; if (G.room || G.perch) { A.toast('Ra ngoài rồi hãy gọi xe'); return; } if (G.ride) { A.toast('Xuống xe trước đã'); return; }
+    const id = A.mine.veh[kind].k, shop = A.muaxe?.();
+    if (shop && (kind === 'bike' ? !shop.hasBike(id) : !shop.hasCar(id))) return;
+    const m = D(v, A.me), c = bring(kind, m); if (!c) { A.call(kind); return; }
     this.ask(`Gọi ${n} của bạn tới đây`, `Xe đang cách đây ${m < 950 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toFixed(1).replace('.', ',') + ' km'}. Nhờ người chạy tới hết ${vnd(c)}, bạn có ${vnd(K.money)}.`, [[`Gọi xe, ${vnd(c)}`, () => { if (K.money < c) { A.toast(`Còn thiếu ${vnd(c - K.money)}. Thử tìm việc trong điện thoại`); return; } if (A.call(kind)) K.pay(-c, `Gọi ${n}`); }], ['Chỉ đường tới chỗ xe', () => A.setRoute({ x: v.x, z: v.z, n: `${n} của bạn` })], ['Thôi', null]]);
   }
   work(kind) { const A = this.A, v = A.G.mine[kind], K = A.kit(), c = bring(kind, D(v, A.me)); if (A.call(kind, true) && c && K.money >= c) K.pay(-c, 'Gọi xe máy'); } // for a job: whoever has no money is not left standing
-  open() { const A = this.A; if (A.G.room || A.G.perch) { A.toast('Ra ngoài rồi hãy gọi xe'); return; } this.ask('Gọi xe', `Bạn có ${vnd(A.kit().money)}.`, [['Xe dịch vụ, chọn nơi đến', () => { A.openMap(true); A.toast('Bấm vào nơi muốn đến, rồi chọn Gọi xe'); }], ['Xe máy của mình tới đây', () => setTimeout(() => this.own('bike'))], ['Ô tô của mình tới đây', () => setTimeout(() => this.own('car'))], ['Thôi', null]]); }
+  open() {
+    const A = this.A;
+    if (A.G.room || A.G.perch) { A.toast('Ra ngoài rồi hãy gọi xe'); return; }
+    this.syncButtons();
+    const shop = A.muaxe?.();
+    const opts = [['Xe dịch vụ, chọn nơi đến', () => { A.openMap(true); A.toast('Bấm vào nơi muốn đến, rồi chọn Gọi xe'); }]];
+    if (!shop || shop.hasBike(A.mine.veh.bike.k)) opts.push(['Xe máy của mình tới đây', () => setTimeout(() => this.own('bike'))]);
+    if (!shop || shop.hasCar(A.mine.veh.car.k)) opts.push(['Ô tô của mình tới đây', () => setTimeout(() => this.own('car'))]);
+    opts.push(['Thôi', null]);
+    this.ask('Gọi xe', `Bạn có ${vnd(A.kit().money)}.`, opts);
+  }
 }

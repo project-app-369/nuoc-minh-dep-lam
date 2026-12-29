@@ -7,7 +7,7 @@ import { sizeOf } from './xepho.js';
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), FEET = new Set(['footway', 'path', 'steps', 'pedestrian']);
 export const LEO = .3; // share of riders who take the pavement when nothing moves in the rush hour (asked for by the owner of the game)
 export const rush = (h = gameTime().h) => h >= 6.5 && h < 8.5 || h >= 16.5 && h < 19;
-const TT = [.4, .8, 1.3, 1.9, 2.6, 3.4], SEE = 38;
+const TT = [.35, .75, 1.25, 1.85, 2.55, 3.4, 4.2], SEE = 44;
 // what each sort of driver is like: a = pulls away, b = brakes, T = seconds kept to the one in front, gap = metres left standing, side = room wanted beside, bend = tightest curve (1/m), twist = how quickly the bars turn, lat = how fast it changes line
 const WAYS = { bike: { a: 2.6, b: 4.2, T: .7, gap: .55, side: .17, bend: .36, twist: 1.5, lat: 1.5, look: .16 }, car: { a: 1.9, b: 3.6, T: 1.15, gap: 1.3, side: .32, bend: .2, twist: .55, lat: .9, look: .22 }, big: { a: 1.2, b: 3, T: 1.5, gap: 1.8, side: .4, bend: .135, twist: .35, lat: .7, look: .26 } };
 const wayOf = v => WAYS[v.kind === 'bike' ? 'bike' : v.spec.long ? 'big' : 'car'];
@@ -22,14 +22,14 @@ function around(C, v, me, ride, X, Z, a) {
     const ex = o.x - X, ez = o.z - Z; if (ex > SEE || ex < -SEE || ez > SEE || ez < -SEE) return; const f = ex * s + ez * c, q = -ex * c + ez * s; if (f < -7 || f > SEE || q > 14 || q < -14) return; const A = (o.a || 0) - a, sa = Math.sin(A), ca = Math.cos(A), sp = o.v || 0; N.push({ o, f, q, vf: sp * ca, vq: -sp * sa, L: Math.abs(ca) * hl + Math.abs(sa) * hw, B: Math.abs(sa) * hl + Math.abs(ca) * hw, w });
   };
   for (const o of C.traffic) if (o !== v && !(o.rider && !o.rider.mesh) && o.hl) { if (v.way > 0 && (o.keep || o.go || o.jt > 4)) continue; add(o, o.hl, o.hw, 1); }
-  for (const o of C.hooks?.parked || []) if (o !== ride) add(o, ...sizeOf(o), 1); add(ride || me, ...(ride ? sizeOf(ride) : [.35, .35]), ride ? 1 : 2); for (const o of C.list) add(o, .3, .3, 2); return N;
+  for (const o of C.hooks?.parked || []) if (o !== ride) add(o, ...sizeOf(o), 1); add(ride || me, ...(ride ? sizeOf(ride) : [.35, .35]), ride ? 1 : 2); for (const o of C.list) add(o, .3, .3, 2); for (const o of C.obstacles || []) add(o, o.r || .7, o.r || .7, 2); return N;
 }
 const swap = (t, lr, from, to) => { const d = to - from, r = lr * Math.max(0, t - .1); return Math.abs(d) <= r ? to : from + Math.sign(d) * r; };
 
 function weigh(v, N, K, q0, c, sp, wide, base, lo, hi, tight) { // what going over to line c at speed sp would cost, and when it would first hurt
-  let k = Math.abs(c - base) * (v.kind === 'bike' ? .2 : .55) + Math.abs(c - v.goal) * .3 + Math.abs(c - q0) * .12 + (c < lo ? 1.3 + (lo - c) * .8 : 0) + (c > hi ? 9 : 0), hit = 9, who = null, reach = SEE; const lr = Math.min(K.lat, .3 + sp * .3), mine = v.hl;
+  let k = Math.abs(c - base) * (v.kind === 'bike' ? .38 : .62) + Math.abs(c - v.goal) * .28 + Math.abs(c - q0) * .12 + (c < lo ? 1.3 + (lo - c) * .8 : 0) + (c > hi ? 9 : 0), hit = 9, who = null, reach = SEE; const lr = Math.min(K.lat, .3 + sp * .3), mine = v.hl;
   for (const n of N) {
-    const near = wide + n.B, side = (n.w > 1 ? .4 : K.side) * tight, run = mine + n.L; if (n.f > 0 && Math.abs(n.q - c) < near + side * .6 && n.vf > -1) { const g = n.f - run - K.gap + Math.max(0, n.vf) * 3; if (g < reach) reach = g; }
+    const near = wide + n.B, side = clamp((n.w > 1 ? .4 : K.side) * tight, .1, .5), run = mine + n.L; if (n.f > 0 && Math.abs(n.q - c) < near + side * .6 && n.vf > -1) { const g = n.f - run - K.gap + Math.max(0, n.vf) * 3; if (g < reach) reach = g; }
     let was = Math.abs(n.f) < run && Math.abs(n.q - q0) < near; // already side by side and rubbing: only look at whether it gets worse
     for (const t of TT) { const df = n.f + (n.vf - sp) * t, dq = n.q + n.vq * t - swap(t, lr, q0, c), aq = Math.abs(dq); if (aq < near + side && Math.abs(df) < run + .25 + (n.vf < -1 ? 1 : 0)) { if (was && (aq >= Math.abs(n.q - q0) || Math.sign(c - q0) !== Math.sign(n.q))) break; if (first(v, n, t, sp, q0)) break; const e = 1 - Math.max(0, aq - near) / (side + .01); k += (n.w > 1 ? 9 : 6) * (.35 + .65 * e) / (t + .35); if (aq < near + side * .35 && t < hit) { hit = t; who = n; } break; } }
     if (n.vf < -1.5 && n.f > 0 && n.f < 26 && Math.abs(n.q - c) < near + side + .35) k += 5; // somebody coming the other way
@@ -105,6 +105,6 @@ export function drive(C, v, dt, d, want, me, ride) {
 function turned(v, p) { // the point to steer for; when the street changes, the line beside the new one is carried over
   const e = p.e; if (v.on !== e) { const w0 = v.on?.[2].w ?? e[2].w, w1 = e[2].w; if (v.on && w0 !== w1 && !v.kerb) { const k = w1 / w0; v.lat *= k; v.goal *= k; } v.on = e; } return p.at(v.lat);
 }
-export function pose(v, dt, d) { // what one sees: the rider leans into the bend, bars and front wheels turn, the nose lifts over the kerb
-  if (v.down) return;   const st = clamp(v.kap * (v.kind === 'bike' ? 1.3 : v.spec.base || 2.5), -.5, .5); if (v.kind === 'bike') { v.tilt += (clamp(-Math.atan(v.v * v.yaw / 9.81) * 1.15 - v.vl * .05 * Math.min(1, v.v / 3), -.5, .5) - v.tilt) * (1 - Math.exp(-7 * dt)); v.lean.rotation.z = v.tilt; if (d < 45 && v.fork) v.fork.rotation.y = st * .7 / (1 + Math.max(0, v.v) * .06); v.lean.rotation.x = v.hop ? -Math.sin(v.hop / .5 * Math.PI) * .16 : 0; } else if (d < 60 && v.front) for (const f of v.front) f.rotation.y = st;
+export function pose(v, dt, d) { // what one sees: front wheel/fork steers first; lean kicks in on tighter turns, nose lifts over the kerb
+  if (v.down) return; const st = clamp(v.kap * (v.kind === 'bike' ? 1.3 : v.spec.base || 2.5), -.5, .5); if (v.kind === 'bike') { const tight = clamp((Math.abs(st) - .10) / .22, 0, 1); v.tilt += (clamp((-Math.atan(v.v * v.yaw / 9.81) * 1.15 - v.vl * .05 * Math.min(1, v.v / 3)) * tight, -.5, .5) - v.tilt) * (1 - Math.exp(-7 * dt)); v.lean.rotation.z = v.tilt; if (d < 45 && v.fork) v.fork.rotation.y = st * .78 / (1 + Math.max(0, v.v) * .05); v.lean.rotation.x = v.hop ? -Math.sin(v.hop / .5 * Math.PI) * .16 : 0; } else if (d < 60 && v.front) for (const f of v.front) f.rotation.y = st;
 }

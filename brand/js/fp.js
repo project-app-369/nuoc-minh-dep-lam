@@ -11,7 +11,7 @@ export class Eye {
   name() { const n = this.on ? 'Góc nhìn thứ ba' : 'Góc nhìn thứ nhất'; this.b.title = n + ' (V)'; this.b.setAttribute('aria-label', n); this.b.setAttribute('aria-pressed', this.on); }
   set(on, quiet) { if (this.on === on) return; const c = this.A.cam; this.on = on; this.A.store.set('mat1', on ? 1 : 0); this.name(); this.va = this.e = null; if (on) { c.yaw = this.A.G.ride ? this.A.G.ride.a : c.yaw; c.pitch = .04; } else { c.pitch = .16; c.zoom = 1; c.clear = .3; } c.manual = 9; if (!quiet) this.A.toast(on ? 'Góc nhìn thứ nhất' : 'Góc nhìn thứ ba'); }
   mates(v, s) { // whoever shares the closed car: the driver of a hired one, seen from the back seat, or the passenger beside you
-    for (const [p, x] of [[v.hired?.w, s.x], [this.A.G.pass?.v === v ? this.A.G.pass.w.p : null, -.34]]) { if (!p?.bones || !p.mesh) continue; const r = p.root, h = p.bones[HEAD]; r.visible = true; this.seen.push(p); r.position.x = x; if (p.fitIn !== v) { p.fitIn = v; p.fy = p.fz = 0; } r.updateWorldMatrix(true, true); h.getWorldPosition(Q); v.root.worldToLocal(Q); r.position.y += s.y - .07 - Q.y; r.position.z += s.z - .16 - Q.z; r.updateWorldMatrix(false, true); }
+    for (const [p, x] of [[v.hired?.w, s.x], [this.A.G.pass?.v === v ? this.A.G.pass.w.p : null, -.34]]) { if (!p?.bones || !p.mesh) continue; const r = p.root, h = p.bones[HEAD]; r.visible = true; p.mesh.visible = true; p.mesh.frustumCulled = false; if (h) h.scale.setScalar(1); this.seen.push(p); r.position.x = x; if (p.fitIn !== v) { p.fitIn = v; p.fy = p.fz = 0; } r.updateWorldMatrix(true, true); h.getWorldPosition(Q); v.root.worldToLocal(Q); r.position.y += s.y - .07 - Q.y; r.position.z += s.z - .16 - Q.z; r.updateWorldMatrix(false, true); }
     if (v.hired || this.seen.length) for (const o of v.lean.children) if (o.isMesh && o.visible) { o.visible = false; this.bare.push(o); } // with company the shell of the body would stand between you: the inside is drawn instead
     this.doors.visible = this.bare.length > 0;
   }
@@ -37,9 +37,43 @@ export class Eye {
   board(v, dt, s) { // a dashboard, steering wheel and pillars that travel with the eyes
     if (!this.dash) {
       const g = this.dash = new THREE.Group(), M = (c, o) => new THREE.MeshLambertMaterial({ color: c, ...o }), box = (x, y, z, w, h, d, m, rx = 0, rz = 0) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.rotation.set(rx, 0, rz); g.add(o); return o; }, dark = M('#2b3036'), mid = M('#3d454d'), trim = M('#c9b48a'); box(-.32, -.43, .5, 1.62, .16, .34, dark, .12); box(-.32, -.53, .4, 1.62, .16, .12, mid); box(-.32, -.452, .335, 1.5, .012, .01, trim); box(-.3, -.36, .5, .3, .15, .02, M('#11161b'), -.25); const scr = this.scr = new THREE.Mesh(new THREE.PlaneGeometry(.27, .125).rotateY(Math.PI), new THREE.MeshBasicMaterial({ map: this.card() })); scr.position.set(-.3, -.358, .487); scr.rotation.x = -.25; g.add(scr);
-      for (const x of [.56, -1.18]) box(x, .02, .42, .07, .95, .07, dark, -.42, x > 0 ? .1 : -.1); box(-.32, .3, .3, 1.9, .05, .08, dark); box(-.32, .2, .42, .19, .05, .02, dark); const mir = new THREE.Mesh(new THREE.PlaneGeometry(.175, .037).rotateY(Math.PI), new THREE.MeshBasicMaterial({ color: '#9fc4d6' })); mir.position.set(-.32, .2, .408); g.add(mir); const w = this.wh = new THREE.Group(), rim = new THREE.Mesh(new THREE.TorusGeometry(.17, .017, 8, 32), M('#1b1f24')); w.add(rim); for (const a of [0, 2.2, -2.2]) { const o = new THREE.Mesh(new THREE.BoxGeometry(.03, .15, .015).translate(0, -.08, 0), M('#4a525a')); o.rotation.z = a; w.add(o); } w.add(new THREE.Mesh(new THREE.CylinderGeometry(.045, .045, .03, 18).rotateX(Math.PI / 2), M('#c23b2e'))); const S = this.chairs = new THREE.Group(), hide = M('#5b5348'); for (const x of [0, -.66]) for (const [y, z, w2, h2, d2] of [[-.52, -.3, .46, .56, .1], [-.17, -.33, .25, .14, .08], [-.82, -.1, .48, .12, .46]]) { const o = new THREE.Mesh(new THREE.BoxGeometry(w2, h2, d2, 1, 1, 1), hide); o.position.set(x, y, z); S.add(o); } g.add(S); const E = this.doors = new THREE.Group(); for (const [x, y, z, w2, h2, d2] of [[.55, -.68, -.7, .06, .62, 2.1], [-1.21, -.68, -.7, .06, .62, 2.1], [-.33, -1.02, -.5, 1.8, .05, 2.4], [.56, .24, -.75, .05, .05, 2.1], [-1.22, .24, -.75, .05, .05, 2.1], [.55, -.06, -.62, .05, .62, .08], [-1.21, -.06, -.62, .05, .62, .08]]) { const o = new THREE.Mesh(new THREE.BoxGeometry(w2, h2, d2), mid); o.position.set(x, y, z); E.add(o); } g.add(E); const t = new THREE.Group(); t.add(w); t.position.set(0, -.39, .33); t.rotation.x = .42; g.add(t); g.rotation.order = 'YXZ';
+      for (const x of [.56, -1.18]) box(x, .02, .42, .07, .95, .07, dark, -.42, x > 0 ? .1 : -.1); box(-.32, .3, .3, 1.9, .05, .08, dark); box(-.32, .2, .42, .19, .05, .02, dark); const mir = new THREE.Mesh(new THREE.PlaneGeometry(.175, .037).rotateY(Math.PI), new THREE.MeshBasicMaterial({ color: '#9fc4d6' })); mir.position.set(-.32, .2, .408); g.add(mir); const w = this.wh = new THREE.Group(), rim = new THREE.Mesh(new THREE.TorusGeometry(.17, .017, 8, 32), M('#1b1f24')); w.add(rim); for (const a of [0, 2.2, -2.2]) { const o = new THREE.Mesh(new THREE.BoxGeometry(.03, .15, .015).translate(0, -.08, 0), M('#4a525a')); o.rotation.z = a; w.add(o); } w.add(new THREE.Mesh(new THREE.CylinderGeometry(.045, .045, .03, 18).rotateX(Math.PI / 2), M('#c23b2e')));
+      // Driver hands grip the steering wheel rim (this.wh) while forearms stay anchored to fixed driver shoulders (t)
+      this.skinM = M('#d8a684'); this.sleeveM = M('#2f6f8f');
+      this.palms = []; this.limbs = [];
+      const handG = this.hands = new THREE.Group();
+      const t = this.col = new THREE.Group(); t.add(w); t.position.set(0, -.33, .36); t.rotation.x = .38; g.add(t);
+      const makeLimb = (r, mat) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r * .86, r, 1, 10), mat); handG.add(o); return o; };
+      for (const sd of [-1, 1]) {
+        const palm = new THREE.Mesh(new THREE.SphereGeometry(.032, 10, 8), this.skinM);
+        palm.scale.set(.95, 1.05, .8); palm.position.set(sd * .15, .078, -.004);
+        w.add(palm); this.palms.push(palm);
+        this.limbs.push({
+          sd,
+          elbow: new THREE.Vector3(sd * .28, -.18, -.22),
+          wrist: makeLimb(.023, this.skinM),
+          arm: makeLimb(.030, this.sleeveM),
+        });
+      }
+      t.add(handG);
+      const S = this.chairs = new THREE.Group(), hide = M('#5b5348'); for (const x of [0, -.66]) for (const [y, z, w2, h2, d2] of [[-.52, -.3, .46, .56, .1], [-.17, -.33, .25, .14, .08], [-.82, -.1, .48, .12, .46]]) { const o = new THREE.Mesh(new THREE.BoxGeometry(w2, h2, d2, 1, 1, 1), hide); o.position.set(x, y, z); S.add(o); } g.add(S); const E = this.doors = new THREE.Group(); for (const [x, y, z, w2, h2, d2] of [[.55, -.68, -.7, .06, .62, 2.1], [-1.21, -.68, -.7, .06, .62, 2.1], [-.33, -1.02, -.5, 1.8, .05, 2.4], [.56, .24, -.75, .05, .05, 2.1], [-1.22, .24, -.75, .05, .05, 2.1], [.55, -.06, -.62, .05, .62, .08], [-1.21, -.06, -.62, .05, .62, .08]]) { const o = new THREE.Mesh(new THREE.BoxGeometry(w2, h2, d2), mid); o.position.set(x, y, z); E.add(o); } g.add(E); g.rotation.order = 'YXZ';
       this.A.scene.add(g); g.traverse(o => { o.frustumCulled = false; });
     }
-    const g = this.dash; g.visible = true; this.chairs.visible = !!v.hired; g.position.copy(P); g.rotation.copy(v.root.rotation); this.w += ((v.hired || this.A.G.auto ? -(v.st || 0) * 2.4 : this.A.input.mx * 1.7) - this.w) * (1 - Math.exp(-8 * dt)); this.wh.rotation.z = this.w;
+    const g = this.dash, lk = this.A.mine.look; g.visible = true; this.chairs.visible = !!v.hired;
+    const showHands = !v.hired; this.hands.visible = showHands; for (const p of this.palms || []) p.visible = showHands;
+    if (this.skinM && lk?.skin) this.skinM.color.set(lk.skin); if (this.sleeveM) this.sleeveM.color.set(lk?.topC || '#2f6f8f');
+    g.position.copy(P); g.rotation.copy(v.root.rotation); this.w += ((v.hired || this.A.G.auto ? -(v.st || 0) * 2.4 : this.A.input.mx * 1.7) - this.w) * (1 - Math.exp(-8 * dt)); this.wh.rotation.z = this.w;
+    if (showHands && this.limbs) {
+      const UP = this._up ||= new THREE.Vector3(0, 1, 0), A = this._va ||= new THREE.Vector3(), B = this._vb ||= new THREE.Vector3(), D = this._vd ||= new THREE.Vector3();
+      const place = (m, a, b) => { D.subVectors(b, a); const l = Math.max(.02, D.length()); m.position.copy(a).add(b).multiplyScalar(.5); m.scale.set(1, l, 1); m.quaternion.setFromUnitVectors(UP, D.divideScalar(l)); };
+      this.wh.updateMatrix();
+      for (let i = 0; i < 2; i++) {
+        const L = this.limbs[i];
+        A.copy(this.palms[i].position).applyMatrix4(this.wh.matrix); // palm in column space (t)
+        B.copy(L.elbow).lerp(A, .72); // wrist joint
+        place(L.wrist, B, A);
+        place(L.arm, L.elbow, B);
+      }
+    }
   }
 }

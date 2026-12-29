@@ -58,7 +58,8 @@ export class Rides {
     if (b2) b2.hidden = !okCar;
   }
   own(kind) {
-    const A = this.A, G = A.G, v = G.mine[kind], K = A.kit(), n = kind === 'bike' ? 'xe máy' : 'xe'; if (G.room || G.perch) { A.toast('Ra ngoài rồi hãy gọi xe'); return; } if (G.ride) { A.toast('Xuống xe trước đã'); return; } const id = A.mine.veh[kind].k, shop = A.muaxe?.();
+    const A = this.A, G = A.G, v = G.mine[kind], K = A.kit(), n = kind === 'bike' ? 'xe máy' : 'xe'; if (G.room || G.perch) { A.toast('Ra ngoài rồi hãy gọi xe'); return; } if (G.ride) { A.toast('Xuống xe trước đã'); return; }
+    const id = A.mine.veh[kind].k, shop = A.muaxe?.();
     if (shop && (kind === 'bike' ? !shop.hasBike(id) : !shop.hasCar(id))) return;
     const m = D(v, A.me), c = bring(kind, m); if (!c) { A.call(kind); return; }
     this.ask(`Gọi ${n} của bạn tới đây`, `Xe đang cách đây ${m < 950 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toFixed(1).replace('.', ',') + ' km'}. Nhờ người chạy tới hết ${vnd(c)}, bạn có ${vnd(K.money)}.`, [[`Gọi xe, ${vnd(c)}`, () => { if (K.money < c) { A.toast(`Còn thiếu ${vnd(c - K.money)}. Thử tìm việc trong điện thoại`); return; } if (A.call(kind)) K.pay(-c, `Gọi ${n}`); }], ['Chỉ đường tới chỗ xe', () => A.setRoute({ x: v.x, z: v.z, n: `${n} của bạn` })], ['Thôi', null]]);

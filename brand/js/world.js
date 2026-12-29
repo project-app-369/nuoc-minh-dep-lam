@@ -23,6 +23,9 @@ import { layShore, coastWalls, seaSide, shoreWalls, shoreThings, cleared, sand, 
 import { buildCorners, inBend, cuts, cum, bendRoad, paintBend, bendWalk } from './gocduong.js';
 import { dressWard, oldTown } from './phuong.js';
 import { hang } from './co.js';
+import { vt3dPlants, VT_PALMS, VT_TREES } from './vt3d-plants.js';
+import { vt3dVehicles } from './vt3d-vehicles.js';
+import { vtClearedPoly, vtClearedBox } from './vt3d-bridge.js';
 import { paveYards } from './nen.js';
 import { apron, begin } from './bacthem.js';
 import { inGate, aside } from './truong.js';
@@ -33,7 +36,6 @@ import { inSchool, schoolsOf, schoolHouse, schoolYard, schoolGround, schoolPlans
 import { MEDIAN_THEMES } from './hoa.js';
 import { EAT } from './eats-at.js';
 import { AT } from './spots-at.js';
-import { vtClearedPoly, vtClearedBox } from './vt3d-bridge.js';
 const reef = (x, z) => { let d = 9; for (let i = 0; i < REEF.length - 1; i++) { const a = REEF[i], b = REEF[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], t = Math.min(1, Math.max(0, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz))); d = Math.min(d, Math.hypot(a[0] + dx * t - x, a[1] + dz * t - z)); } return d < 1.9 ? .5 : .5 - (d - 1.9) * 1.6; };
 const FOOT = new Set(['footway', 'path', 'steps', 'pedestrian']), MAIN = new Set(['trunk', 'primary', 'secondary', 'tertiary']);
 const WALL = ['#f4e3b8', '#f2c98e', '#f7f1e2', '#e9b98f', '#cfe0d2', '#b9d4da', '#f0d5c6', '#e8d9a0', '#f6e9cf', '#d9c3b0', '#fffaf0', '#e7a987', '#c4d6b8', '#f3dfae'].map(rgb);
@@ -301,13 +303,31 @@ export class World {
     const d = g.getImageData(0, 0, 240, 240).data; return (x, z) => { const i = x - ox | 0, j = z - oz | 0; return i < 0 || j < 0 || i > 239 || j > 239 || d[(j * 240 + i) * 4] > 60; };
   }
   instance(ch, geo, list, reach, shadow = true, mat = M.sharedMaterial) {
-    if (!list.length) return; const m = new THREE.InstancedMesh(geo, mat, list.length); list.forEach((q, i) => { m.setMatrixAt(i, at(q[0], q[1], q[2], 0, q[3], 0, q[4])); if (q[5]) m.setColorAt(i, new THREE.Color(q[5])); }); m.castShadow = shadow; m.computeBoundingSphere(); this.root.add(m); ch.inst.push({ o: m, d: reach, n: list.length }); return m;
+    if (!list.length) return;
+    const vp = this.K?.vtPlants;
+    if (vp && mat === M.leaves && (geo === this.K.palm || geo === this.K.tree) && Object.keys(vp.geos).length) {
+      const palette = geo === this.K.palm ? VT_PALMS : VT_TREES;
+      const buckets = palette.map(p => ({ ...p, list: [] }));
+      for (const q of list) { const bi = Math.abs(Math.floor(q[0] * 13 + q[2] * 7)) % buckets.length; const b = buckets[bi]; b.list.push([q[0], q[1], q[2], q[3], q[4] * b.s]); }
+      let first = null;
+      for (const b of buckets) { const g = vp.geos[b.id]; if (!g || !b.list.length) continue; const m = new THREE.InstancedMesh(g, vp.mat, b.list.length); b.list.forEach((q, i) => m.setMatrixAt(i, at(q[0], q[1], q[2], 0, q[3], 0, q[4]))); m.castShadow = shadow; m.customDepthMaterial = vp.depth; m.computeBoundingSphere(); this.root.add(m); ch.inst.push({ o: m, d: reach, n: b.list.length }); first ||= m; }
+      return first;
+    }
+    const m = new THREE.InstancedMesh(geo, mat, list.length); list.forEach((q, i) => { m.setMatrixAt(i, at(q[0], q[1], q[2], 0, q[3], 0, q[4])); if (q[5]) m.setColorAt(i, new THREE.Color(q[5])); }); m.castShadow = shadow; m.computeBoundingSphere(); this.root.add(m); ch.inst.push({ o: m, d: reach, n: list.length }); return m;
   }
   forest(ch) { // trees where the picture from above shows them, visible from afar
     const R = rng(ch.k * 7 + 3), L = [], busy = this.mask(ch), g = this.g, i0 = Math.round((ch.x0 - g.x) / g.s), j0 = Math.round((ch.z0 - g.z) / g.s), n = CHUNK / g.s, open = ch.region.a.filter(a => ['golf_course', 'pitch', 'field', 'playground', 'stadium'].includes(a[0])).map(a => a.P ??= pairs(a, 2)), cap = this.low ? 110 : 230;
     const cells = []; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const [k, v] = this.cover(i0 + i, j0 + j); if (k >= 3 && k < 6 && v > 2) cells.push([i, j, k, v]); } const per = Math.min(3, cap / (cells.length || 1));
     for (const [i, j, k, v] of cells) { const want = per * (k === 5 ? 1 : k === 4 ? .7 : .35); for (let q = 0; q < want; q++) { if (R() > want - q) continue; const x = ch.x0 + (i - .5 + R()) * g.s, z = ch.z0 + (j - .5 + R()) * g.s, h = this.height(x, z), u = R(); if (this.ck(x, z) !== ch.k || h < .5 || busy(x, z) || busy(x + 2, z) || busy(x - 2, z) || busy(x, z + 2) || busy(x, z - 2) || (open.length && R() < .88 && open.some(P => inside(P, x, z))) || this.sites.some(s => s.clear && Math.hypot(s.x - x, s.z - z) < s.clear)) continue; L.push([x, h - .15, z, R() * 6.28, (h > 14 ? .62 : .55) + u * .6, u < .3 ? '#6f8f4a' : u < .65 ? '#5d8040' : '#86994f']); } }
-    for (let i = L.length - 1; i > 0; i--) { const j = R() * (i + 1) | 0; [L[i], L[j]] = [L[j], L[i]]; } /* mixed, so that leaving some out thins the wood evenly */ this.kit(); this.instance(ch, this.K.bush, L, 9e9, true, M.leaves); ch.bush = L;
+    for (let i = L.length - 1; i > 0; i--) { const j = R() * (i + 1) | 0; [L[i], L[j]] = [L[j], L[i]]; } /* mixed, so that leaving some out thins the wood evenly */ this.kit();
+    const vp = this.K.vtPlants;
+    if (vp && Object.keys(vp.geos).length) {
+      const fPal = [{ id: 'bang', s: .72 }, { id: 'me', s: .76 }, { id: 'sao', s: .54 }, { id: 'philao', s: .74 }];
+      const buckets = fPal.map(p => ({ ...p, list: [] }));
+      for (const q of L) { const bi = Math.abs(Math.floor(q[0] * 11 + q[2] * 19)) % buckets.length; buckets[bi].list.push([q[0], q[1], q[2], q[3], q[4] * buckets[bi].s]); }
+      for (const b of buckets) { const g = vp.geos[b.id]; if (!g || !b.list.length) continue; const m = new THREE.InstancedMesh(g, vp.mat, b.list.length); b.list.forEach((q, i) => m.setMatrixAt(i, at(q[0], q[1], q[2], 0, q[3], 0, q[4]))); m.castShadow = true; m.customDepthMaterial = vp.depth; m.computeBoundingSphere(); this.root.add(m); ch.inst.push({ o: m, d: 9e9, n: b.list.length }); }
+    } else this.instance(ch, this.K.bush, L, 9e9, true, M.leaves);
+    ch.bush = L;
   }
   props(ch) { // sculptures, fountains, benches and toilets of the parks
     const K = this.K, near = k => ch.region.p.filter(q => q[0] === k && this.ck(q[1] / 10, q[2] / 10) === ch.k && !this.sites.some(s => s.clear && Math.hypot(s.x - q[1] / 10, s.z - q[2] / 10) < s.clear)), put = (q, s, r) => { const x = q[1] / 10, z = q[2] / 10; this.addPost(x, z, r); return [x, this.top(x, z) - .04, z, (q[1] * 7 + q[2]) % 6, s]; };
@@ -315,7 +335,7 @@ export class World {
     this.instance(ch, K.wc, near('w').map(q => { const o = put(q, 1, 2.3), r = this.nearestRoad(o[0], o[2], true); o[3] = Math.atan2(r.x - o[0], r.z - o[2]); return o; }), 260); ch.benches = ch.benches.filter(b => this.code(b[0], b[2]) !== 1 && !this.lane(b[0], b[2], 1.35) && !this.resolve({ x: b[0], z: b[2] }, .65) && !this.sites.some(s => s.clear && Math.hypot(s.x - b[0], s.z - b[2]) < s.clear)); for (const b of ch.benches) { b[1] = this.top(b[0], b[2]); this.addPost(b[0], b[2], .5); } this.instance(ch, K.bench, ch.benches, 150);
   }
   get carMat() { return M.vehicleMaterial; } get leafMat() { return M.leaves; }
-  kit() { return this.K ??= { palm: M.palmGeometry(), tree: M.treeGeometry(), bush: M.bushGeometry(), bushFar: M.bushFarGeometry(), lamp: M.lampGeometry(), so: M.parkedBikeGeometry('so'), ga: M.parkedBikeGeometry('ga'), con: M.parkedBikeGeometry('con'), nho: M.parkedCarGeometry(), suv: M.parkedCarGeometry('suv'), ...Object.fromEntries(['cub', 'evo', 'dapdien'].map(k => [k, M.parkedBikeGeometry(k)])), ...Object.fromEntries(['xichlo', 'xedien', 'bagac', 'vf3', 'vf8'].map(k => [k, M.parkedCarGeometry(k)])), umb: M.umbrellaGeometry(), pole: poleGeometry(), signal: signalGeometry(), stop: busStopGeometry(), tank: tankGeometry(), hedge: M.medianHedgeGeometry(), shrub: M.medianBloomGeometry(), vendor: M.stallGeometry(), art: M.artGeometries(), fountain: M.fountainGeometry(), wc: M.kioskGeometry(), bench: M.benchGeometry() }; }
+  kit() { return this.K ??= { palm: M.palmGeometry(), tree: M.treeGeometry(), bush: M.bushGeometry(), bushFar: M.bushFarGeometry(), lamp: M.lampGeometry(), so: M.parkedBikeGeometry('so'), ga: M.parkedBikeGeometry('ga'), con: M.parkedBikeGeometry('con'), nho: M.parkedCarGeometry(), suv: M.parkedCarGeometry('suv'), ...Object.fromEntries(['cub', 'evo', 'dapdien'].map(k => [k, M.parkedBikeGeometry(k)])), ...Object.fromEntries(['xichlo', 'xedien', 'bagac', 'vf3', 'vf8'].map(k => [k, M.parkedCarGeometry(k)])), umb: M.umbrellaGeometry(), pole: poleGeometry(), signal: signalGeometry(), stop: busStopGeometry(), tank: tankGeometry(), hedge: M.medianHedgeGeometry(), shrub: M.medianBloomGeometry(), vendor: M.stallGeometry(), art: M.artGeometries(), fountain: M.fountainGeometry(), wc: M.kioskGeometry(), bench: M.benchGeometry(), vtPlants: vt3dPlants(), vtVeh: vt3dVehicles() }; }
   plants(ch) {
     const busy = this.mask(ch), home = this.built(ch, true), R = rng(ch.k), palms = [], trees = [], lamps = [], parked = ch.parked = [], umb = [], K = this.kit(), put = (L, x, z, s) => { if (sand(x, z) || inGate(x, z, .5) || this.sites.some(q => q.clear && Math.hypot(q.x - x, q.z - z) < q.clear)) return; const y = this.height(x, z); L.push([x, y - .05, z, R() * 6.28, s]); this.addPost(x, z, .2); };
     for (const a of ch.region.a) {
@@ -355,7 +375,7 @@ export class World {
         if (this.ck(bx, bz) === ch.k && !parked.some(o => Math.hypot(o.x - bx, o.z - bz) < .78) && clearBox(bx, bz, bdx, bdz, bnx, bnz, .95, .34, 2)) row.push([bx, bz]);
         else if (row.length >= 3) break; else row.length = 0;
       }
-      if (row.length >= 3) for (const [bx, bz] of row) addParked('bike', ['ga', 'evo', 'so', 'ga', 'cub', 'dapdien'][R() * 6 | 0], PAINTS[R() * 6 | 0], bx, this.top(bx, bz) - .02, bz, bikeA, [[bx, bz]]);
+      if (row.length >= 3) for (const [bx, bz] of row) addParked('bike', ['ga', 'evo', 'so', 'ga', 'cub', 'dapdien', 'vtbike_city', 'vtbike_retro', 'vtbike_sport', 'vtbike_electric'][R() * 10 | 0], PAINTS[R() * 6 | 0], bx, this.top(bx, bz) - .02, bz, bikeA, [[bx, bz]]);
     }
     // 2. Sidewalk street trees + kerbside carriageway parking (cars & bikes flush against the kerb on asphalt, never climbing kerbs)
     for (const [r, i] of this.roadAt.get(ch.k) || []) { const main = MAIN.has(r.k); if (!r.sw || (!main && r.k !== 'residential' && r.k !== 'unclassified')) continue; const a = r.fine[i], b = r.fine[i + 1] || a, sl = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0]) / sl, uz = (b[1] - a[1]) / sl, e = r.nor[i], sea = /Quang Trung|Hạ Long|Trần Phú|Thùy Vân|3 Tháng 2/.test(r.n);
@@ -364,22 +384,38 @@ export class World {
         if (r.br || this.code(a[0] + e[0] * (r.w / 2 + .42) * s, a[1] + e[1] * (r.w / 2 + .42) * s) !== 2) continue;
         const u = R(), c = PAINTS[R() * 6 | 0], fwd = r.o ? 1 : s, dx = ux * fwd, dz = uz * fwd, nx = e[0] * s, nz = e[1] * s, ang = Math.atan2(dx, dz);
         if (u > .935 && (r.o ? r.w >= 7 : r.w >= 9)) {
-          const type = ['nho', 'nho', 'suv', 'vf3', 'vf8', 'xedien'][R() * 6 | 0], halfW = .92, halfL = type === 'vf3' ? 1.68 : 2.22, k = r.w / 2 - halfW - .14, X = a[0] + nx * k, Z = a[1] + nz * k;
+          const pool = r.w >= 9 ? ['vtsedan', 'vtmpv', 'vthatch', 'vtvan', 'nho', 'suv', 'vf8', 'vtsedan', 'vthatch', 'vf3', 'xedien'] : ['vtsedan', 'vtmpv', 'vthatch', 'nho', 'suv', 'vf3', 'vf8', 'xedien'], type = pool[R() * pool.length | 0], halfW = type === 'vtvan' ? 1.05 : .92, halfL = type === 'vf3' ? 1.68 : type === 'vtvan' ? 2.7 : 2.22, k = r.w / 2 - halfW - .14, X = a[0] + nx * k, Z = a[1] + nz * k;
           if (!parked.some(o => Math.hypot(o.x - X, o.z - Z) < 6.4) && [-1.4, 0, 1.4].every(t => this.code(X + dx * t + nx * (halfW + .55), Z + dz * t + nz * (halfW + .55)) === 2) && clearBox(X, Z, dx, dz, nx, nz, halfL, halfW, 1)) addParked('car', type, c, X, this.height(X, Z) + this.up(X, Z) + .12, Z, ang, [-1.25, 0, 1.25].map(t => [X + dx * t, Z + dz * t]));
         } else if (u < (main ? .09 : .065) && r.w >= 5.8) {
-          const type = ['so', 'so', 'ga', 'evo', 'con', 'cub', 'evo', 'dapdien'][R() * 8 | 0], halfW = .36, halfL = 1.02, k = r.w / 2 - halfW - .12, X = a[0] + nx * k, Z = a[1] + nz * k;
+          const type = ['so', 'so', 'ga', 'evo', 'con', 'cub', 'evo', 'dapdien', 'vtbike_city', 'vtbike_retro', 'vtbike_sport', 'vtbike_electric'][R() * 12 | 0], halfW = .36, halfL = 1.02, k = r.w / 2 - halfW - .12, X = a[0] + nx * k, Z = a[1] + nz * k;
           if (!parked.some(o => Math.hypot(o.x - X, o.z - Z) < 2.8) && this.code(X + nx * (halfW + .5), Z + nz * (halfW + .5)) === 2 && clearBox(X, Z, dx, dz, nx, nz, halfL, halfW, 1)) addParked('bike', type, c, X, this.height(X, Z) + this.up(X, Z) + .12, Z, ang, [[X, Z]]);
         } } }
     ch.key = null; if (parked.length && (R() < .42 || Math.hypot(ch.x - 8, ch.z - 60) < 190)) { // somebody dropped the key of one of these on the pavement nearby
-      const first = this.ck(8, 60) === ch.k, ours = parked.filter(p => p.type !== 'xichlo'), p = ours[R() * ours.length | 0] || parked[0], L = this.roadAt.get(ch.k) || []; for (let q = 0; q < (first ? 260 : 24) && !ch.key; q++) { const [r, i] = L[R() * L.length | 0], a = r.fine[i], e = r.nor[i], s = R() < .5 ? 1 : -1, k = r.w / 2 + Math.min(.9, Math.max(.4, r.sw * .5)), x = a[0] + e[0] * k * s, z = a[1] + e[1] * k * s, d = Math.hypot(x - p.x, z - p.z); if (d > 18 && d < 130 && (!first || Math.abs(Math.hypot(x - 17, z - 58) - 45) < 25) && this.height(x, z) > .6 && !busy(x, z) && !parked.some(o => Math.hypot(o.x - x, o.z - z) < 3)) ch.key = { x, z, p }; } }
+      const first = this.ck(8, 60) === ch.k, ours = parked.filter(p => p.type !== 'xichlo' && !p.type.startsWith('vt')), p = ours[R() * ours.length | 0], L = this.roadAt.get(ch.k) || []; if (p) for (let q = 0; q < (first ? 260 : 24) && !ch.key; q++) { const [r, i] = L[R() * L.length | 0], a = r.fine[i], e = r.nor[i], s = R() < .5 ? 1 : -1, k = r.w / 2 + Math.min(.9, Math.max(.4, r.sw * .5)), x = a[0] + e[0] * k * s, z = a[1] + e[1] * k * s, d = Math.hypot(x - p.x, z - p.z); if (d > 18 && d < 130 && (!first || Math.abs(Math.hypot(x - 17, z - 58) - 45) < 25) && this.height(x, z) > .6 && !busy(x, z) && !parked.some(o => Math.hypot(o.x - x, o.z - z) < 3)) ch.key = { x, z, p }; } }
     ch.stood = []; for (const L of [ch.lamps, ch.poles]) for (const q of L) { [q[0], q[1]] = aside(q[0], q[1]); if (q[3]?.length) q[3] = aside(...q[3]); } for (const [x, z, a] of ch.lamps) if (this.code(x, z) !== 1) { ch.stood.push(['lamp', x, z]); ch.flags.push([x, this.top(x, z) + 3.1, z, a, .95]); const y = this.top(x, z) - .05; lamps.push([x, y, z, a + Math.PI / 2, 1]); ch.lit.push([x + Math.cos(a) * 1.7, y + 7.38, z - Math.sin(a) * 1.7]); this.addPost(x, z, .15); }
     const poles = [], dark = rgb('#1f1f21'), wires = new Geo(); for (const [x, z, a, next] of ch.poles) { if (this.code(x, z) === 1 || this.height(x, z) < .4) continue; ch.stood.push(['pole', x, z]); const y = this.top(x, z) - .05; poles.push([x, y, z, a, 1]); this.addPost(x, z, .2); if (next) { const y2 = this.top(...next) - .05, cx = Math.cos(a), cz = -Math.sin(a); for (const [o, h, sag, t] of [[-.66, 8.3, .5, .018], [0, 8.3, .55, .018], [.66, 8.3, .5, .018], [-.25, 6.6, .75, .05], [.2, 6.45, .95, .035], [0, 6.1, 1.1, .06]]) wire(wires, [x + cx * o, y + h, z + cz * o], [next[0] + cx * o, y2 + h, next[1] + cz * o], sag, t, dark); } }
     ch.mWire = this.mesh(ch, wires, M.sharedMaterial, false); if (ch.mWire) { ch.mWire.receiveShadow = false; ch.inst.push({ o: ch.mWire, d: 60 }); }
     ch.signals = ch.signals.filter(q => !this.lane(q[0], q[2], .3)); ch.stops = ch.stops.filter(q => !this.lane(q[0], q[2], .3)); for (const L of [ch.signals, ch.stops]) for (const q of L) { [q[0], q[2]] = aside(q[0], q[2]); q[1] = this.top(q[0], q[2]) - .05; this.addPost(q[0], q[2], .15); } this.instance(ch, K.pole, poles, 230); for (const a of this.lights?.at.get(ch.k) || []) a.pole[3] = null; for (const q of ch.signals) q[6].pole[3] = q; this.instance(ch, K.signal, ch.signals, 260); this.instance(ch, K.stop, ch.stops, 160); this.instance(ch, K.hedge, ch.hedges || [], 170, false, M.leaves); this.instance(ch, K.shrub, ch.shrubs || [], 170, false, M.flowerMaterial());
+    const vend = [], machines = ch.vends = [], drinks = ch.drinkStalls = []; for (const [r, i] of this.roadAt.get(ch.k) || []) { if (r.sw < 1.2) continue; const roll = R(); if (roll > (MAIN.has(r.k) ? .16 : .07)) continue; const s = R() < .5 ? 1 : -1, q = r.w / 2 + Math.max(.7, r.sw * .58), x = r.fine[i][0] + r.nor[i][0] * q * s, z = r.fine[i][1] + r.nor[i][1] * q * s; if (this.code(x, z) !== 2 || busy(x, z) || inGate(x, z, .6) || Math.hypot(x - 17, z - 58) < 9 || this.boards?.some(b => Math.hypot(b.x - x, b.z - z) < 10) || parked.some(o => Math.hypot(o.x - x, o.z - z) < 2.2) || machines.some(o => Math.hypot(o[0] - x, o[2] - z) < 18) || drinks.some(o => Math.hypot(o[0] - x, o[2] - z) < 18)) continue; const y = this.top(x, z), ang = Math.atan2(-r.nor[i][0] * s, -r.nor[i][1] * s); if (roll < .045) { machines.push([x, y, z, ang, 1]); this.addPost(x, z, .52); } else if (roll < .095) { drinks.push([x, y, z, ang, 1]); this.addPost(x, z, .72); } else if (r.sw >= 1.6) { vend.push([x, y, z, ang, 1, ['#d8443a', '#2f7dbd', '#3f9a5c', '#e0a024'][R() * 4 | 0]]); this.addPost(x, z, .55); } } this.instance(ch, K.vendor, vend, 170); this.instance(ch, K.vending, machines, 220); this.instance(ch, K.drinkStall, drinks, 220);
     this.instance(ch, K.tank, ch.region.p.filter(q => q[0] === 'k' && this.ck(q[1] / 10, q[2] / 10) === ch.k).map(q => { this.addPost(q[1] / 10, q[2] / 10, q[3] / 10); return [q[1] / 10, this.height(q[1] / 10, q[2] / 10) - .2, q[2] / 10, 0, q[3] / 10]; }), 900);
     for (const q of ch.bush || []) this.addPost(q[0], q[2], .5); this.props(ch); this.leaf = M.leaves; shoreThings(this, ch);
     (ch.shades ||= []).push(...umb.map(q => [q[0], q[2]]));
-    this.instance(ch, K.palm, palms, 520, true, M.leaves); this.instance(ch, K.tree, trees, 460, true, M.leaves); this.instance(ch, K.lamp, lamps, 260, false); for (const k of ['so', 'ga', 'con', 'cub', 'evo', 'dapdien', 'nho', 'suv', 'vf3', 'vf8', 'xichlo', 'xedien', 'bagac']) { const L = parked.filter(p => p.type === k), m = this.instance(ch, K[k], L.map(p => [p.x, p.y, p.z, p.a, this.taken.has(p.id) ? 0 : 1, p.c]), M.CARS.some(q => q.id === k) ? 220 : 110, true, M.vehicleMaterial); L.forEach((p, i) => { p.mesh = m; p.i = i; }); } this.instance(ch, K.umb, umb, 260);
+    const vp = K.vtPlants;
+    if (vp && Object.keys(vp.geos).length) {
+      const pBuckets = VT_PALMS.map(p => ({ ...p, list: [] }));
+      for (const q of palms) { const bi = Math.abs(Math.floor(q[0] * 13 + q[2] * 7)) % pBuckets.length; const b = pBuckets[bi]; b.list.push([q[0], q[1], q[2], q[3], q[4] * b.s]); }
+      for (const b of pBuckets) { const g = vp.geos[b.id]; if (g && b.list.length) { const m = this.instance(ch, g, b.list, 520, true, vp.mat); if (m) m.customDepthMaterial = vp.depth; } }
+      const tBuckets = VT_TREES.map(t => ({ ...t, list: [] }));
+      for (const q of trees) { const bi = Math.abs(Math.floor(q[0] * 17 + q[2] * 11)) % tBuckets.length; const b = tBuckets[bi]; b.list.push([q[0], q[1], q[2], q[3], q[4] * b.s]); }
+      for (const b of tBuckets) { const g = vp.geos[b.id]; if (g && b.list.length) { const m = this.instance(ch, g, b.list, 460, true, vp.mat); if (m) m.customDepthMaterial = vp.depth; } }
+    } else {
+      this.instance(ch, K.palm, palms, 520, true, M.leaves); this.instance(ch, K.tree, trees, 460, true, M.leaves);
+    }
+    this.instance(ch, K.lamp, lamps, 260, false);
+    for (const k of ['so', 'ga', 'con', 'cub', 'evo', 'dapdien', 'nho', 'suv', 'vf3', 'vf8', 'xichlo', 'xedien', 'bagac']) { const L = parked.filter(p => p.type === k), m = this.instance(ch, K[k], L.map(p => [p.x, p.y, p.z, p.a, this.taken.has(p.id) ? 0 : 1, p.c]), M.CARS.some(q => q.id === k) ? 220 : 110, true, M.vehicleMaterial); L.forEach((p, i) => { p.mesh = m; p.i = i; }); }
+    const vv = K.vtVeh;
+    if (vv) for (const [k, g] of Object.entries(vv.geos)) { const L = parked.filter(p => p.type === k); if (!L.length) continue; const reach = k.startsWith('vtbike_') ? 110 : 240; const m = this.instance(ch, g, L.map(p => [p.x, p.y, p.z, p.a, this.taken.has(p.id) ? 0 : 1, p.c]), reach, true, vv.mat); L.forEach((p, i) => { p.mesh = m; p.i = i; }); }
+    this.instance(ch, K.umb, umb, 260);
   }
 
   // ---------- streaming ----------
@@ -474,27 +510,32 @@ export class World {
   fleet() { const B = M.boatGeometry(), R = rng(21); this.boats = []; for (const [X, Z, r, n] of [[-430, 40, 260, 30], [-650, 0, 420, 12], [-1700, -3700, 500, 10], [600, -4300, 500, 14], [-900, 1900, 500, 6], [3400, 500, 700, 8], [2200, -5900, 500, 10], [6600, -2600, 700, 6]]) for (let i = 0; i < n; i++) { const x = X + (R() - .5) * 2 * r, z = Z + (R() - .5) * 2 * r; if (this.height(x, z) > -2.4) continue; const m = new THREE.Mesh(B, M.sharedMaterial); m.position.set(x, 0, z); m.rotation.y = R() * 6.28; m.scale.setScalar(.7 + R() * .6); m.userData.p = R() * 6; this.root.add(m); this.boats.push(m); } }
 
   sky() {
-    const dome = new THREE.Mesh(new THREE.SphereGeometry(3800, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { s: { value: SUN }, t: { value: 0 }, m: AIR.moon, ni: AIR.night, du: AIR.dusk, cl: AIR.cloud, fl: AIR.flash, hz: AIR.haze, pa: AIR.pa, pb: AIR.pb, pc: AIR.pc, pg: AIR.pg, pk: AIR.pk, ve: AIR.veil, sh: AIR.show },
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(3800, 64, 40), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { s: { value: SUN }, t: { value: 0 }, m: AIR.moon, ni: AIR.night, du: AIR.dusk, cl: AIR.cloud, fl: AIR.flash, hz: AIR.haze, pa: AIR.pa, pb: AIR.pb, pc: AIR.pc, pg: AIR.pg, pk: AIR.pk, ve: AIR.veil, sh: AIR.show },
       vertexShader: 'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader: `varying vec3 d;uniform vec3 s,m,hz,pa,pb,pc,pg,pk,sh;uniform float t,ni,du,cl,fl,ve;
-      float h(vec2 p){return fract(sin(dot(p,vec2(12.98,78.23)))*43758.5);}
-      float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+      fragmentShader: `precision highp float;
+      varying vec3 d;uniform vec3 s,m,hz,pa,pb,pc,pg,pk,sh;uniform float t,ni,du,cl,fl,ve;
+      float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+      float h31(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
+      float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(h21(i),h21(i+vec2(1.,0.)),f.x),mix(h21(i+vec2(0.,1.)),h21(i+vec2(1.,1.)),f.x),f.y);}
+      const mat2 ROT=mat2(.80,.60,-.60,.80);
+      float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*n(p);p=ROT*p*2.03+vec2(17.3,9.2);a*=.5;}return v;}
       void main(){vec3 v=normalize(d);float y=max(v.y,0.),a=max(dot(v,s),0.);
-      vec3 c=mix(mix(vec3(.66,.83,.87),vec3(1.,.84,.58),pow(a,3.)),vec3(.26,.60,.86),smoothstep(0.,.32,y));c=mix(c,vec3(.05,.27,.66),smoothstep(.2,.95,y));
-      c+=vec3(1.,.55,.22)*pow(a,7.)*.32;
+      vec3 c=mix(mix(vec3(.66,.83,.88),vec3(1.,.85,.60),pow(a,2.8)),vec3(.24,.58,.86),smoothstep(0.,.34,y));c=mix(c,vec3(.045,.25,.64),smoothstep(.18,.96,y));
+      c+=vec3(1.,.56,.24)*pow(a,7.)*.30;
       if(du>.003){vec2 hv=normalize(v.xz+1e-5),hs=normalize(s.xz+1e-5);float f=dot(hv,hs)*.5+.5,f2=f*f; /* f: 1 towards the sun, 0 at its back */
       vec3 E=mix(mix(mix(pb*.8+vec3(.16,.08,.10),pa,f2),pb,smoothstep(0.,.2+.2*f2,y)),pc,smoothstep(.16,.8,y));
       E=mix(E,mix(vec3(.93,.55,.60),pa,.3),(1.-f2)*exp(-pow((y-.17)*9.,2.))*.42);E=mix(E,vec3(.24,.28,.44),(1.-f2)*smoothstep(.13,.0,y)*.55);
       E+=pg*(pow(a,5.)*.5+pow(a,24.)*.5)+vec3(1.,.8,.5)*pow(a,90.)*.35;
-      vec3 r=normalize(cross(vec3(0.,1.,0.),s)),u=cross(s,r);float q=atan(dot(v,u),dot(v,r)),ry=n(vec2(q*5.+3.,t*.02))*.6+n(vec2(q*13.,t*.03+7.))*.4;E+=pg*smoothstep(.42,.85,ry)*pow(a,7.)*(1.-pow(a,60.))*smoothstep(-.02,.12,s.y+.07)*.42;
+      vec3 r=normalize(cross(vec3(0.,1.,0.),s)),u=cross(s,r);float q=atan(dot(v,u),dot(v,r)),ry=fbm(vec2(q*5.+3.,t*.02))*.6+n(vec2(q*13.,t*.03+7.))*.4;E+=pg*smoothstep(.42,.85,ry)*pow(a,7.)*(1.-pow(a,60.))*smoothstep(-.02,.12,s.y+.07)*.42;
       c=mix(c,E,du*.95*(1.-cl*cl*.7));}
-      vec3 K=mix(vec3(.030,.052,.125),vec3(.006,.012,.045),smoothstep(0.,.6,y));c=mix(c,K,ni*(1.-du*.45*(1.-y)));
-      if(ni>.05&&y>.01){vec3 q=v*210.;vec3 i=floor(q);float r=fract(sin(dot(i,vec3(12.98,78.23,37.71)))*43758.5);c+=step(.9962,r)*smoothstep(.75,.1,length(fract(q)-.5))*(.35+.65*fract(r*913.))*(.75+.25*sin(t*2.+r*900.))*ni*smoothstep(.02,.25,y)*1.1;
-        float mo=dot(v,m);c+=vec3(.9,.92,1.)*(smoothstep(.99945,.99965,mo)*(.75+.25*n(v.xy*90.))+pow(max(mo,0.),420.)*.16)*ni;}
-      if(v.y>.02){vec2 p=v.xz/(v.y+.12)*1.7+t*.006;float q=n(p)*.5+n(p*2.1)*.28+n(p*4.3)*.15+n(p*8.7)*.07;float hi=0.;if(du>.003){vec2 z=v.xz/(v.y+.2)*vec2(1.,1.);z=vec2(dot(z,vec2(.8,.6)),dot(z,vec2(-.6,.8)));z=z*vec2(.9,5.)+n(z*2.)*1.3;hi=smoothstep(.45,.95,n(z*1.4)*.6+n(z*3.3)*.4)*du*ve*(1.-smoothstep(.45,.85,v.y));}q=max(smoothstep(.5-cl*.55-du*ve*.16,.78-cl*.35,q),hi*.85)*smoothstep(.02-cl*.1,.2-cl*.14,v.y);vec3 W=mix(vec3(.90,.93,.98),vec3(1.,.96,.86),.3+.7*a);if(du>.003){float o=n(p*2.1+s.xz*.16)*.5+n(p*4.3+s.xz*.2)*.3+n(p*1.0+s.xz*.1)*.35,under=clamp((n(p*2.1)*.5+n(p*4.3)*.3+n(p)*.35-o)*3.4+.42,0.,1.);W=mix(W,mix(mix(pb,pc,.35)*.8,mix(pk,vec3(1.,.93,.74),pow(a,14.)*.8)*(1.+.35*pow(a,5.)),under*(.45+.55*smoothstep(-.4,.7,dot(v,s)))),du*.92);}W=mix(W,mix(vec3(.52,.57,.62),vec3(.30,.34,.39),n(p*1.6)*.7+cl*.3),cl*cl);W=mix(W,vec3(.045,.06,.11),ni*.93);c=mix(c,W+fl*vec3(.55,.6,.8)*(.4+n(p*2.)),q*(.9+.1*cl));}
+      vec3 K=mix(vec3(.028,.050,.122),vec3(.005,.011,.042),smoothstep(0.,.6,y));c=mix(c,K,ni*(1.-du*.45*(1.-y)));
+      if(ni>.05&&y>.01){vec3 q=v*195.;vec3 i=floor(q);float r=h31(i);vec3 fp=fract(q)-(.25+.5*vec3(h31(i+1.7),h31(i+3.1),h31(i+5.3)));c+=smoothstep(.9935,.9995,r)*smoothstep(.38,.02,length(fp))*(.4+.6*fract(r*913.))*(.78+.22*sin(t*2.+r*900.))*ni*smoothstep(.02,.25,y)*1.15;
+        float mo=dot(v,m);c+=vec3(.92,.94,1.)*(smoothstep(.99935,.99968,mo)*(.78+.22*fbm(v.xy*65.))+pow(max(mo,0.),380.)*.18)*ni;}
+      if(v.y>.015){vec2 p=v.xz/(v.y+.14)*1.65+vec2(t*.0055,t*.0022);float q=fbm(p);float hi=0.;if(du>.003){vec2 z=v.xz/(v.y+.22);z=vec2(dot(z,vec2(.8,.6)),dot(z,vec2(-.6,.8)));z=z*vec2(.9,4.6)+fbm(z*1.7)*1.1;hi=smoothstep(.45,.92,fbm(z*1.3))*du*ve*(1.-smoothstep(.45,.86,v.y));}float thr=max(smoothstep(.48-cl*.52-du*ve*.14,.76-cl*.32,q),hi*.82)*smoothstep(.015-cl*.08,.19-cl*.12,v.y);vec3 W=mix(vec3(.90,.94,.98),vec3(1.,.96,.88),.35+.65*a);if(du>.003){float o=fbm(p+s.xz*.12),under=clamp((q-o)*3.6+.44,0.,1.);W=mix(W,mix(mix(pb,pc,.35)*.82,mix(pk,vec3(1.,.93,.74),pow(a,14.)*.8)*(1.+.35*pow(a,5.)),under*(.45+.55*smoothstep(-.4,.7,dot(v,s)))),du*.92);}W=mix(W,mix(vec3(.54,.59,.64),vec3(.30,.34,.39),fbm(p*1.5)*.7+cl*.3),cl*cl);W=mix(W,vec3(.045,.06,.11),ni*.93);c=mix(c,W+fl*vec3(.55,.6,.8)*(.4+n(p*2.)),thr*(.9+.1*cl));}
       c=mix(c,hz,smoothstep(.16,.0,y)*(.35+.6*max(cl*cl,ni))*(1.-du*.7*(1.-cl*cl)));c+=sh*(.10+.5*pow(1.-y,4.));
-      {vec3 w=v;w.y=s.y+(v.y-s.y)*(1.+du*.12);float b=dot(normalize(w),s),k=mix(.9991,.99785,du),dk=smoothstep(k,k+.0002,b);vec3 S=mix(vec3(1.,.9,.65),mix(vec3(1.,.42,.16),vec3(1.,.86,.5),clamp((v.y-s.y)*22.+.5,0.,1.)),du);c=mix(c,S*1.25,dk*(1.-ni*.45)*(1.-cl*cl)*step(0.,v.y+.004));c+=S*pow(a,mix(220.,420.,du))*.45*(1.-ni)*(1.-cl*cl);}
-      gl_FragColor=vec4(c,1.);
+      {vec3 w=v;w.y=s.y+(v.y-s.y)*(1.+du*.12);float b=dot(normalize(w),s),k=mix(.9991,.99785,du),dk=smoothstep(k-.0001,k+.00025,b);vec3 S=mix(vec3(1.,.91,.68),mix(vec3(1.,.42,.16),vec3(1.,.86,.5),clamp((v.y-s.y)*22.+.5,0.,1.)),du);c=mix(c,S*1.25,dk*(1.-ni*.45)*(1.-cl*cl)*step(0.,v.y+.004));c+=S*pow(a,mix(210.,380.,du))*.45*(1.-ni)*(1.-cl*cl);}
+      c+=(h21(gl_FragCoord.xy+fract(t)*17.)-.5)*.004;
+      gl_FragColor=vec4(max(c,0.),1.);
       #include <colorspace_fragment>
       }` }));
     dome.renderOrder = -10; this.dome = dome; this.root.add(dome);
@@ -523,7 +564,7 @@ export class World {
     for (const b of this.boats) { b.visible = Math.hypot(b.position.x - cam.x, b.position.z - cam.z) < 1500; if (!b.visible) continue; b.position.y = Math.sin(t * .9 + b.userData.p) * (.16 + AIR.wind.value * .3); b.rotation.z = Math.sin(t * .7 + b.userData.p) * (.05 + AIR.wind.value ** 2 * .12); b.rotation.x = Math.sin(t * .6 + b.userData.p * 2) * .03; }
     for (const r of this.spin) r.rotation.y = t * .5; for (const f of this.anim) f(t);
     const fine = cam.y > 70 ? 260 : view.near; for (const e of this.regions.values()) for (const q of e.mesh?.patches || []) { const n = Math.hypot(q.x - cam.x, q.z - cam.z) < 600 * Math.max(1, view.k), [a, l] = n ? q.near : q.far; q.G.setDrawRange(a, l); }
-    for (const c of this.chunks.values()) { const d = cam.y > 70 || view.ax === undefined ? Math.hypot(c.x - cam.x, c.z - cam.z) : Math.min(Math.hypot(c.x - cam.x, c.z - cam.z), Math.hypot(c.x - view.ax, c.z - view.az) + 12), on = (was, r) => d < r + (was ? 14 : 0), f = c.fine = c.stage === 2 && on(c.fine, fine + 60); if (c.mFar) c.mFar.visible = f; if (c.mWalk) c.mWalk.visible = f; if (c.mSign) c.mSign.visible = f && on(c.mSign.visible, 170); if (c.mNear) c.mNear.visible = f && on(c.mNear.visible, 180); if (c.mThin) c.mThin.visible = f && on(c.mThin.visible, 140); if (c.mLod) c.mLod.visible = !f; if (c.mRoad) c.mRoad.visible = f || on(c.mRoad.visible, 380 * Math.max(1, view.k)); /* further off the ground picture shows the streets */ c.inst.forEach((q, i) => { q.o.visible = i >= c.i1 ? f && on(q.o.visible, q.d * view.k + 110) : true; if (!(i >= c.i1)) { const K = this.K, close = d < (q.o.geometry === K.bush ? 250 : 225) * Math.max(.7, view.k); q.o.geometry = close ? K.bush : K.bushFar; q.o.castShadow = close; q.o.count = Math.ceil(q.n * (d < 330 ? 1 : d < 560 ? .6 : .34)); } }); } // a little slack, so a swaying camera never flips a block back and forth
+    for (const c of this.chunks.values()) { const d = cam.y > 70 || view.ax === undefined ? Math.hypot(c.x - cam.x, c.z - cam.z) : Math.min(Math.hypot(c.x - cam.x, c.z - cam.z), Math.hypot(c.x - view.ax, c.z - view.az) + 12), on = (was, r) => d < r + (was ? 14 : 0), f = c.fine = c.stage === 2 && on(c.fine, fine + 60); if (c.mFar) c.mFar.visible = f; if (c.mWalk) c.mWalk.visible = f; if (c.mSign) c.mSign.visible = f && on(c.mSign.visible, 170); if (c.mNear) c.mNear.visible = f && on(c.mNear.visible, 180); if (c.mThin) c.mThin.visible = f && on(c.mThin.visible, 140); if (c.mLod) c.mLod.visible = !f; if (c.mRoad) c.mRoad.visible = f || on(c.mRoad.visible, 380 * Math.max(1, view.k)); /* further off the ground picture shows the streets */ c.inst.forEach((q, i) => { q.o.visible = i >= c.i1 ? f && on(q.o.visible, q.d * view.k + 110) : true; if (!(i >= c.i1)) { const K = this.K, isBlob = q.o.geometry === K.bush || q.o.geometry === K.bushFar, close = d < (isBlob && q.o.geometry === K.bush ? 250 : 225) * Math.max(.7, view.k); if (isBlob) q.o.geometry = close ? K.bush : K.bushFar; q.o.castShadow = close; q.o.count = Math.ceil(q.n * (d < 330 ? 1 : d < 560 ? .6 : .34)); } }); } // a little slack, so a swaying camera never flips a block back and forth
     const dt = Math.min(.1, Math.max(0, t - (this.labT ?? t))), E = view.cam?.matrixWorldInverse.elements; this.labT = t; const row = [];
     for (const l of this.labels) { const d = l.position.distanceTo(cam), near = l.reach > 200 ? (d - 12) / 8 : d > 1 ? 1 : 0; l.far = d; l.want = view.labels ? Math.max(0, Math.min(1, (l.reach - d) / (l.reach * .25), near)) : 0; if (l.want > 0) row.push(l); else { l.show = 0; l.visible = false; } }
     row.sort((a, b) => a.far + (a.free ? 0 : 8) - b.far - (b.free ? 0 : 8)); // name plates that cover each other: the nearer stays, the other fades out, instead of both fighting for the same spot

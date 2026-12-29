@@ -17,6 +17,19 @@ import { start, drive as steerOn, pose, rush } from './lach.js';
 const pick = a => a[Math.random() * a.length | 0], wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 // a fixed cast, so body shapes and faces are built once and shared
 const CAST = { be: 12, thieu: 10, lon: 34, gia: 14 }; for (const a in CAST) CAST[a] = Array.from({ length: CAST[a] }, (_, i) => randomLook(Math.random, a, i % 2));
+const PE_COLORS = [['#1685c9', '#1e293b'], ['#1f9d63', '#1e293b'], ['#f7b118', '#1f2937'], ['#d8342b', '#1e293b']];
+const BAG_COLORS = ['#1685c9', '#f7b118', '#e8442e', '#3fae6b', '#f0567d', '#22252b'];
+export const studentLook = (f = Math.random() < .5 ? 1 : 0, age = Math.random() < .45 ? 'be' : 'thieu') => {
+  const base = randomLook(Math.random, age, f), mode = Math.random();
+  const bag = Math.random() < .88 ? pick(BAG_COLORS) : '';
+  const glasses = Math.random() < .28 ? 1 : 0;
+  if (mode < .36) return { ...base, f, age, ao: 'hocsinh', topC: '#fffaf0', botC: '#1e3a8a', quan: 'dai', giay: pick(['trang', 'den', 'xanh']), print: '', bag, glasses, cane: 0, hat: '' }; // white shirt tucked + navy pants
+  if (mode < .62) return { ...base, f, age, ao: 'somi', topC: '#fffaf0', botC: pick(['#1e3a8a', '#262a33']), quan: f ? 'lung' : 'dai', giay: pick(['trang', 'den']), print: '', bag, glasses, cane: 0, hat: '' }; // untucked/casual white shirt + dark pants/skirt look
+  if (mode < .84) { const [tc, bc] = pick(PE_COLORS); return { ...base, f, age, ao: 'sot', topC: tc, botC: bc, quan: 'dai', giay: pick(['trang', 'do', 'xanh']), print: 'soc', printC: '#fffaf0', bag, glasses, cane: 0, hat: '' }; } // PE uniform with long track pants
+  const [tc, bc] = pick(PE_COLORS); return { ...base, f, age, ao: 'lung', topC: tc, botC: bc, quan: 'sot', giay: 'trang', print: '', bag, glasses, cane: 0, hat: '' }; // PE uniform with shorts
+};
+for (let i = 0; i < 6; i++) CAST.thieu.push(studentLook(i % 2, 'thieu'));
+for (let i = 0; i < 6; i++) CAST.be.push(studentLook(i % 2, 'be'));
 const RIDERS = [...CAST.thieu.slice(0, 5), ...CAST.lon.slice(0, 11), ...CAST.gia.slice(0, 3)].map(l => ({ ...l, hat: 'baohiem', cane: 0 })), DRIVERS = CAST.lon.concat(CAST.gia).filter(l => !l.f).map(l => ({ ...l, hat: Math.random() < .6 ? 'nonla' : 'luoitrai', cane: 0, bag: '' })), ages = () => { const q = Math.random(); return q < .22 ? 'thieu' : q < .76 ? 'lon' : 'gia'; };
 // sets a person down on a seat, whatever their height
 export const sit = (p, seat) => { p.root.position.set(seat[0], seat[1] + .9 - p.hipY, seat[2]); p.root.rotation.set(0, 0, 0); };
@@ -91,18 +104,22 @@ export class Crowd {
     const path = new Path(this.nav, true, { off: e => this.lane(e, bike, hug), pick: (p, L) => { const r = p.e[2], roomy = big ? L.filter(e => e[2].w >= 7) : L, N = big ? roomy.length ? roomy : L.filter(e => e[2].w >= 5.5) : L, F = N.filter(e => e[0] !== p.a), P = F.length ? F : N; /* big ones keep to the wide streets */ if (!P.length) return null; const same = P.filter(e => e[2].n && e[2].n === r.n); return { e: same.length && Math.random() < .7 ? same[0] : (P.sort((q, u) => u[2].w - q[2].w), P[Math.random() ** 1.8 * P.length | 0]), side: 1 }; } });
     path.start(g[0], g[1]); v.path = path; v.pace = bike ? Math.min(8.6 + Math.random() * 3, v.spec.max * .62) : Math.min(6.4 + Math.random() * 2.2, v.spec.max * (.5 + Math.random() * .15)); v.lat = this.lane(path.e, bike, hug); v.hug = hug; let ok = false; for (let q = 0; q < 8 && !ok; q++) { [v.x, v.z] = path.at(v.lat); ok = !this.traffic.some(o => Math.hypot(o.x - v.x, o.z - v.z) < (o.hl || 1) + 5); if (!ok) path.start(g[0], g[1]); } if (!ok) { this.freeCar(v); return; } const N = this.nav; v.a = Math.atan2(N.X[path.e[0]] - N.X[path.a], N.Z[path.e[0]] - N.Z[path.a]);
     if (bike) { if (Q.load) addLoad(v, Q.load); v.rider = new Person(T ? dressed(pick(RIDERS.slice(5)), T, true) : { ...pick(kind === 'dapdien' || kind === 'so5' ? RIDERS.slice(0, 5) : RIDERS) }, true); sit(v.rider, v.seat); v.lean.add(v.rider.root); if (Q.job === 'giao') addBox(v, T.top); else if (!Q.load && kind !== 'dapdien' && Math.random() < (Q.job ? .55 : .33)) { v.rider2 = new Person(!Q.job && Math.random() < .3 ? { ...pick(CAST.be), hat: 'baohiem' } : pick(RIDERS), true); sit(v.rider2, v.seat2); v.lean.add(v.rider2.root); } for (let i = 0; i < 30; i++) { v.rider.update(.05, { mode: 'bike' }); v.rider2?.update(.05, { mode: 'pill' }); } } else if (v.open) { v.rider = new Person({ ...pick(DRIVERS) }, true); sit(v.rider, v.seat); v.lean.add(v.rider.root); if ((v.pose || kind === 'xedien' || kind === 'bus') && kind !== 'bagac' && Math.random() < .75) { v.rider2 = new Person({ ...pick(CAST.lon), hat: '' }, true); sit(v.rider2, v.seat2); v.lean.add(v.rider2.root); v.fare = 1; } for (let i = 0; i < 30; i++) { v.rider.update(.05, { mode: v.pose || 'seat' }); v.rider2?.update(.05, { mode: 'seat' }); } }
-    this.scene.add(v.root); this.settle(v, 0, true); start(v); this.traffic.push(v);
+    if (v.rider) { v.rider.root.visible = !!v.rider.mesh; v.rider.ready?.then?.(() => { if (!v.rider.mesh) return; sit(v.rider, v.seat); v.rider.root.visible = true; v.far = -1; }); }
+    if (v.rider2) { v.rider2.root.visible = !!v.rider2.mesh; v.rider2.ready?.then?.(() => { if (!v.rider2.mesh) return; sit(v.rider2, v.seat2); v.rider2.root.visible = true; v.far = -1; }); }
+    v.root.visible = !v.rider || !!v.rider.mesh; this.scene.add(v.root); this.settle(v, 0, true); start(v); this.traffic.push(v);
   }
   lane(e, bike, hug) { const r = e[2], w = r.w; if (!bike) return r.o ? w * (w > 7 && hug < .5 ? -.12 : .2) : w >= 11 ? w * .36 : Math.max(0, Math.min(Math.max(w * .25, 1.2), w / 2 - 1.15)); return Math.min(w / 2 - .45, r.o ? w * (.05 + hug * .35) : w * (.24 + hug * .17)); } // everybody keeps right; motorbikes nearer the kerb
   // ---------- finding a way round ----------
-  crowdNear(w, me, ride) { // everything that moves or stands within a few steps
-    const A = []; for (const o of this.list) if (o !== w && Math.abs(o.x - w.x) < 5 && Math.abs(o.z - w.z) < 5 && o !== w.lead && o.lead !== w) A.push([o.x, o.z, Math.sin(o.a) * o.v, Math.cos(o.a) * o.v, .3]);
-    if (!ride) A.push([me.x, me.z, Math.sin(me.a) * (me.v || 0), Math.cos(me.a) * (me.v || 0), .42]); for (const L of [this.traffic, this.hooks?.parked || []]) for (const v of L) if (Math.abs(v.x - w.x) < 9 && Math.abs(v.z - w.z) < 9) { const s = Math.sin(v.a), c = Math.cos(v.a), h = v.spec.half, r = v.kind === 'car' ? 1.05 : .5; for (const k of v.kind === 'car' ? [-1, 0, 1] : [-.6, .6]) A.push([v.x + s * h * k, v.z + c * h * k, s * v.v, c * v.v, r]); } return A;
+  crowdNear(w, me, ride) { // everything that moves or stands within a few steps (plus street vendor carts & signs)
+    const A = []; for (const o of this.list) if (o !== w && Math.abs(o.x - w.x) < 7 && Math.abs(o.z - w.z) < 7 && o !== w.lead && o.lead !== w) A.push([o.x, o.z, Math.sin(o.a) * o.v, Math.cos(o.a) * o.v, .32]);
+    if (!ride) A.push([me.x, me.z, Math.sin(me.a) * (me.v || 0), Math.cos(me.a) * (me.v || 0), .44]);
+    for (const o of this.obstacles || []) if (Math.abs(o.x - w.x) < 8 && Math.abs(o.z - w.z) < 8) A.push([o.x, o.z, 0, 0, o.r || .75]);
+    for (const L of [this.traffic, this.hooks?.parked || []]) for (const v of L) if (Math.abs(v.x - w.x) < 11 && Math.abs(v.z - w.z) < 11) { const s = Math.sin(v.a), c = Math.cos(v.a), h = v.spec.half, r = v.kind === 'car' ? 1.1 : .55; for (const k of v.kind === 'car' ? [-1, 0, 1] : [-.6, .6]) A.push([v.x + s * h * k, v.z + c * h * k, s * v.v, c * v.v, r]); } return A;
   }
-  steer(w, want, A, near) { // look at several headings and take the one that stays free with the least turning
-    let best = want, bc = 1e9, hit = false; const W = this.W, sp = Math.max(.8, w.pace), q = { x: 0, z: 0 }; for (const t of [0, .35, -.35, .7, -.7, 1.1, -1.1, 1.6, -1.6, 2.2, -2.2]) {
-      const a = want + t, s = Math.sin(a), c = Math.cos(a); let k = Math.abs(t) * .9 + (w.bend && Math.sign(t) === -w.bend ? .7 : 0); for (const m of [.55, 1.1, 1.8]) { q.x = w.x + s * m; q.z = w.z + c * m; const x = q.x, z = q.z; if (W.resolve(q, .27) && Math.hypot(q.x - x, q.z - z) > .05) { k += m < .8 ? 9 : m < 1.3 ? 4 : 1.5; break; } }
-      for (const [ox, oz, vx, vz, r] of A) { const ex = ox - w.x, ez = oz - w.z, ux = s * sp - vx, uz = c * sp - vz, u2 = ux * ux + uz * uz || 1e-3, T = clamp((ex * ux + ez * uz) / u2, 0, 2.6), d = Math.hypot(ex - ux * T, ez - uz * T), R = r + .34; if (d < R && (ex * s + ez * c) > -.1) k += (1.2 - T * .33) * 6 * (1.15 - d / R); }
+  steer(w, want, A, near) { // look at several headings and take the one that stays free with predictive TTC and right-hand bias
+    let best = want, bc = 1e9, hit = false; const W = this.W, sp = Math.max(.8, w.pace), q = { x: 0, z: 0 }; for (const t of [0, .32, -.32, .68, -.68, 1.08, -1.08, 1.55, -1.55, 2.15, -2.15]) {
+      const a = want + t, s = Math.sin(a), c = Math.cos(a); let k = Math.abs(t) * .85 + (t < 0 ? .08 : 0) + (w.bend && Math.sign(t) === -w.bend ? .75 : 0); for (const m of [.55, 1.1, 1.8, 2.5]) { q.x = w.x + s * m; q.z = w.z + c * m; const x = q.x, z = q.z; if (W.resolve(q, .27) && Math.hypot(q.x - x, q.z - z) > .05) { k += m < .8 ? 9 : m < 1.3 ? 4.5 : m < 2 ? 2 : .8; break; } }
+      for (const [ox, oz, vx, vz, r] of A) { const ex = ox - w.x, ez = oz - w.z, ux = s * sp - vx, uz = c * sp - vz, u2 = ux * ux + uz * uz || 1e-3, T = clamp((ex * ux + ez * uz) / u2, 0, 3.6), d = Math.hypot(ex - ux * T, ez - uz * T), R = r + .36; if (d < R && (ex * s + ez * c) > -.15) k += (1.35 - T * .28) * 6.5 * (1.15 - d / R); }
       if (near && Math.abs(t) > .1 && this.W.lane(w.x + s * 1.1, w.z + c * 1.1, -.1)) k += 3; if (!t && k > .4) hit = true; if (k < bc - 1e-6) { bc = k; best = a; w.bent = t; } }
     if (w.bent) w.bend = Math.sign(w.bent); else if (!hit) w.bend = 0; w.tight = bc > 5; return best;
   }
@@ -172,7 +189,7 @@ export class Crowd {
       if (!red) for (const n of v.near || []) if (n.o.red && n.o.red < 16 && n.f > 0 && n.f < 9 + (v.spec.long || 0) * 2 && Math.abs(n.vq) < 1 && Math.abs(v.v) < 2 && Math.cos((n.o.a || 0) - v.a) > .6) { red = n.o.red + 1; break; } v.red = red; if (red && want < .5) v.hold = 0;
       if (!steerOn(this, v, dt, d, want, me, ride)) { this.freeCar(v); this.traffic.splice(i, 1); continue; }
       if (v.v < .3 && !v.red) { v.wait = (v.wait || 0) + dt; if (v.wait > ((this.rush ?? rush()) ? 40 : 14) && d > 30 && !v.keep) { this.freeCar(v); this.traffic.splice(i, 1); continue; } } else v.wait = 0;
-      const seen = (v.x - cam.x) * cam.dx + (v.z - cam.z) * cam.dz > -6; v.root.visible = seen; this.lod(v, d); if (seen) { if (v.rider) this.coarse(v.rider, d); if (v.rider2) this.coarse(v.rider2, d); } if (!seen && d > 40) { v.root.position.set(v.x, v.y, v.z); continue; } this.settle(v, dt); if (d < 60) for (const w of v.wheels) w.rotation.x += v.v * dt / v.wr; if (d < 45 && v.lean.userData.hold?.crank) v.rider?.pose(); pose(v, dt, d);
+      const seen = (v.x - cam.x) * cam.dx + (v.z - cam.z) * cam.dz > -6; v.root.visible = seen && (!v.rider || !!v.rider.mesh); this.lod(v, d); if (v.rider) v.rider.root.visible = !!v.rider.mesh; if (v.rider2) v.rider2.root.visible = !!v.rider2.mesh; if (seen) { if (v.rider) this.coarse(v.rider, d); if (v.rider2) this.coarse(v.rider2, d); } if (!seen && d > 40) { v.root.position.set(v.x, v.y, v.z); continue; } this.settle(v, dt); if (d < 60) for (const w of v.wheels) w.rotation.x += v.v * dt / v.wr; if (d < 45 && v.lean.userData.hold?.crank) v.rider?.pose(); pose(v, dt, d);
     }
   }
   nearest(x, z, r) { let b = null; for (const w of this.list) { if (!w.p.mesh) continue; const d = Math.hypot(w.x - x, w.z - z); if (d < r) { r = d; b = w; } } return b; }

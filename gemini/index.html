@@ -2,11 +2,17 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<title>Nước mình đẹp lắm</title>
-<meta name="claude:search" content="Trò chơi 3D thế giới mở trên bản đồ thành phố Vũng Tàu, từ mũi Nghinh Phong đến Ẹo Ông Từ. Đi bộ, chạy xe máy, lái ô tô, trò chuyện với người dân, xem bản đồ chỉ đường, vào nhà thờ, chợ, bảo tàng và trong lòng tượng Chúa Kitô. Open-world 3D city walking and driving game, plays with keyboard or touch.">
+<title>Nước mình đẹp lắm (gemini)</title>
+<script>addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.__bip = e; dispatchEvent(new Event('bip')); });</script>
+<meta name="description" content="Bản thử nghiệm Gemini của Nước mình đẹp lắm (Vũng Tàu 3D).">
+<meta name="theme-color" content="#0f5c52">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/192.png"><link rel="apple-touch-icon" href="icons/180.png">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Gemini"><meta name="robots" content="noindex"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;700&family=Dela+Gothic+One&display=swap">
+<link rel="stylesheet" href="pwa.css">
 <style>
 :root{color-scheme:light;--ink:#103a4a;--cream:#fff6df;--red:#d8342b;--sand:#f3cfa4;--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px);--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -158,7 +164,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;align-items
 @media(max-height:460px){.touch #act{right:calc(86px + var(--r));bottom:calc(34px + var(--b))}.touch #act2{right:calc(86px + var(--r));bottom:calc(84px + var(--b))}.touch[data-ride]:not([data-ride=""]) #act{right:calc(164px + var(--r));bottom:calc(32px + var(--b))}.touch[data-ride]:not([data-ride=""]) #act2{right:calc(90px + var(--r));bottom:calc(136px + var(--b))}}
 @media(max-width:560px){:root:has(#route:not([hidden])) #toast{top:calc(206px + var(--t))}}
 </style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"}}</script>
+<script type="importmap">{"imports":{"three":"./js/three.js"}}</script>
 </head>
 <body>
 <canvas id="view" tabindex="-1" aria-label="Khung cảnh 3D thành phố Vũng Tàu"></canvas>
@@ -225,6 +231,10 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;align-items
   <h3 id="contributors">Contributors, nguồn dữ liệu và giấy phép</h3>
   <ul class="src"><li>Đường phố, bờ biển, địa danh: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, giấy phép ODbL</li><li>Nền nhà, địa điểm: <a href="https://overturemaps.org" target="_blank" rel="noopener">Overture Maps Foundation</a> (ODbL), gồm nền nhà của Microsoft và Google Open Buildings</li><li>Chiều cao nhà ước tính: Google Open Buildings 2.5D Temporal (CC BY 4.0)</li><li>Màu mái và cây xanh: contains modified Copernicus Sentinel data 2024–2026</li><li>Độ cao địa hình: AWS Terrain Tiles / SRTM, NASA/USGS</li><li>52 model địa danh (không kèm logo thương hiệu), cây cối đa loài, xe đô thị và dữ liệu mốc bản đồ: <a href="https://github.com/forcedfakelaugh/vung-tau-3d" target="_blank" rel="noopener">Vũng Tàu 3D</a> (MIT / ODbL); mặt tiền đo từ ảnh <a href="https://www.mapillary.com" target="_blank" rel="noopener">Mapillary</a> (CC BY-SA 4.0)</li><li>Ảnh vân đường phố, gạch, gỗ, tường gạch, mái ngói, tôn, bê tông, cỏ, cát, sỏi và tán lá cây: <a href="https://ambientcg.com" target="_blank" rel="noopener">ambientCG</a> &amp; <a href="https://polyhaven.com" target="_blank" rel="noopener">Poly Haven</a> (CC0 1.0)</li><li>Hình người: Microsoft Rocketbox Avatar Library (giấy phép MIT)</li><li>Mặt tiền, hẻm nhỏ, bên trong các công trình và người dân là phỏng dựng</li></ul>
 </section></div>
-<script type="module" src="js/game.js"></script>
+<script>window.again = () => {
+  let n = 0; try { n = +sessionStorage.getItem('nuoc-minh-dep-lam-gemini-lai') || 0; sessionStorage.setItem('nuoc-minh-dep-lam-gemini-lai', n + 1); } catch { n = 9; } if (n < 2) { setTimeout(() => location.reload(), 1500 * (n + 1)); return; }
+  try { sessionStorage.removeItem('nuoc-minh-dep-lam-gemini-lai'); } catch { } const b = document.createElement('button'); b.type = 'button'; b.id = 'lai'; b.textContent = 'Mạng yếu, chưa tải xong. Bấm để thử lại'; b.onclick = () => location.reload(); document.body.append(b); };</script>
+<script type="module" src="js/game.js" onerror="again()"></script>
+<script type="module" src="pwa.js"></script>
 </body>
 </html>

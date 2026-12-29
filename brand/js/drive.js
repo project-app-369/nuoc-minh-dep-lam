@@ -37,9 +37,9 @@ export function drive(v, { gas = 0, brake = 0, turn = 0, hand = false }, dt, env
         const af = Math.atan2(v.vy + b * v.r, ax) - v.st * sg, ar = Math.atan2(v.vy - b * v.r, ax), Yf = tyre(af, Ff * side), Yr = tyre(ar, Fr * side * (hand ? .38 : 1)), t = smooth(1.6, 4.2, Math.abs(x)), rk = x / L * Math.tan(v.st), yk = rk * b;
         let vy = v.vy + (Yf * Math.cos(v.st) + Yr - x * v.r) * h, r = v.r + (b * (Yf * Math.cos(v.st) - Yr)) / k2 * h; v.vy = yk + (vy - yk) * t; v.r = rk + (r - rk) * t; v.v += (a + v.vy * v.r * t * .6) * h; slide = Math.max(slide, Math.abs(ar) * t);
       }
-    } else if (!v.air) { // a motorbike turns by leaning: the lean comes first, the turn follows
-      const x = v.v, ax = Math.abs(x), yk = x / L * Math.tan(v.st), most = cap * Math.sqrt(1 - Math.min(.8, (a / (cap || 1)) ** 2)) * .92, lat = clamp(yk * x, -most, most), goal = Math.atan(lat / G9), w = 7.5 / (1 + ax * .035);
-      v.dphi += (w * w * (goal - v.phi) - 1.7 * w * v.dphi) * h; v.phi += v.dphi * h; const t = smooth(2, 5, ax), lean = ax > .5 ? G9 * Math.tan(v.phi) / (x || 1) : 0; v.r = yk + (lean - yk) * t; v.v += a * h; const skid = hand && ax > 5 ? -v.r * 1.4 : 0; v.vy += (skid - v.vy) * Math.min(1, 6 * h); if (hand && ax > 5) slide = .3;
+    } else if (!v.air) { // front-wheel steering drives the turn directly; lean only on tighter turns
+      const x = v.v, ax = Math.abs(x), yk = x / L * Math.tan(v.st), most = cap * Math.sqrt(1 - Math.min(.8, (a / (cap || 1)) ** 2)) * .95, lat = clamp(yk * x, -most, most), tight = clamp((Math.abs(v.st) - .10) / .22, 0, 1), goal = Math.atan(lat / G9) * tight * (ax < 1.2 ? ax / 1.2 : 1), w = 8.5 / (1 + ax * .03);
+      v.dphi += (w * w * (goal - v.phi) - 1.8 * w * v.dphi) * h; v.phi += v.dphi * h; const gripTurn = clamp(yk, -most / Math.max(1.2, ax), most / Math.max(1.2, ax)); v.r = yk + (gripTurn - yk) * smooth(4, 14, ax); v.v += a * h; const skid = hand && ax > 5 ? -v.r * 1.4 : 0; v.vy += (skid - v.vy) * Math.min(1, 6 * h); if (hand && ax > 5) slide = .3;
     }
     if (!gas && !v.air && Math.abs(v.v) < .16 && (brake < .02 || hand || v.brk > 0)) v.v = 0; if (hand && Math.abs(v.v) < .3) v.v = 0;
     v.a = wrap(v.a + v.r * h); const s = Math.sin(v.a), c = Math.cos(v.a), ox = v.x, oz = v.z; let vx = s * v.v + c * v.vy, vz = c * v.v - s * v.vy; v.x += vx * h; v.z += vz * h; let hitAny = false;
@@ -54,7 +54,7 @@ export function drive(v, { gas = 0, brake = 0, turn = 0, hand = false }, dt, env
   }
   v.acc = (v.acc || 0) + ((v.v - x0) / Math.max(dt, .001) - (v.acc || 0)) * ease(14, dt); v.slide = v.air ? 0 : slide; ride(v, dt, W);
   for (const [i, w] of v.wheels.entries()) { const locked = hand && Math.abs(v.v) > 1 && (car ? i > 1 : i === 1), spin = gas > .9 && Math.abs(v.v) < 4 && (car ? S.acc > 7 && i > 1 : false) ? 9 : 0; if (!locked) w.rotation.x += (v.v + spin) * dt / v.wr; }
-  if (car) for (const f of v.front) f.rotation.y = v.st; else v.fork.rotation.y = v.st * 1.15 / (1 + Math.abs(v.v) * .05); if (hard > 1.2) env.crash?.(v, hard); return v;
+  if (car) for (const f of v.front) f.rotation.y = v.st; else v.fork.rotation.y = clamp(v.st * 1.25 / (1 + Math.abs(v.v) * .02), -.72, .72); if (hard > 1.2) env.crash?.(v, hard); return v;
 }
 
 // Wheels follow the ground, the body hangs on springs above them; over a crest everything flies.
