@@ -79,6 +79,38 @@ function peddlerGeo() {
   return g;
 }
 
+function ticketStackGeo() {
+  const g = new Geo();
+  // Small wooden/plastic tray + colorful lottery ticket fan
+  g.add(box(.28, .025, .18), at(0, 0, 0), C.wood);
+  for (let i = 0; i < 4; i++) {
+    g.add(box(.11, .012, .16), at(-.06 + i * .038, .018 + i * .004, 0, 0, (i - 1.5) * .16), i % 2 ? C.red : C.gold);
+  }
+  return g;
+}
+
+function wheelchairGeo() {
+  const g = new Geo();
+  // Seat & backrest
+  g.add(box(.46, .05, .44), at(0, .46, 0), C.ink);
+  g.add(box(.46, .38, .04), at(0, .68, -.2, -.08), C.blue);
+  // Armrests & footrest
+  for (const s of [-1, 1]) {
+    g.add(box(.04, .03, .36), at(s * .25, .64, -.02), C.ink);
+    g.add(rod(.015, .18, 6), at(s * .25, .55, -.18), C.steel);
+    g.add(rod(.015, .18, 6), at(s * .25, .55, .14), C.steel);
+    // Large rear drive wheel + rim
+    g.add(new THREE.TorusGeometry(.27, .028, 7, 18).rotateY(Math.PI / 2), at(s * .29, .28, -.06), C.ink);
+    g.add(new THREE.TorusGeometry(.21, .012, 6, 16).rotateY(Math.PI / 2), at(s * .31, .28, -.06), C.steel);
+    // Small front caster wheel
+    g.add(new THREE.TorusGeometry(.085, .02, 6, 12).rotateY(Math.PI / 2), at(s * .21, .09, .24), C.ink);
+    // Push handle behind backrest
+    g.add(rod(.016, .28, 6), at(s * .21, .82, -.24, -.45), C.steel);
+  }
+  g.add(box(.4, .025, .14), at(0, .14, .32), C.ink);
+  return g;
+}
+
 function makeDog(furCol, earCol, scale = 1) {
   const root = new THREE.Group();
   const body = new THREE.Mesh(new THREE.CapsuleGeometry(.125, .26, 6, 10).rotateX(Math.PI / 2), new THREE.MeshLambertMaterial({ color: furCol }));
@@ -134,6 +166,11 @@ const SPOTS = [
   { id: 'rong-truoc', kind: 'rong', n: 'Gánh hàng rong Bãi Trước', x: -36, z: 128, a: -1.55 },
   { id: 'rong-sau', kind: 'rong', n: 'Gánh hàng rong Thùy Vân', x: 2426, z: -72, a: .92 },
   { id: 'rong-cho', kind: 'rong', n: 'Gánh hàng rong gần Chợ', x: 1166, z: -356, a: .4 },
+  // Bán vé số dạo (em bé, cụ già, người khuyết tật đi xe lăn)
+  { id: 'veso-be-truoc', kind: 'veso', who: 'be', n: 'Em bé bán vé số Bãi Trước', x: -46, z: 112, a: -1.2 },
+  { id: 'veso-gia-sau', kind: 'veso', who: 'gia', n: 'Cụ già bán vé số Thùy Vân', x: 2456, z: -102, a: .85 },
+  { id: 'veso-xe-cho', kind: 'veso', who: 'xe', n: 'Cô chú bán vé số (xe lăn) gần Chợ', x: 1152, z: -338, a: .3 },
+  { id: 'veso-gia-np', kind: 'veso', who: 'gia', n: 'Cụ già bán vé số Mũi Nghinh Phong', x: 1172, z: 2212, a: .2 },
 ];
 
 const LINES = {
@@ -161,6 +198,11 @@ const LINES = {
     ['Cho con một phần với thêm chén nước mắm nha cô!', 'Có liền con ơi, ngồi ghế nhựa đi con.'],
     ['Bữa nay bán đắt không cô?', 'Cũng lai rai con, khách biển cuối tuần đông lắm.'],
     ['Ngồi đây hóng gió ăn vặt là hết sảy!', 'Thêm ly trà đá miễn phí nha con!'],
+  ],
+  veso: [
+    ['Cô chú anh chị mua ủng hộ con tờ vé số chiều xổ nha!', 'Số đẹp hôm nay may mắn lắm ạ!'],
+    ['Vé số đây, mua một tờ lấy hên nha con!', 'Biết đâu chiều nay trúng đặc biệt 50 triệu!'],
+    ['Anh chị lựa số đẹp đi, mười ngàn một tờ thôi ạ.', 'Cảm ơn nhiều, chúc anh chị phát tài!'],
   ],
 };
 
@@ -264,6 +306,26 @@ export class EverydayLife {
       c1.pose = 'xom'; c1.p.setMood('vui');
       const c2 = this.addPerson(s, { m: 'nu3', age: 'lon', f: 1, build: 'gay', ao: 'sot', topC: '#6fa8dc', botC: '#2a2e38', scale: .95 }, 'Khách ngồi ghế bên cạnh', .58, .88, sp.a + Math.PI + .4);
       c2.pose = 'xom'; c2.p.setMood('vui');
+    } else if (sp.kind === 'veso') {
+      const tray = meshOf(ticketStackGeo(), mat);
+      if (sp.who === 'be') {
+        tray.position.set(.18, .72, .26);
+        s.props.add(tray);
+        const kid = this.addPerson(s, { m: 'nam1', age: 'be', f: 0, build: 'gay', ao: 'sot', topC: '#6ec6ff', botC: '#2b3f5c', hat: 'luoitrai', hatC: '#d8342b', scale: .78 }, 'Em bé bán vé số', 0, 0, sp.a);
+        kid.p.setMood('vui');
+      } else if (sp.who === 'xe') {
+        s.props.add(meshOf(wheelchairGeo(), mat));
+        tray.position.set(0, .62, .34);
+        s.props.add(tray);
+        const seller = this.addPerson(s, { m: 'nam4', age: 'lon', f: 0, build: 'gay', ao: 'somi', topC: '#d9e3ea', botC: '#2b3038', hat: 'nonla', scale: .96 }, 'Cô chú bán vé số', 0, -.02, sp.a, -.28);
+        seller.pose = 'seat'; seller.p.setMood('vui');
+      } else {
+        s.props.add(meshOf(stoolGeo(C.red), mat).translateZ(-.18));
+        tray.position.set(.2, .68, .26);
+        s.props.add(tray);
+        const elder = this.addPerson(s, { m: 'nu6', age: 'gia', f: 1, build: 'gay', ao: 'baba', topC: '#8ab19c', botC: '#23262d', hat: 'nonla', scale: .91 }, 'Cụ già bán vé số', 0, -.18, sp.a);
+        elder.pose = 'xom'; elder.p.setMood('vui');
+      }
     }
 
     A.scene.add(s.root);
@@ -289,6 +351,7 @@ export class EverydayLife {
         if (k === 'giandoi' && !this.done.has(s.sp.id)) return { n: 'Nói giúp một câu làm hòa', go: () => this.interact(s) };
         if (k === 'cho') return { n: 'Vuốt ve bé cún', go: () => this.interact(s) };
         if (k === 'rong') return { n: 'Ủng hộ cô hàng rong (10.000đ)', go: () => this.interact(s) };
+        if (k === 'veso') return { n: 'Mua vé số dạo (10.000đ)', go: () => this.interact(s) };
       }
     }
     return null;
@@ -337,6 +400,17 @@ export class EverydayLife {
       A.bubble(s.people[0], 'Cảm ơn con ủng hộ cô nha! Ngon miệng nghe!');
       A.audio?.sfx('coin');
       setTimeout(() => A.audio?.sfx('eat'), 180);
+    } else if (k === 'veso') {
+      const K = A.kit();
+      if (K.money < 10000) { A.toast('Bạn không đủ 10.000đ để mua vé số'); return; }
+      if (!K.add('veso')) return;
+      K.pay(-10000, 'Mua vé số dạo');
+      A.me.doll.emote('dua', 'vui');
+      s.people[0]?.p.emote('chao', 'vui');
+      const thanks = s.sp.who === 'be' ? 'Con cảm ơn anh chị nhiều ạ! Chúc trúng đặc biệt 50 triệu!' : s.sp.who === 'xe' ? 'Cảm ơn bạn ủng hộ! Số này may lắm đó!' : 'Bà cảm ơn con nha! Chúc con chiều nay trúng lớn!';
+      A.bubble(s.people[0], thanks);
+      A.toast('Đã mua 1 tờ vé số! Chờ 45 giây để xem kết quả (Đặc biệt 50 triệu!)');
+      A.audio?.sfx('coin');
     }
   }
 
@@ -365,6 +439,7 @@ export class EverydayLife {
           else if (s.sp.kind === 'giandoi' && w === s.people[1]) w.p.emote('noi', this.done.has(s.sp.id) ? 'vui' : 'buon');
           else if (s.sp.kind === 'cho') w.p.emote(pick(['vay', 'vo']), 'vui');
           else if (s.sp.kind === 'rong') w.p.emote(pick(['noi', 'chao']), 'vui');
+          else if (s.sp.kind === 'veso') w.p.emote(pick(['vay', 'chao']), 'vui');
         }
       }
       // Wedding camera flash

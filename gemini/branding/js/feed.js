@@ -41,11 +41,12 @@ export function detectEvent(A) {
   if (G.doithuong?.live?.size) {
     for (const s of G.doithuong.live.values()) {
       if (!near(s.sp.x, s.sp.z, 26)) continue;
-      if (s.sp.k === 'cauhon') hit.push({ k: 'cauhon', n: 'Cầu hôn trên biển', tier: 'hiem' });
-      else if (s.sp.k === 'cuoi') hit.push({ k: 'cuoi', n: 'Chụp ảnh cưới ngoài trời', tier: 'hiem' });
-      else if (s.sp.k === 'giandoi') hit.push({ k: 'giandoi', n: 'Cặp đôi giận dỗi công viên', tier: 'thuong' });
-      else if (s.sp.k === 'cho') hit.push({ k: 'cho', n: 'Cún cưng chơi đùa công viên', tier: 'thuong' });
-      else if (s.sp.k === 'rong') hit.push({ k: 'rong', n: 'Gánh hàng rong ven đường', tier: 'thuong' });
+      if (s.sp.kind === 'cauhon') hit.push({ k: 'cauhon', n: 'Cầu hôn trên biển', tier: 'hiem' });
+      else if (s.sp.kind === 'cuoi') hit.push({ k: 'cuoi', n: 'Chụp ảnh cưới ngoài trời', tier: 'hiem' });
+      else if (s.sp.kind === 'giandoi') hit.push({ k: 'giandoi', n: 'Cặp đôi giận dỗi công viên', tier: 'thuong' });
+      else if (s.sp.kind === 'cho') hit.push({ k: 'cho', n: 'Cún cưng chơi đùa công viên', tier: 'thuong' });
+      else if (s.sp.kind === 'rong') hit.push({ k: 'rong', n: 'Gánh hàng rong ven đường', tier: 'thuong' });
+      else if (s.sp.kind === 'veso') hit.push({ k: 'veso', n: 'Bán vé số dạo phố biển', tier: 'thuong' });
     }
   }
   if (G.watch?.active || (A.sky && (A.sky.h >= 5.2 && A.sky.h <= 6.4 || A.sky.h >= 17.0 && A.sky.h <= 18.4))) {
