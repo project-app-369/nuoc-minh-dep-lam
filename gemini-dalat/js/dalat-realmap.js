@@ -1,11 +1,32 @@
 // Real-world Da Lat map loader & 3D/2D renderer from Overture Maps 2026-12-16.0 + AWS Terrain Tiles DEM.
+// Includes landmark footprint clearing, spatial-hash building & road queries, and lake shoreline collision.
 import * as THREE from 'three';
 
 function clamp(v, a, b) { return Math.min(b, Math.max(a, v)); }
 
+// Zones cleared of generic Overture building footprints where custom detailed landmarks stand
+const LANDMARK_CLEAR_ZONES = [
+  { x: 11, z: 321, r: 58 },    // Quảng trường Lâm Viên
+  { x: -512, z: 66, r: 24 },   // Thủy Tạ
+  { x: -839, z: -100, r: 34 }, // Chợ Đà Lạt
+  { x: -860, z: 575, r: 30 },  // Nhà thờ Con Gà
+  { x: 1056, z: -11, r: 30 },  // Ga Đà Lạt
+  { x: 1133, z: -310, r: 38 }, // Cao đẳng Sư phạm Đà Lạt
+  { x: 359, z: -763, r: 42 },  // Vườn hoa TP Đà Lạt
+];
+
+function distSegSq(px, pz, ax, az, bx, bz) {
+  const dx = bx - ax, dz = bz - az;
+  const l2 = dx * dx + dz * dz;
+  if (l2 < 1e-6) return (px - ax) * (px - ax) + (pz - az) * (pz - az);
+  const t = clamp(((px - ax) * dx + (pz - az) * dz) / l2, 0, 1);
+  const qx = ax + t * dx, qz = az + t * dz;
+  return (px - qx) * (px - qx) + (pz - qz) * (pz - qz);
+}
+
 /**
  * Loads ./data/dalat.json and builds terrain, real water polygons, real road ribbons,
- * and merged real building blocks with shared plaster textures.
+ * merged real building blocks with slope-embedded foundations, and spatial collision indices.
  */
 export async function loadDaLatRealMap(url = './data/dalat.json') {
   const res = await fetch(url);
@@ -37,6 +58,108 @@ export async function loadDaLatRealMap(url = './data/dalat.json') {
   function inLake(x, z) {
     for (const w of lakePolys) if (pointInPoly(x, z, w.p)) return true;
     return false;
+  }
+
+  function isClearedLandmark(cx, cz) {
+    for (const z of LANDMARK_CLEAR_ZONES) {
+      if (Math.hypot(cx - z.x, cz - z.z) < z.r) return true;
+    }
+    return false;
+  }
+
+  // ---------- Spatial hash grids (40m cells) for fast building & road checks ----------
+  const CELL = 40;
+  const bldGrid = new Map();
+  const roadGrid = new Map();
+  const keyOf = (gx, gz) => `${gx},${gz}`;
+
+  function insertBox(grid, box) {
+    const gx0 = Math.floor(box.x0 / CELL), gx1 = Math.floor(box.x1 / CELL);
+    const gz0 = Math.floor(box.z0 / CELL), gz1 = Math.floor(box.z1 / CELL);
+    for (let gx = gx0; gx <= gx1; gx++) {
+      for (let gz = gz0; gz <= gz1; gz++) {
+        const k = keyOf(gx, gz);
+        let arr = grid.get(k);
+        if (!arr) { arr = []; grid.set(k, arr); }
+        arr.push(box);
+      }
+    }
+  }
+
+  const mainRoadKinds = new Set(['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'residential', 'unclassified', 'living_street', 'pedestrian']);
+  for (const r of roads) {
+    if (!mainRoadKinds.has(r.k) || r.p.length < 4) continue;
+    const half = Math.max(2.2, (r.w || 5.5) * 0.5);
+    for (let i = 0; i < r.p.length - 2; i += 2) {
+      const ax = r.p[i], az = r.p[i + 1], bx = r.p[i + 2], bz = r.p[i + 3];
+      insertBox(roadGrid, {
+        ax, az, bx, bz, half, name: r.n || '', k: r.k,
+        x0: Math.min(ax, bx) - half - 2, x1: Math.max(ax, bx) + half + 2,
+        z0: Math.min(az, bz) - half - 2, z1: Math.max(az, bz) + half + 2,
+      });
+    }
+  }
+
+  function nearRoad(x, z, pad = 1.5) {
+    const arr = roadGrid.get(keyOf(Math.floor(x / CELL), Math.floor(z / CELL)));
+    if (!arr) return false;
+    for (const s of arr) {
+      const lim = s.half + pad;
+      if (distSegSq(x, z, s.ax, s.az, s.bx, s.bz) < lim * lim) return true;
+    }
+    return false;
+  }
+
+  function roadNameAt(x, z, maxDist = 18) {
+    const arr = roadGrid.get(keyOf(Math.floor(x / CELL), Math.floor(z / CELL)));
+    if (!arr) return '';
+    let best = '', bd = maxDist * maxDist;
+    for (const s of arr) {
+      if (!s.name) continue;
+      const d2 = distSegSq(x, z, s.ax, s.az, s.bx, s.bz);
+      if (d2 < bd) { bd = d2; best = s.name; }
+    }
+    return best;
+  }
+
+  function inBuilding(x, z, pad = 0.8) {
+    const arr = bldGrid.get(keyOf(Math.floor(x / CELL), Math.floor(z / CELL)));
+    if (!arr) return false;
+    for (const b of arr) {
+      if (x >= b.x0 - pad && x <= b.x1 + pad && z >= b.z0 - pad && z <= b.z1 + pad) return true;
+    }
+    return false;
+  }
+
+  function resolveBuildings(p, rad = 0.65) {
+    const gx = Math.floor(p.x / CELL), gz = Math.floor(p.z / CELL);
+    for (let ox = -1; ox <= 1; ox++) {
+      for (let oz = -1; oz <= 1; oz++) {
+        const arr = bldGrid.get(keyOf(gx + ox, gz + oz));
+        if (!arr) continue;
+        for (const b of arr) {
+          if (p.x < b.x0 - rad || p.x > b.x1 + rad || p.z < b.z0 - rad || p.z > b.z1 + rad) continue;
+          const cx = clamp(p.x, b.x0, b.x1);
+          const cz = clamp(p.z, b.z0, b.z1);
+          const dx = p.x - cx, dz = p.z - cz;
+          const d = Math.hypot(dx, dz);
+          if (d < rad) {
+            if (d > 0.001) {
+              p.x = cx + (dx / d) * rad;
+              p.z = cz + (dz / d) * rad;
+            } else {
+              // Inside box: push to nearest edge
+              const dl = p.x - b.x0, dr = b.x1 - p.x, dt = p.z - b.z0, db = b.z1 - p.z;
+              const m = Math.min(dl, dr, dt, db);
+              if (m === dl) p.x = b.x0 - rad;
+              else if (m === dr) p.x = b.x1 + rad;
+              else if (m === dt) p.z = b.z0 - rad;
+              else p.z = b.z1 + rad;
+            }
+          }
+        }
+      }
+    }
   }
 
   function build3D({ texGrass, texAsphalt, texPlaster, waterMat }) {
@@ -93,16 +216,15 @@ export async function loadDaLatRealMap(url = './data/dalat.json') {
 
     // 3) Real roads merged into one fast BufferGeometry draped on real DEM
     const rPos = [], rNorm = [], rUv = [], rIdx = [];
-    const mainKinds = new Set(['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'residential', 'unclassified', 'living_street', 'pedestrian']);
     for (const r of roads) {
-      if (!mainKinds.has(r.k) || r.p.length < 4) continue;
+      if (!mainRoadKinds.has(r.k) || r.p.length < 4) continue;
       const half = Math.max(2.2, (r.w || 5.5) * 0.5);
       let dist = 0;
       for (let i = 0; i < r.p.length - 2; i += 2) {
         const ax = r.p[i], az = r.p[i + 1];
         const bx = r.p[i + 2], bz = r.p[i + 3];
-        if (Math.abs(ax) > 1650 && Math.abs(bx) > 1650) continue;
-        if (Math.abs(az) > 1250 && Math.abs(bz) > 1250) continue;
+        if (Math.abs(ax) > 1750 && Math.abs(bx) > 1750) continue;
+        if (Math.abs(az) > 1350 && Math.abs(bz) > 1350) continue;
         const dx = bx - ax, dz = bz - az;
         const len = Math.hypot(dx, dz) || 1;
         const nxv = -dz / len, nzv = dx / len;
@@ -135,7 +257,7 @@ export async function loadDaLatRealMap(url = './data/dalat.json') {
       group.add(rm);
     }
 
-    // 4) Real buildings merged into one fast colored BufferGeometry (skipping plaza center around Lam Vien)
+    // 4) Real buildings merged into one fast colored BufferGeometry, clearing all detailed landmark footprints
     const bPos = [], bCol = [], bIdx = [];
     const palette = ['#f0dfc0', '#e8ccb0', '#e4d8c5', '#d9c3ae', '#f4ebd6', '#d8cfd0'].map(c => new THREE.Color(c));
     const roofPal = ['#a8462c', '#8c3d2e', '#6f4f3f', '#5a6168'].map(c => new THREE.Color(c));
@@ -143,16 +265,29 @@ export async function loadDaLatRealMap(url = './data/dalat.json') {
       const b = bld[bi];
       const pts = b.p;
       if (pts.length < 6) continue;
-      // Compute center to check bounds & base elevation
       let cx = 0, cz = 0;
+      let minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9, minH = 1e9;
       const n = pts.length / 2;
-      for (let i = 0; i < pts.length; i += 2) { cx += pts[i]; cz += pts[i + 1]; }
+      for (let i = 0; i < pts.length; i += 2) {
+        const px = pts[i], pz = pts[i + 1];
+        cx += px; cz += pz;
+        if (px < minX) minX = px;
+        if (px > maxX) maxX = px;
+        if (pz < minZ) minZ = pz;
+        if (pz > maxZ) maxZ = pz;
+        const eh = heightAt(px, pz);
+        if (eh < minH) minH = eh;
+      }
       cx /= n; cz /= n;
-      // Leave room for detailed Lam Vien Square sculptures & vendors
-      if (Math.hypot(cx - 11, cz - 321) < 58) continue;
+      if (isClearedLandmark(cx, cz)) continue;
       if (inLake(cx, cz)) continue;
-      const base = heightAt(cx, cz) - 1.2; // embed foundation slightly into sloped hills
-      const top = base + b.h + 1.2;
+
+      // Register in spatial collision grid
+      insertBox(bldGrid, { x0: minX, x1: maxX, z0: minZ, z1: maxZ });
+
+      // Embed foundation below the lowest footprint corner so hillside houses never float
+      const base = minH - 1.8;
+      const top = heightAt(cx, cz) + b.h;
       const wc = palette[bi % palette.length];
       const rc = roofPal[bi % roofPal.length];
       // Walls
@@ -165,7 +300,7 @@ export async function loadDaLatRealMap(url = './data/dalat.json') {
         for (let q = 0; q < 4; q++) bCol.push(wc.r, wc.g, wc.b);
         bIdx.push(k, k + 1, k + 2, k, k + 2, k + 3);
       }
-      // Simple flat/fan roof cap
+      // Roof cap
       const kc = bPos.length / 3;
       bPos.push(cx, top, cz); bCol.push(rc.r, rc.g, rc.b);
       for (let i = 0; i < n; i++) {
@@ -187,7 +322,7 @@ export async function loadDaLatRealMap(url = './data/dalat.json') {
         bg,
         new THREE.MeshStandardMaterial({ map: texPlaster, vertexColors: true, roughness: 0.88, side: THREE.DoubleSide })
       );
-      bm.castShadow = false; // keep frame rates high on phones
+      bm.castShadow = false;
       bm.receiveShadow = true;
       group.add(bm);
     }
@@ -237,5 +372,5 @@ export async function loadDaLatRealMap(url = './data/dalat.json') {
     }
   }
 
-  return { data, meta, heightAt, inLake, build3D, draw2D };
+  return { data, meta, heightAt, inLake, nearRoad, roadNameAt, inBuilding, resolveBuildings, build3D, draw2D };
 }

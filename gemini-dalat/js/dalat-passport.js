@@ -1,5 +1,6 @@
 // Hộ chiếu Đà Lạt: đóng dấu 9 địa danh thật kèm bài giới thiệu ngắn có trích nguồn.
 // Lưu tiến độ cục bộ theo khóa dalat.visited; không gắn voucher hay hiện vật thật.
+// Tuân thủ 2-specs.md: nút "Chỉ đường" mở bản đồ ghim mục tiêu; "Đến ngay" chỉ dành cho Premium.
 
 export const DALAT_STORIES = {
   'lam-vien': {
@@ -57,10 +58,13 @@ const CSS = `
 #dl-pass article.ok .badge{background:#2f8a5b;color:#fff}
 #dl-pass p{margin:6px 0 4px;font-size:13.5px;line-height:1.45}
 #dl-pass small{display:block;font-size:12px;color:#687a7e}
-#dl-pass .go{margin-top:8px;min-height:34px;padding:0 12px;border-radius:8px;border:0;background:#1c5fa8;color:#fff;font-weight:700;font-size:13px;cursor:pointer}
+#dl-pass .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+#dl-pass .go,#dl-pass .jump{min-height:34px;padding:0 12px;border-radius:8px;border:0;font-weight:700;font-size:13px;cursor:pointer}
+#dl-pass .go{background:#1c5fa8;color:#fff}
+#dl-pass .jump{background:#e8dec6;color:#334950}
 `;
 
-export function createDaLatPassport({ places, visited, onTeleport }) {
+export function createDaLatPassport({ places, visited, isPremium = () => false, onGuide, onTeleport }) {
   if (!document.getElementById('dl-pass-css')) {
     const st = document.createElement('style');
     st.id = 'dl-pass-css';
@@ -87,23 +91,34 @@ export function createDaLatPassport({ places, visited, onTeleport }) {
         <div class="row"><b>${p.n}</b><span class="badge">${ok ? 'Đã đóng dấu' : 'Chưa ghé'}</span></div>
         <p>${info.text}</p>
         <small>Nguồn: ${info.src}</small>
-        <button type="button" class="go" data-id="${p.id}">Đến ngay</button>
+        <div class="acts">
+          <button type="button" class="go" data-id="${p.id}">Chỉ đường</button>
+          <button type="button" class="jump" data-id="${p.id}">${isPremium() ? 'Đến ngay' : 'Đến ngay (Premium)'}</button>
+        </div>
       </article>`;
     }).join('');
     el.innerHTML = `<div>
       <header><h3>Hộ chiếu Đà Lạt</h3><button type="button" class="x" aria-label="Đóng">×</button></header>
-      <p class="sum">Đã đóng dấu <strong>${doneCount}/${places.length}</strong> địa danh thật. Dấu chỉ để lưu kỷ niệm du lịch, không đổi quà thật.</p>
+      <p class="sum">Đã đóng dấu <strong>${doneCount}/${places.length}</strong> địa danh thật (+20.000 đ/dấu, thưởng mốc 5 &amp; 9 nơi). Dấu chỉ để lưu kỷ niệm du lịch, không đổi quà thật.</p>
       <div class="list">${rows}</div>
     </div>`;
   }
 
   el.onclick = e => {
     if (e.target === el || e.target.closest('.x')) { el.hidden = true; return; }
-    const b = e.target.closest('.go');
-    if (b) {
-      const p = places.find(q => q.id === b.dataset.id);
+    const g = e.target.closest('.go');
+    if (g) {
+      const p = places.find(q => q.id === g.dataset.id);
       el.hidden = true;
-      if (p) onTeleport?.(p);
+      if (p) onGuide?.(p);
+      return;
+    }
+    const j = e.target.closest('.jump');
+    if (j) {
+      const p = places.find(q => q.id === j.dataset.id);
+      if (!p) return;
+      if (isPremium()) { el.hidden = true; onTeleport?.(p); }
+      else onGuide?.(p, true);
     }
   };
 
