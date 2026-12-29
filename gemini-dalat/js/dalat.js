@@ -19,6 +19,8 @@ import { createDaLatAudio } from './dalat-audio.js';
 import { createDaLatStars } from './dalat-sao.js';
 import { createDaLatSliceOfLife, dalatSeasonFlowerPalette } from './dalat-doithuong.js';
 import { createDaLatQuests } from './dalat-nhiemvu.js';
+import { createDaLatExperiences } from './dalat-trai-nghiem.js';
+import { AudioPlus } from './voice.js';
 import { Smooth } from './muot.js';
 
 const PROFILE = CITY_PROFILES.dalat;
@@ -847,6 +849,10 @@ export async function startDaLat({ $, scene, camera, renderer, sun, hemi, me, mi
     root, heightAt, realMap, store, sound, toast, addMoney, addHealth, me, cam, coarse,
     onEvent: (ev, payload) => quests.notify(ev, payload),
   });
+  const exp = createDaLatExperiences({
+    root, heightAt, realMap, profile: PROFILE, store, sound, dlAudio, toast, addMoney, me, cam,
+    onEvent: (ev, payload) => quests.notify(ev, payload),
+  });
 
   // ---------- Unified #air HUD Chip (identical to Vung Tau & all future cities) ----------
   const airChip = mountAirChip(() => {
@@ -1057,6 +1063,9 @@ export async function startDaLat({ $, scene, camera, renderer, sun, hemi, me, mi
   const actSpan = actBtn?.querySelector('span');
   if (actBtn) {
     actBtn.onclick = () => {
+      if (exp.isCloudMode) { exp.exitCloudHunt(); return; }
+      if (exp.isOnTrain) { exp.exitTrain(); return; }
+      if (exp.isRidingCarriage) { exp.exitCarriage(); return; }
       if (slice.isBoating) { slice.exitBoat(); return; }
       if (activeRide) { dismountRide(); return; }
       activePrompt?.action();
@@ -1101,13 +1110,8 @@ export async function startDaLat({ $, scene, camera, renderer, sun, hemi, me, mi
         sound.chime?.();
         toast(`Đã đặt Home Đà Lạt tại: ${home.n}`);
       }],
-      ['skyb', 'M4 16a4 4 0 0 1 1-7.8A5.5 5.5 0 0 1 16 7a3.5 3.5 0 0 1 3 6.5H4z', 'Săn mây', () => {
-        const idx = (PROFILE.skySpots.findIndex(s => s.id === skySpotId) + 1) % PROFILE.skySpots.length;
-        const s = PROFILE.skySpots[idx];
-        skySpotId = s.id;
-        store.set('dalat.skySpot', skySpotId);
-        quests.notify('sky_spot', { id: s.id });
-        toast(`Điểm đón sáng 05:00: ${s.n} — ${s.desc}`);
+      ['skyb', 'M4 16a4 4 0 0 1 1-7.8A5.5 5.5 0 0 1 16 7a3.5 3.5 0 0 1 3 6.5H4z', 'Săn mây 05:00', () => {
+        exp.openCloudHunt(skySpotId);
       }],
       ['moodb', 'M12 3v2M12 19v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M3 12h2M19 12h2M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z', 'Thời tiết', () => {
         applyMood(moodIdx + 1);
@@ -1186,7 +1190,9 @@ export async function startDaLat({ $, scene, camera, renderer, sun, hemi, me, mi
     };
   }
 
-  // ---------- Smooth (muot.js) Adaptive Quality + Crash Guard + Dev FPS Overlay ----------
+  // ---------- Shared AudioPlus (BGM + 3-Region Voice) & Smooth (muot.js) ----------
+  const audioPlus = new AudioPlus({ store, sound, toast, me, G: G || { mode: 'play' }, get sky() { return { h: gameTime().h }; } });
+  if (G) G.audio = audioPlus;
   if (G && LEVEL && setLevel && level) {
     G.world = { root, sea: { material: { uniforms: { d: { value: 0.002 } } } } };
     G.muot = new Smooth({ G, W: G.world, renderer, camera, store, coarse, LEVEL, setLevel, level });
@@ -1198,6 +1204,7 @@ export async function startDaLat({ $, scene, camera, renderer, sun, hemi, me, mi
   addEventListener('keydown', e => {
     if ($('#title') && !$('#title').hidden) return;
     if (e.code === 'Escape') {
+      if (exp.isCloudMode) { exp.exitCloudHunt(); return; }
       if (passport.isOpen) { passport.close(); return; }
       if (stars.isOpen) { stars.close(); return; }
       if (quests.isOpen) { quests.close(); return; }
@@ -1211,7 +1218,14 @@ export async function startDaLat({ $, scene, camera, renderer, sun, hemi, me, mi
     if (e.code === 'KeyM') { openMap(!mapOpen); return; }
     if (mapOpen) return;
     if (e.code === 'KeyV') { firstPerson = !firstPerson; toast(firstPerson ? 'Góc nhìn thứ nhất' : 'Góc nhìn thứ ba'); }
-    else if (e.code === 'KeyE') { if (slice.isBoating) slice.exitBoat(); else if (activeRide) dismountRide(); else if (activePrompt) activePrompt.action(); }
+    else if (e.code === 'KeyE') {
+      if (exp.isCloudMode) exp.exitCloudHunt();
+      else if (exp.isOnTrain) exp.exitTrain();
+      else if (exp.isRidingCarriage) exp.exitCarriage();
+      else if (slice.isBoating) slice.exitBoat();
+      else if (activeRide) dismountRide();
+      else if (activePrompt) activePrompt.action();
+    }
     else if (e.code === 'KeyQ') {
       if (Math.hypot(me.x - 11, me.z - 324) < 16) {
         dogSpinT = 2.4;
@@ -1313,6 +1327,8 @@ export async function startDaLat({ $, scene, camera, renderer, sun, hemi, me, mi
     const curMood = MOODS[moodIdx];
     stars.update(dt, tmp, wearMode);
     slice.update(dt, { hour: gameTime().h, temp: tmp, rain: curMood.rain, night: curMood.night });
+    exp.update(dt);
+    if (started) audioPlus.tick?.(dt);
 
     for (const rc of roadCars) {
       const N = rc.pts.length - 1;
@@ -1440,15 +1456,23 @@ export async function startDaLat({ $, scene, camera, renderer, sun, hemi, me, mi
         if (gd < 35) { toast(`Đã tới ${guideTarget.n}!`); clearGuide(); }
       }
 
-      // Action prompt on standard #act button (vendors, dogs, 20 stars, slice-of-life, boat/ride exit)
+      // Action prompt on standard #act button (vendors, dogs, 20 stars, slice-of-life, experiences)
       let bestAct = null, bd = 1e9;
-      if (!activeRide && !droneOn && !slice.isBoating) {
-        const allActs = [...interactables, ...(stars.getInteractables() || []), ...(slice.getInteractables() || [])];
+      if (!activeRide && !droneOn && !slice.isBoating && !exp.isBusy) {
+        const allActs = [...interactables, ...(stars.getInteractables() || []), ...(slice.getInteractables() || []), ...(exp.getInteractables() || [])];
         for (const it of allActs) { const d = Math.hypot(it.x - me.x, it.z - me.z); if (d < it.r && d < bd) { bd = d; bestAct = it; } }
       }
       activePrompt = bestAct;
       if (actBtn) {
-        if (slice.isBoating) {
+        if (exp.isCloudMode) {
+          actBtn.hidden = true;
+        } else if (exp.isOnTrain) {
+          actBtn.hidden = false; delete actBtn.dataset.i;
+          if (actSpan) actSpan.textContent = 'Xuống toa tàu cổ (E)';
+        } else if (exp.isRidingCarriage) {
+          actBtn.hidden = false; delete actBtn.dataset.i;
+          if (actSpan) actSpan.textContent = 'Xuống xe ngựa (E)';
+        } else if (slice.isBoating) {
           actBtn.hidden = false;
           delete actBtn.dataset.i;
           if (actSpan) actSpan.textContent = 'Trả thuyền lên bờ (E)';
@@ -1472,6 +1496,8 @@ export async function startDaLat({ $, scene, camera, renderer, sun, hemi, me, mi
       const a = 0.6 + t * 0.04;
       camera.position.set(11 + Math.sin(a) * 240, 82, 321 + Math.cos(a) * 220);
       camera.lookAt(-120, 8, -40);
+    } else if (exp.applyCamera(camera)) {
+      // handled by Cloud Hunt / Vintage Train / Horse Carriage
     } else if (droneOn) {
       camera.position.set(dronePos.x, dronePos.y, dronePos.z);
       camera.lookAt(
@@ -1524,7 +1550,7 @@ export async function startDaLat({ $, scene, camera, renderer, sun, hemi, me, mi
   requestAnimationFrame(loop);
   window.__dalat = {
     PROFILE, DALAT_PLACES, MOODS, realMap, me, cam,
-    passport, dlAudio, stars, slice, quests,
+    passport, dlAudio, stars, slice, quests, exp, audioPlus,
     teleportTo, applyMood, openMap, heightAt, interactables, coldRefs,
     summonMyVehicle, dismountRide, toggleDrone, setGuide, clearGuide,
     get money() { return money; },

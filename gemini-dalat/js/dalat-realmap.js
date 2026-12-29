@@ -399,5 +399,91 @@ export async function loadDaLatRealMap(url = './data/dalat.json') {
     }
   }
 
-  return { data, meta, heightAt, inLake, nearRoad, roadNameAt, inBuilding, resolveBuildings, build3D, draw2D };
+  // Optional dynamic 880m chunk streamer for Band 2/3 expansion (Đèo Prenn, Tuyền Lâm, Làng Cù Lần)
+  function attachChunkStreamer(parentGroup, indexData, { baseUrl = './data/dalat-ext/', texPlaster, texAsphalt } = {}) {
+    if (!indexData?.chunks?.length) return { stream() {} };
+    const loaded = new Map();
+    const loading = new Set();
+    const bMat = new THREE.MeshStandardMaterial({ map: texPlaster, color: '#eadcc3', roughness: 0.88, side: THREE.DoubleSide });
+    const rMat = new THREE.MeshStandardMaterial({ map: texAsphalt, color: '#6b7278', roughness: 0.86, side: THREE.DoubleSide });
+
+    async function loadOne(ch) {
+      if (loaded.has(ch.id) || loading.has(ch.id)) return;
+      loading.add(ch.id);
+      try {
+        const resp = await fetch(`${baseUrl}${ch.file}`);
+        if (!resp.ok) return;
+        const raw = await resp.json();
+        const grp = new THREE.Group();
+        grp.name = `dalat-chunk-${ch.id}`;
+        // Lightweight road ribbons in chunk
+        if (raw.roads?.length) {
+          const rPos = [], rIdx = [];
+          for (const r of raw.roads) {
+            if (!r.p || r.p.length < 4) continue;
+            const half = Math.max(2.0, (r.w || 5) * 0.5);
+            for (let i = 0; i < r.p.length - 2; i += 2) {
+              const ax = r.p[i], az = r.p[i + 1], bx = r.p[i + 2], bz = r.p[i + 3];
+              const dx = bx - ax, dz = bz - az, len = Math.hypot(dx, dz) || 1;
+              const nxv = -dz / len, nzv = dx / len;
+              const ay = heightAt(ax, az) + 0.3, by = heightAt(bx, bz) + 0.3;
+              const k = rPos.length / 3;
+              rPos.push(ax + nxv * half, ay, az + nzv * half, ax - nxv * half, ay, az - nzv * half, bx + nxv * half, by, bz + nzv * half, bx - nxv * half, by, bz - nzv * half);
+              rIdx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3);
+            }
+          }
+          if (rIdx.length) {
+            const rg = new THREE.BufferGeometry();
+            rg.setAttribute('position', new THREE.Float32BufferAttribute(rPos, 3));
+            rg.setIndex(rIdx); rg.computeVertexNormals();
+            grp.add(new THREE.Mesh(rg, rMat));
+          }
+        }
+        // Lightweight buildings in chunk
+        if (raw.bld?.length) {
+          const bPos = [], bIdx = [];
+          for (const b of raw.bld) {
+            const pts = b.p; if (!pts || pts.length < 6) continue;
+            let cx = 0, cz = 0; const n = pts.length / 2;
+            for (let i = 0; i < pts.length; i += 2) { cx += pts[i]; cz += pts[i + 1]; }
+            cx /= n; cz /= n;
+            const base = heightAt(cx, cz) - 1.5, top = base + (b.h || 6) + 1.5;
+            for (let i = 0; i < n; i++) {
+              const j = (i + 1) % n;
+              const k = bPos.length / 3;
+              bPos.push(pts[i * 2], base, pts[i * 2 + 1], pts[j * 2], base, pts[j * 2 + 1], pts[j * 2], top, pts[j * 2 + 1], pts[i * 2], top, pts[i * 2 + 1]);
+              bIdx.push(k, k + 1, k + 2, k, k + 2, k + 3);
+            }
+          }
+          if (bIdx.length) {
+            const bg = new THREE.BufferGeometry();
+            bg.setAttribute('position', new THREE.Float32BufferAttribute(bPos, 3));
+            bg.setIndex(bIdx); bg.computeVertexNormals();
+            grp.add(new THREE.Mesh(bg, bMat));
+          }
+        }
+        parentGroup.add(grp);
+        loaded.set(ch.id, grp);
+      } catch { /* ignore unavailable ext chunk */ }
+      finally { loading.delete(ch.id); }
+    }
+
+    return {
+      stream(px, pz, radius = 1400) {
+        for (const ch of indexData.chunks) {
+          const d = Math.hypot((ch.cx || 0) - px, (ch.cz || 0) - pz);
+          const grp = loaded.get(ch.id);
+          if (d < radius) {
+            if (!grp) loadOne(ch);
+            else grp.visible = true;
+          } else if (grp && d > radius * 1.35) {
+            grp.visible = false;
+          }
+        }
+      },
+      loaded,
+    };
+  }
+
+  return { data, meta, heightAt, inLake, nearRoad, roadNameAt, inBuilding, resolveBuildings, build3D, draw2D, attachChunkStreamer };
 }
