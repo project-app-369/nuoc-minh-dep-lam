@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { Geo, rgb, at } from './geo.js';
 import { sharedMaterial } from './models.js';
+import { addFoliageCushion, addLeafBlade, addFlowerTuft, addBlossom, BLOOM_PALETTE } from './hoa.js';
 import { HIDE } from './hunt-at.js';
 
 export const KIND = ['mấy chum sành', 'chiếc thuyền thúng dựng nghiêng', 'mấy chậu hoa giấy', 'chồng két nước ngọt', 'một bụi cây rậm', 'mấy sọt tre úp nón lá'];
@@ -12,9 +13,9 @@ const Cy = (a, b, h, s = 12) => new THREE.CylinderGeometry(a, b, h, s), Sp = (r,
 const DRAW = [ // +z is the side of the egg
   g => { for (const [x, z, s, c] of [[-.31, 0, 1, '#7a4526'], [.32, -.04, .92, '#5f3720'], [.02, -.36, .8, '#8d5630']]) { const k = rgb(c); g.add(Sp(.34), at(x, .36 * s, z, 0, 0, 0, s, s * 1.15, s), k).add(Cy(.2 * s, .27 * s, .2 * s), at(x, .78 * s, z), k).add(Cy(.24 * s, .24 * s, .05), at(x, .89 * s, z), rgb('#c9a06a')); } },
   g => { const o = new THREE.SphereGeometry(.82, 18, 8, 0, 6.2832, 0, 1.25), i = o.clone(); i.scale(.95, .95, .95); const I = i.index.array; for (let k = 0; k < I.length; k += 3) [I[k], I[k + 1]] = [I[k + 1], I[k]]; i.computeVertexNormals(); const m = at(0, .72, .32, -1.25); g.add(o, m, rgb('#8a6a3a')).add(i, m, rgb('#c79a56')).add(new THREE.TorusGeometry(.78, .045, 6, 22).rotateX(Math.PI / 2).translate(0, .26, 0), m, rgb('#2f7f8f')); },
-  g => { for (const [x, z, s, c] of [[-.36, 0, 1, '#e0407f'], [.34, .02, .95, '#f2683c'], [0, -.3, 1.08, '#d63a9a']]) { g.add(Cy(.27 * s, .19 * s, .42, 10), at(x, .21, z), rgb('#b5583a')); for (const [u, v, w, r] of [[0, .62, 0, .3], [.14, .82, .06, .2], [-.15, .78, -.05, .21], [.02, .98, 0, .15]]) g.add(new THREE.IcosahedronGeometry(r * s, 1), at(x + u * s, v, z + w), rgb(v > .7 ? c : '#4c7d38')); } },
+  g => { for (const [x, z, s, c, sd] of [[-.36, 0, 1, '#e0407f', 11], [.34, .02, .95, '#f2683c', 23], [0, -.3, 1.08, '#d63a9a', 37]]) { g.add(Cy(.27 * s, .19 * s, .42, 10), at(x, .21, z), rgb('#b5583a')).add(Cy(.285 * s, .27 * s, .06, 10), at(x, .42, z), rgb('#c86b4a')); addFoliageCushion(g, x, .38, z, .28 * s, .28 * s, .24 * s, sd); addFlowerTuft(g, x, .42, z, 1.08 * s, rgb(c), sd); } },
   g => { const C = ['#d8342b', '#e9b93c', '#2c6fa8', '#3c8d5f']; let n = 0; for (const [x, z, h, a] of [[-.33, 0, 3, .06], [.33, -.02, 2, -.09], [.05, -.4, 2, .3]]) for (let k = 0; k < h; k++, n++) { const c = rgb(C[n * 3 % 4]); g.add(Bx(.62, .27, .42), at(x, .15 + k * .29, z, 0, a + k * .05), c).add(Bx(.54, .03, .34), at(x, .3 + k * .29, z, 0, a), rgb('#26323a')); } },
-  g => { for (const [x, y, z, r, c] of [[-.36, .34, 0, .42, '#4a7a33'], [.36, .32, -.02, .42, '#5d8f3a'], [0, .52, -.12, .46, '#548a37'], [0, .3, -.42, .4, '#3f6d2e'], [.2, .75, -.1, .22, '#6a9c42'], [-.24, .7, -.06, .24, '#5d8f3a']]) g.add(new THREE.IcosahedronGeometry(r, 1), at(x, y, z, r * 9, x * 7), rgb(c)); },
+  g => { for (const [x, y, z, r, s] of [[-.34, 0, 0, .44, .3], [.34, 0, -.02, .42, 1.1], [0, .1, -.14, .48, 2.2], [0, 0, -.42, .4, 3.1]]) { addFoliageCushion(g, x, y, z, r, r, r * 1.18, s); for (let i = 0; i < 4; i++) addLeafBlade(g, x, y + r * .55, z, s + i * 1.57, .45, .34, .11); } for (let i = 0; i < 5; i++) { const a = i * 1.257; addBlossom(g, Math.cos(a) * .3, .52 + (i % 2) * .12, -.12 + Math.sin(a) * .25, .11, 5, a, BLOOM_PALETTE[i % BLOOM_PALETTE.length]); } },
   g => { for (const [x, z, h, hat] of [[-.34, 0, .62, 1], [.34, -.02, .5, 0], [.02, -.38, .7, 1]]) { g.add(Cy(.34, .25, h, 12), at(x, h / 2, z), rgb('#b98a4a')); for (const y of [.2, .55, .95]) g.add(new THREE.TorusGeometry(.27 + .08 * y, .022, 5, 14).rotateX(Math.PI / 2), at(x, h * y, z), rgb('#8d6430')); if (hat) g.add(new THREE.ConeGeometry(.4, .27, 16), at(x, h + .13, z), rgb('#f0dca6')); else g.add(Sp(.29, 10, 6), at(x, h, z, 0, 0, 0, 1, .5, 1), rgb('#d98a1f')); } },
 ];
 export class Hides {

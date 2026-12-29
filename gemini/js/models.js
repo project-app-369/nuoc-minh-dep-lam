@@ -13,6 +13,7 @@ const mesh = (g, m = mat) => { const o = new THREE.Mesh(g.build(), m); o.castSha
 export const BIKES = [{ id: 'evo', n: 'Máy điện' }, { id: 'dapdien', n: 'Đạp điện' }, { id: 'so', n: 'Xe số' }, { id: 'ga', n: 'Xe tay ga' }, { id: 'con', n: 'Xe côn tay' }, { id: 'cub', n: 'Xe cổ 50' }], CARS = [{ id: 'vf3', n: 'VF 3' }, { id: 'vf8', n: 'VF 8' }, { id: 'taxidien', n: 'Taxi điện' }, { id: 'xedien', n: 'Xe điện' }, { id: 'nho', n: 'Xe nhỏ' }, { id: 'suv', n: 'Gầm cao' }, { id: 'bantai', n: 'Bán tải' }, { id: 'mui', n: 'Mui trần' }];
 export const PAINTS = ['#c8232c', '#2c5da8', '#f4f0e4', '#3a3d42', '#3f7f6b', '#d98a1f', '#e58aa0', '#6fb7b0'];
 export { makeBike, makeCar, parkedBikeGeometry, parkedCarGeometry, vehicleMaterial } from './vehicles.js';
+export { medianHedgeGeometry, medianBloomGeometry, flowerMaterial } from './hoa.js';
 export { LOAD, addLoad } from './xeviet.js';
 export function makeKey(c) { // a key on a ring, with a tag in the colour of its vehicle
   const g = new Geo(), y = rgb('#f2c230'), T = (r, t, a) => new THREE.TorusGeometry(r, t, 7, 18); g.add(T(.13, .035), at(0, .62, 0), y).add(Bx(.055, .34, .05), at(0, .34, 0), y).add(Bx(.12, .05, .05), at(.07, .2, 0), y).add(Bx(.09, .05, .05), at(.06, .28, 0), y).add(T(.09, .012), at(0, .78, 0, 0, 1.2), rgb('#c3c7cb')).add(Bx(.17, .24, .035), at(.1, .92, 0, 0, 0, -.6), rgb(c)); const m = mesh(g, paint), o = new THREE.Group(); o.add(m);
@@ -49,7 +50,8 @@ export function treeGeometry() { // a spreading street tree: bàng, sao or phư�
 }
 export function bushFarGeometry() { return new Geo().add(Cy(.16, .22, 2.2, 3), at(0, 1.1, 0), rgb('#8a7a68')).add(blob(2.35, .3, 3.2, .1, .78, 0), null, rgb('#f2f2f2')).build(); }
 export function bushGeometry() { return new Geo().add(Cy(.14, .24, 2.4, 5), at(0, 1.1, 0), rgb('#8a7a68')).add(blob(2.2, 0, 3.3, 0, .74, 1), null, rgb('#ffffff')).add(blob(1.5, 1.3, 2.5, .6, .74, 1), null, rgb('#e6e6e6')).build(); }
-export function shrubGeometry() { return new Geo().add(blob(2.4, 0, 1.4, 0, .85, 1), null, rgb('#ffffff')).build(); }
+import { medianBloomGeometry as _medianBloom } from './hoa.js';
+export function shrubGeometry() { return _medianBloom(); }
 export function stallGeometry() { // a pavement food cart with its parasol and low plastic stools
   const g = new Geo(), st = rgb('#c9ced0'), w = rgb('#ffffff'), dk = rgb('#33363a'); g.add(Bx(1.25, .62, .6), at(0, .72, 0), w).add(Bx(1.3, .04, .66), at(0, 1.05, 0), st).add(Bx(.6, .4, .5), at(-.3, 1.28, 0), rgb('#a9c4cc')).add(Bx(.64, .04, .54), at(-.3, 1.5, 0), st).add(Cy(.17, .15, .26, 12), at(.36, 1.2, 0), st);
   for (const [x, z] of [[-.5, .32], [.5, .32], [-.5, -.32], [.5, -.32]]) g.add(Cy(.17, .17, .05, 12), at(x, .2, z, 0, 0, Math.PI / 2), dk); g.add(Cy(.025, .025, 2.4, 6), at(0, 1.3, -.2), st).add(new THREE.ConeGeometry(1.25, .42, 10, 1, true), at(0, 2.5, -.2), w).add(new THREE.ConeGeometry(1.24, .40, 10, 1, true).scale(1, -1, 1), at(0, 2.48, -.2, Math.PI), w);

@@ -1,0 +1,4 @@
+All from ambientCG (https://ambientcg.com), licence CC0 1.0. Reduced to 512 px webp.
+leather_n.webp  Leather037, NormalGL
+fabric_n.webp   Fabric030, NormalGL
+Everything else on the vehicles is drawn in code.

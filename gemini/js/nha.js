@@ -9,14 +9,22 @@ const D = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), Bx = (x, y, z) => new THRE
 const SVG = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5.500 9.500V21h13V9.500M10 21v-6h4v6"/></svg>`;
 export class Home {
   constructor(A) {
-    this.A = A; const h = A.store.get('home', null); this.at = h && Number.isFinite(h.x) && Number.isFinite(h.z) ? h : null; this.t = 0; this.asked = 0;
+    this.A = A;
+    const cid = this.cityId();
+    const valid = h => h && Number.isFinite(h.x) && Number.isFinite(h.z) ? h : null;
+    const rawMap = A.store.get('homeByCity', null);
+    const byCity = rawMap && typeof rawMap === 'object' ? { ...rawMap } : {};
+    const legacy = valid(A.store.get('home', null));
+    if (!valid(byCity.vungtau) && legacy) { byCity.vungtau = legacy; A.store.set('homeByCity', byCity); }
+    this.at = valid(byCity[cid]); this.t = 0; this.asked = 0;
     const b = this.edit = document.createElement('button'); b.type = 'button'; b.className = 'alt'; b.id = 'homepick'; b.innerHTML = `${SVG}<span>Nhà</span>`; b.setAttribute('aria-label', 'Chọn vị trí nhà trên bản đồ'); b.onclick = () => { A.editLook(false); this.pick(); }; document.querySelector('#rand').after(b);
   }
+  cityId() { return this.A.store?.get('city', 'vungtau') || 'vungtau'; }
   // ---------- choosing ----------
   spot(p) { // a doorstep on the edge of the nearest street or alley, on the side one pointed at
     const r = this.A.G.world.nearestRoad(p.x, p.z, true); if (!r) return null; const ux = Math.sin(r.a), uz = Math.cos(r.a), e = (p.x - r.x) * -uz + (p.z - r.z) * ux > 0 ? 1 : -1, q = r.r.w / 2 + Math.min(1.1, .5 + (r.r.sw || 0) * .5), n = r.r.n; return { kind: 'nha', x: r.x - uz * q * e, z: r.z + ux * q * e, a: Math.atan2(uz * e, -ux * e), n: n ? /^(Hẻm|Đường|Quốc)/.test(n) ? n : `Đường ${n}` : 'Một con hẻm nhỏ' };
   }
-  set(s) { this.at = { x: +s.x.toFixed(1), z: +s.z.toFixed(1), a: +s.a.toFixed(2), n: s.n, c: s.c ?? 1 }; this.A.store.set('home', this.at); for (const v of Object.values(this.A.G.mine || {})) if (v.kept) this.A.stow(v); this.hide(); }
+  set(s) { this.at = { x: +s.x.toFixed(1), z: +s.z.toFixed(1), a: +s.a.toFixed(2), n: s.n, c: s.c ?? 1 }; const cid = this.cityId(), rawMap = this.A.store.get('homeByCity', null), byCity = rawMap && typeof rawMap === 'object' ? { ...rawMap } : {}; byCity[cid] = this.at; this.A.store.set('homeByCity', byCity); if (cid === 'vungtau') this.A.store.set('home', this.at); for (const v of Object.values(this.A.G.mine || {})) if (v.kept) this.A.stow(v); this.hide(); }
   pick(done, must, sub) { // the map opens; one tap moves the house, the button settles it. must: there is no way round choosing
     const A = this.A, now = this.at || this.spot(A.G.room || A.G.perch ? A.G.back || A.me : A.me); let last = now;
     A.pickMap({ title: this.at?.c ? 'Dời nhà tới đâu?' : 'Nhà của bạn ở đâu?', sub: sub || 'Bấm vào một chỗ trên bản đồ', btn: 'Ở đây', now, snap: p => last = this.spot(p) || last, text: s => s === now && this.at ? 'Nhà bạn đang ở đây' : 'Ngủ dậy là ở đây. Chỉ mình bạn thấy vị trí này', ok: s => { this.set({ ...s, c: 1 }); A.toast(`Nhà của bạn: ${s.n}`); A.sound.chime(); done?.(true); }, no: () => { if (must && !this.at?.c) { setTimeout(() => { A.toast('Chọn một chỗ làm nhà đã nhé'); this.pick(done, must, sub); }, 60); return; } done?.(false); } });
