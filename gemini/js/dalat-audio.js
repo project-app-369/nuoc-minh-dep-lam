@@ -82,10 +82,34 @@ export function createDaLatAudio() {
     });
   }
 
+  function playTrainWhistle() {
+    if (!on) return;
+    if (!started) start();
+    if (!ctx || !master) return;
+    const t0 = ctx.currentTime;
+    // Warm vintage steam-train dual-tone whistle
+    for (const [f, gainVal] of [[311.13, 0.14], [392.0, 0.12], [466.16, 0.08]]) {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(f * 0.96, t0);
+      osc.frequency.linearRampToValueAtTime(f, t0 + 0.18);
+      osc.frequency.setValueAtTime(f, t0 + 1.3);
+      osc.frequency.linearRampToValueAtTime(f * 0.94, t0 + 1.9);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(gainVal, t0 + 0.12);
+      g.gain.setValueAtTime(gainVal, t0 + 1.35);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 2.0);
+      osc.connect(g).connect(master);
+      osc.start(t0);
+      osc.stop(t0 + 2.05);
+    }
+  }
+
   function setEnabled(v) {
     on = !!v;
     if (master && ctx) master.gain.setTargetAtTime(on ? 0.45 : 0, ctx.currentTime, 0.15);
   }
 
-  return { start, update, ringBell, setEnabled, get enabled() { return on; } };
+  return { start, update, ringBell, playTrainWhistle, setEnabled, get enabled() { return on; } };
 }

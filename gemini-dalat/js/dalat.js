@@ -420,6 +420,17 @@ export async function startDaLat({ $, scene, camera, renderer, sun, hemi, me, mi
       peak.rotation.y = Math.PI / 4; peak.scale.set(1.0, 1.0, 1.45);
       peak.position.set(gx, 15.7, 0); g.add(peak);
     }
+    // Vintage steam locomotive & wooden coach parked at Ga Đà Lạt
+    const darkIron = new THREE.MeshStandardMaterial({ color: '#272b30', roughness: 0.45, metalness: 0.6 });
+    const coachWood = new THREE.MeshStandardMaterial({ color: '#784830', roughness: 0.78 });
+    const boiler = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 6.2, 12), darkIron);
+    boiler.rotation.z = Math.PI / 2; boiler.position.set(-7, 3.8, 12); g.add(boiler);
+    const cab = new THREE.Mesh(new THREE.BoxGeometry(2.8, 3.6, 2.8), darkIron);
+    cab.position.set(-11, 4.1, 12); g.add(cab);
+    const stack = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.44, 2.2, 8), darkIron);
+    stack.position.set(-4.6, 5.7, 12); g.add(stack);
+    const coach = new THREE.Mesh(new THREE.BoxGeometry(10.5, 3.3, 2.8), coachWood);
+    coach.position.set(4.5, 3.8, 12); g.add(coach);
     root.add(g);
     addBoxCollider(cx, cz, 10, 18);
   }
@@ -434,6 +445,45 @@ export async function startDaLat({ $, scene, camera, renderer, sun, hemi, me, mi
     const cap = new THREE.Mesh(new THREE.ConeGeometry(5.5, 9, 4), roofTileMat); cap.rotation.y = Math.PI / 4; cap.position.set(27, 41.5, 0); g.add(cap);
     root.add(g);
     addBoxCollider(cx, cz, 28, 7);
+  }
+
+  // 8) Crazy House — Biệt thự Hằng Nga (-1612, 796) — organic tree-trunk towers & sky bridges
+  {
+    const cx = -1612, cz = 796, by = heightAt(cx, cz) - 1.8;
+    const g = new THREE.Group(); g.position.set(cx, by, cz);
+    const barkMat = new THREE.MeshStandardMaterial({ map: texPlaster, color: '#8a6b52', roughness: 0.9 });
+    const mossMat = new THREE.MeshStandardMaterial({ color: '#58784c', roughness: 0.88 });
+    const t1 = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 6.2, 16, 10), barkMat); t1.position.set(-7, 8, 0); g.add(t1);
+    const t2 = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 5.4, 19, 10), barkMat); t2.position.set(7, 9.5, -3); g.add(t2);
+    const bridge = new THREE.Mesh(new THREE.BoxGeometry(15, 1.4, 2.6), barkMat); bridge.position.set(0, 11, -1.5); bridge.rotation.z = 0.14; g.add(bridge);
+    const dome = new THREE.Mesh(new THREE.DodecahedronGeometry(4.5, 1), mossMat); dome.position.set(7, 19.5, -3); g.add(dome);
+    root.add(g);
+    addCylCollider(cx - 7, cz, 6.5);
+    addCylCollider(cx + 7, cz - 3, 5.8);
+  }
+
+  // 9) Dinh III — Dinh Bảo Đại (-1742, 1305) — yellow French Art Deco villa on pine hill
+  {
+    const cx = -1742, cz = 1305, by = heightAt(cx, cz) - 1.8;
+    const g = new THREE.Group(); g.position.set(cx, by, cz); g.rotation.y = 0.35;
+    const villaMat = new THREE.MeshStandardMaterial({ map: texPlaster, color: '#f2dea8', roughness: 0.84 });
+    const terrace = new THREE.Mesh(new THREE.BoxGeometry(34, 3.2, 18), plasterCream); terrace.position.y = 1.6; g.add(terrace);
+    const main = new THREE.Mesh(new THREE.BoxGeometry(28, 9.2, 14), villaMat); main.position.y = 7.6; g.add(main);
+    const wing = new THREE.Mesh(new THREE.BoxGeometry(10, 4.2, 12), villaMat); wing.position.set(-8, 14.1, 0); g.add(wing);
+    root.add(g);
+    addBoxCollider(cx, cz, 16, 10);
+  }
+
+  // 10) Nhà thờ Domaine de Marie (-1590, -918) — deep pink facade & steep Highland roof
+  {
+    const cx = -1590, cz = -918, by = heightAt(cx, cz) - 1.8;
+    const g = new THREE.Group(); g.position.set(cx, by, cz); g.rotation.y = 0.5;
+    const roseMat = new THREE.MeshStandardMaterial({ map: texPlaster, color: '#c86a72', roughness: 0.84 });
+    const nave = new THREE.Mesh(new THREE.BoxGeometry(15, 11.5, 28), roseMat); nave.position.y = 5.75; g.add(nave);
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(12.2, 9.5, 4), roofTileMat);
+    roof.rotation.y = Math.PI / 4; roof.scale.set(1.0, 1.0, 1.85); roof.position.y = 16.2; g.add(roof);
+    root.add(g);
+    addBoxCollider(cx, cz, 10, 15);
   }
 
   // World labels for landmarks inside currently loaded bounds
@@ -1188,6 +1238,7 @@ export async function startDaLat({ $, scene, camera, renderer, sun, hemi, me, mi
       if (streetName !== curZone) {
         curZone = streetName; $('#street').textContent = curZone;
         if (near?.id === 'nha-tho-con-ga') dlAudio.ringBell();
+        else if (near?.id === 'ga-da-lat') dlAudio.playTrainWhistle();
       }
       if (near && !visited.has(near.id)) {
         visited.add(near.id); store.set('dalat.visited', [...visited]);

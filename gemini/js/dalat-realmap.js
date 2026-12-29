@@ -6,13 +6,16 @@ function clamp(v, a, b) { return Math.min(b, Math.max(a, v)); }
 
 // Zones cleared of generic Overture building footprints where custom detailed landmarks stand
 const LANDMARK_CLEAR_ZONES = [
-  { x: 11, z: 321, r: 58 },    // Quảng trường Lâm Viên
-  { x: -512, z: 66, r: 24 },   // Thủy Tạ
-  { x: -839, z: -100, r: 34 }, // Chợ Đà Lạt
-  { x: -860, z: 575, r: 30 },  // Nhà thờ Con Gà
-  { x: 1056, z: -11, r: 30 },  // Ga Đà Lạt
-  { x: 1133, z: -310, r: 38 }, // Cao đẳng Sư phạm Đà Lạt
-  { x: 359, z: -763, r: 42 },  // Vườn hoa TP Đà Lạt
+  { x: 11, z: 321, r: 58 },      // Quảng trường Lâm Viên
+  { x: -512, z: 66, r: 24 },     // Thủy Tạ
+  { x: -839, z: -100, r: 34 },   // Chợ Đà Lạt
+  { x: -860, z: 575, r: 30 },    // Nhà thờ Con Gà
+  { x: 1056, z: -11, r: 32 },    // Ga Đà Lạt + đầu máy hơi nước
+  { x: 1133, z: -310, r: 38 },   // Cao đẳng Sư phạm Đà Lạt
+  { x: 359, z: -763, r: 42 },    // Vườn hoa TP Đà Lạt
+  { x: -1612, z: 796, r: 30 },   // Crazy House (Biệt thự Hằng Nga)
+  { x: -1742, z: 1305, r: 34 },  // Dinh III (Bảo Đại)
+  { x: -1590, z: -918, r: 30 },  // Nhà thờ Domaine de Marie
 ];
 
 function distSegSq(px, pz, ax, az, bx, bz) {
