@@ -301,6 +301,7 @@ export class EverydayLife {
       A.me.doll.emote('vo', 'vui');
       s.people[1]?.p.emote('mung', 'vui');
       A.kit().pay(10000, 'Chúc phúc cặp đôi');
+      A.audio?.sfx('heart');
       A.sound.chime();
       A.toast('Cặp đôi hạnh phúc rạng rỡ! Chúc hai bạn trăm năm hạnh phúc');
       A.bubble(s.people[1], 'Cảm ơn bạn nhiều nha! Mời đám cưới sau nhé!');
@@ -309,6 +310,7 @@ export class EverydayLife {
       A.me.doll.emote('anh', 'vui');
       s.people[0]?.p.emote('vay', 'vui');
       s.people[1]?.p.emote('vay', 'vui');
+      A.audio?.sfx('shutter');
       A.sound.chime();
       A.toast('Bạn chúc mừng cô dâu chú rể — ảnh cưới thêm rạng rỡ!');
       A.bubble(s.people[1], 'Cảm ơn bạn nhé!');
@@ -317,6 +319,7 @@ export class EverydayLife {
       s.people[0]?.p.setMood('vui');
       s.people[1]?.p.setMood('vui');
       A.me.doll.emote('noi', 'vui');
+      A.audio?.sfx('heart');
       A.sound.chime();
       A.bubble(s.people[0], 'Thôi nể bạn nói đỡ, em tha đó!');
       A.toast('Bạn giúp cặp đôi làm hòa!');
@@ -324,7 +327,7 @@ export class EverydayLife {
       A.me.doll.emote('vay', 'vui');
       A.health()?.restore(6, 'Vuốt ve cún cưng — tâm trạng vui vẻ (+6% sức khỏe)');
       A.bubble(s.people[0], 'Nó thích bạn lắm kìa!');
-      A.sound.blip(680, 0, .09, 'sine', .08);
+      A.audio?.sfx('dog');
     } else if (k === 'rong') {
       const K = A.kit();
       if (K.money < 10000) { A.toast('Bạn không đủ 10.000đ để mua hàng rong'); return; }
@@ -332,7 +335,8 @@ export class EverydayLife {
       A.me.doll.emote('chao', 'vui');
       A.health()?.restore(18, 'Ăn vặt hàng rong ngon lành (+18% sức khỏe)');
       A.bubble(s.people[0], 'Cảm ơn con ủng hộ cô nha! Ngon miệng nghe!');
-      A.sound.chime();
+      A.audio?.sfx('coin');
+      setTimeout(() => A.audio?.sfx('eat'), 180);
     }
   }
 
