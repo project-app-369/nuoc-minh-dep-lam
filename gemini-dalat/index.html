@@ -205,6 +205,69 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;align-items
   <div class="mapb"><button type="button" id="mapx" aria-label="Đóng bản đồ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><button type="button" id="zin" aria-label="Phóng to"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" id="zout" aria-label="Thu nhỏ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button><button type="button" id="zme" aria-label="Vị trí của bạn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button><button type="button" id="zall" aria-label="Xem cả thành phố"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
   <div id="dest" hidden><b></b><small></small><p></p><div><button type="button" class="go" id="go2">Chỉ đường</button><button type="button" class="alt" id="go3">Tự đi tới</button><button type="button" class="alt" id="go4">Gọi xe</button><button type="button" class="alt" id="jump">Đến ngay</button><button type="button" class="go" id="goask">Chọn</button></div></div><div id="asktop" hidden><b></b><span></span></div></div>
 
+<style>
+#splash{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:24px;background:radial-gradient(circle at 50% 28%,#21596e 0%,#0f3240 68%,#081c26 100%);color:#fff6df;transition:opacity .35s ease,visibility .35s ease}
+#splash.dl{background:radial-gradient(circle at 50% 28%,#2f5b58 0%,#18393b 68%,#0c2023 100%)}
+#splash.done{opacity:0;visibility:hidden;pointer-events:none}
+#splash .card{width:min(420px,100%);text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px}
+#splash .emblem{width:76px;height:76px;border-radius:20px;background:rgba(255,246,223,.1);border:1.5px solid rgba(255,246,223,.28);display:grid;place-items:center;box-shadow:0 12px 32px rgba(0,0,0,.35)}
+#splash .emblem svg{width:46px;height:46px}
+#splash .tag{display:inline-flex;align-items:center;padding:4px 12px;border-radius:999px;background:rgba(255,214,122,.18);border:1px solid rgba(255,214,122,.45);color:#ffe49c;font:700 12.5px/1.2 "Be Vietnam Pro",system-ui,sans-serif;letter-spacing:.02em}
+#splash h2{margin:0;font:400 clamp(24px,6vw,32px)/1.15 "Dela Gothic One",system-ui,sans-serif;color:#fff7e6;text-shadow:0 2px 12px rgba(0,0,0,.35)}
+#splash .pwrap{width:100%;display:flex;flex-direction:column;gap:6px;margin-top:4px}
+#splash .prow{display:flex;justify-content:space-between;align-items:center;font:600 13px/1.3 "Be Vietnam Pro",system-ui,sans-serif;color:#e7f2f5}
+#splash .ptrack{width:100%;height:10px;border-radius:999px;background:rgba(255,255,255,.16);overflow:hidden}
+#splash .pfill{display:block;height:100%;width:4%;border-radius:999px;background:linear-gradient(90deg,#f5b942,#ffd978);transition:width .2s ease}
+#splash .tip{margin:6px 0 0;font:500 12.5px/1.45 "Be Vietnam Pro",system-ui,sans-serif;color:rgba(255,246,223,.76);max-width:340px}
+</style>
+<div id="splash" role="status" aria-live="polite" aria-label="Đang tải thành phố">
+  <div class="card">
+    <div class="emblem"><svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><circle cx="46" cy="18" r="8" fill="#ffd978"/><path d="M6 48q14-18 28-6 12-10 24 6v10H6z" fill="#4f9470"/><path d="M22 46l6-18 6 18zM36 46l5-14 5 14z" fill="#23503f"/><path d="M6 52q12-4 24 0t28 0v6H6z" fill="#2b8ea8"/></svg></div>
+    <span class="tag" id="sp-city">Đang chuẩn bị</span>
+    <h2>Nước mình đẹp lắm</h2>
+    <div class="pwrap">
+      <div class="prow"><span id="sp-msg">Đang khởi tạo...</span><b id="sp-pct">4%</b></div>
+      <div class="ptrack"><span class="pfill" id="sp-bar"></span></div>
+    </div>
+    <p class="tip" id="sp-tip">Chỉ tải dữ liệu của thành phố bạn đang mở để vào game nhanh hơn.</p>
+  </div>
+</div>
+<script>
+(() => {
+  const sp = document.getElementById('splash'), cityEl = document.getElementById('sp-city'), msgEl = document.getElementById('sp-msg'), pctEl = document.getElementById('sp-pct'), barEl = document.getElementById('sp-bar'), tipEl = document.getElementById('sp-tip');
+  let cid = new URLSearchParams(location.search).get('city') || '';
+  if (!cid) { try { cid = JSON.parse(localStorage.getItem('baitruoc-gemini.city') || localStorage.getItem('baitruoc.city') || '""') || ''; } catch {} }
+  const isDL = cid === 'dalat';
+  if (isDL) sp.classList.add('dl');
+  cityEl.textContent = isDL ? 'Thành phố Đà Lạt' : 'Thành phố Vũng Tàu';
+  const tips = isDL
+    ? ['Mở Bản đồ (M) để tìm 32 địa danh · Bấm 1/2 gọi xe · U bay Drone VR.', 'Bấm vào mục Săn mây 05:00 hoặc đạp vịt trên Hồ Xuân Hương để trải nghiệm phố núi.']
+    : ['Mở Bản đồ (M) để khám phá Vũng Tàu · Bấm 1/2 gọi xe · U bay Drone VR.', 'Mỗi thành phố chỉ tải dữ liệu riêng khi bạn chọn đến đó.'];
+  tipEl.textContent = tips[Math.floor(Date.now() / 5000) % tips.length];
+  let closed = false;
+  window.__bootSplash = {
+    set(text, p) {
+      if (closed) return;
+      const pct = Math.max(4, Math.min(100, Math.round((p || 0) * 100)));
+      if (text) msgEl.textContent = text;
+      pctEl.textContent = pct + '%';
+      barEl.style.width = pct + '%';
+      if (pct >= 100) setTimeout(() => window.__bootSplash.done(), 180);
+    },
+    done() {
+      if (closed) return;
+      closed = true;
+      sp.classList.add('done');
+      setTimeout(() => { sp.hidden = true; }, 380);
+    },
+  };
+  const bootEl = document.getElementById('boot');
+  if (bootEl && typeof MutationObserver !== 'undefined') {
+    const ob = new MutationObserver(() => { if (bootEl.hidden) { window.__bootSplash.done(); ob.disconnect(); } });
+    ob.observe(bootEl, { attributes: true, attributeFilter: ['hidden'] });
+  }
+})();
+</script>
 <div id="title"><div>
   <h1>Nước mình đẹp lắm</h1>
   <p>Vũng Tàu lúc hoàng hôn, từ mũi Nghinh Phong đến Ẹo Ông Từ. Đi bộ, chạy xe, làm quen với người trên phố.</p>
