@@ -1,0 +1,2 @@
+// Speed limits (km/h) that differ from the usual one, by street and class. From OpenStreetMap by way of Overture Maps. Made by tools/limits.py.
+export const POSTED = {"2 Tháng 9|primary": 80, "30|residential": 30, "Bà Triệu|tertiary": 40, "Hoàng Cầm|residential": 20, "Hoàng Hữu Nam|residential": 20, "Hạ Long|primary": 50, "Hẻm 444 Trần Phú|residential": 30, "Hẻm 86 Hoàng Hoa Thám|residential": 30, "Lương Văn Can|tertiary": 40, "Nguyễn Hữu Cảnh|tertiary": 60, "Pháo Đài|residential": 30, "Rạch Bà 1|tertiary": 60, "Tạ Uyên|residential": 50, "Vòng Xoay Xóm Vườn|secondary": 40};
