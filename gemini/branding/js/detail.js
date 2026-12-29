@@ -36,11 +36,11 @@ const loadTex = (url, out) => {
 
 // Layers: 0 dirt edge, 1 footpath, 2 lane, 3 main street, 4 flat pavement, 5 paint, 6 pavers, 7 kerb, 8 planting
 export function roadMaterial() {
-  const uAsphalt = loadTex('../tex/streets/asphalt.webp', { value: WHITE_PX });
-  const uFoot = loadTex('../tex/streets/footpath.webp', { value: WHITE_PX });
-  const uPaver = loadTex('../tex/streets/paver.webp', { value: WHITE_PX });
-  const uKerb = loadTex('../tex/streets/kerb.webp', { value: WHITE_PX });
-  const uGravel = loadTex('../tex/furniture/gravel.webp', { value: WHITE_PX });
+  const uAsphalt = loadTex('./tex/streets/asphalt.webp', { value: WHITE_PX });
+  const uFoot = loadTex('./tex/streets/footpath.webp', { value: WHITE_PX });
+  const uPaver = loadTex('./tex/streets/paver.webp', { value: WHITE_PX });
+  const uKerb = loadTex('./tex/streets/kerb.webp', { value: WHITE_PX });
+  const uGravel = loadTex('./tex/furniture/gravel.webp', { value: WHITE_PX });
   const m = new THREE.MeshLambertMaterial({ vertexColors: true });
   m.onBeforeCompile = s => {
     addPosition(s);
@@ -78,9 +78,9 @@ export function roadMaterial() {
 }
 // Ground: the regional picture plus real CC0 grass, beach sand and earth grain close to the eye.
 export function groundMaterial(map) {
-  const uGrass = loadTex('../tex/streets/grass.webp', { value: WHITE_PX });
-  const uSand = loadTex('../tex/streets/sand.webp', { value: WHITE_PX });
-  const uEarth = loadTex('../tex/streets/earth.webp', { value: WHITE_PX });
+  const uGrass = loadTex('./tex/streets/grass.webp', { value: WHITE_PX });
+  const uSand = loadTex('./tex/streets/sand.webp', { value: WHITE_PX });
+  const uEarth = loadTex('./tex/streets/earth.webp', { value: WHITE_PX });
   const m = new THREE.MeshLambertMaterial({ map });
   m.onBeforeCompile = s => {
     addPosition(s);
@@ -159,18 +159,20 @@ export function weather(G, y0) {
   for (let i = 0; i < l.length; i++) if (done[i]) { l[i] = done[i] === 2 ? LAYER.paving : LAYER.plaster; if (done[i] === 1 && p[i * 3 + 1] < y0 + .7) { c[i * 3] *= .74; c[i * 3 + 1] *= .72; c[i * 3 + 2] *= .7; } } return G;
 }
 export function wallMaterial() { // one material for every wall and roof: the texture is picked per vertex
-  const uPlaster = loadTex('../tex/buildings/plaster.webp', { value: WHITE_PX });
-  const uPlasterOld = loadTex('../tex/buildings/plaster_old.webp', { value: WHITE_PX });
-  const uTile = loadTex('../tex/buildings/roof_tile.webp', { value: WHITE_PX });
-  const uSheet = loadTex('../tex/buildings/corrugated.webp', { value: WHITE_PX });
-  const uSheetOld = loadTex('../tex/buildings/corrugated_old.webp', { value: WHITE_PX });
-  const uConc = loadTex('../tex/buildings/concrete_wall.webp', { value: WHITE_PX });
-  const uBrick = loadTex('../tex/buildings/brick_wall.webp', { value: WHITE_PX });
-  const uWallTile = loadTex('../tex/buildings/wall_tile.webp', { value: WHITE_PX });
-  const uWood = loadTex('../tex/furniture/wood.webp', { value: WHITE_PX });
+  const uPlaster = loadTex('./tex/buildings/plaster.webp', { value: WHITE_PX });
+  const uPlasterOld = loadTex('./tex/buildings/plaster_old.webp', { value: WHITE_PX });
+  const uTile = loadTex('./tex/buildings/roof_tile.webp', { value: WHITE_PX });
+  const uSheet = loadTex('./tex/buildings/corrugated.webp', { value: WHITE_PX });
+  const uSheetOld = loadTex('./tex/buildings/corrugated_old.webp', { value: WHITE_PX });
+  const uConc = loadTex('./tex/buildings/concrete_wall.webp', { value: WHITE_PX });
+  const uBrick = loadTex('./tex/buildings/brick_wall.webp', { value: WHITE_PX });
+  const uWallTile = loadTex('./tex/buildings/wall_tile.webp', { value: WHITE_PX });
+  const uWood = loadTex('./tex/furniture/wood.webp', { value: WHITE_PX });
   const n = WALLS.length, d = new Uint8Array(S * S * 4 * n), c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d', { willReadFrequently: true });
   WALLS.forEach((f, q) => { g.globalAlpha = 1; grime(g, q + 1); f(g); const s = g.getImageData(0, 0, S, S).data; for (let y = 0; y < S; y++) d.set(s.subarray(y * S * 4, (y + 1) * S * 4), (q * S + S - 1 - y) * S * 4); });
   const t = new THREE.DataArrayTexture(d, S, S, n); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true;
+  const bytes = d.byteLength;
+  t.onUpdate = () => { t.onUpdate = null; if (t.image?.data) { t.image = { width: S, height: S, depth: n, data: null }; window.__texFreedBytes = (window.__texFreedBytes || 0) + bytes; } };
   const m = new THREE.MeshLambertMaterial({ vertexColors: true });
   m.onBeforeCompile = s => {
     addPosition(s); s.uniforms.walls = { value: t };

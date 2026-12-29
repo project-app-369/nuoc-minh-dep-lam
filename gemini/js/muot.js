@@ -7,8 +7,18 @@ export class Smooth {
   constructor(A) {
     this.A = A; this.ways = []; this.D = []; this.J = []; this.wait = 3000; this.last = 0; this.n = 0; this.ban = new Map(); this.good = this.poor = this.dull = 0; this.hist = []; this.mins = []; this.min = []; this.slow = 0; A.G.scale = 1;
     const s = A.store.get('muot', ''); if (/^[pc]{0,10}$/.test(s)) this.ways = [...s].slice(0, -1); // start near where this device ended last time, one step up
+    // Crash guard: if the previous tab died without firing pagehide (< 10 min ago), start gently in lean mode.
+    const prevOpen = +A.store.get('dangmo', 0);
+    if (prevOpen && Date.now() - prevOpen < 600000 && A.G.quality === 'auto') {
+      this.ways = ['p', 'p', 'p', 'c'];
+      this.lean = true;
+    }
+    const beat = () => A.store.set('dangmo', Date.now());
+    beat();
+    this.beatId = setInterval(beat, 20000);
+    addEventListener('pagehide', () => { clearInterval(this.beatId); A.store.set('dangmo', 0); });
     const clip = A.G.clip; if (clip) { const grab = clip.grab.bind(clip); clip.grab = (c, t) => { if (!this.on() || !this.ways.length || clip.cur) grab(c, t); }; }
-    this.beams(); this.apply(); this.panel();
+    this.beams(); this.apply(); this.panel(); this.mountFps();
   }
   on() { return this.A.G.quality === 'auto'; }
   count(k) { return this.on() ? this.ways.filter(w => w === k).length : 0; }
@@ -32,6 +42,7 @@ export class Smooth {
     const live = (G.mode === 'play' || G.mode === 'talk') && !G.busy; if (!live || dt > 1000 || dt <= 0) { this.wait = Math.max(this.wait, 800); return; }
     this.hist.push([now, dt, js]); while (this.hist.length && now - this.hist[0][0] > 10000) this.hist.shift(); if (dt > 50) this.slow++; this.min.push(dt); if (!this.m0) this.m0 = now; if (now - this.m0 > 60000) { this.mins.push(Math.round(1000 / mid(this.min))); this.mins.splice(0, this.mins.length - 12); this.min = []; this.m0 = now; }
     if (this.test) { this.test.D.push(dt); this.test.J.push(js); if (now > this.test.end) this.report(); }
+    if (this.showFps && this.n % 15 === 0) this.drawFps();
     if (this.box && !this.box.hidden && this.n % 30 === 0) this.draw(); if (!this.on() || this.test) return; if (this.wait > 0) { this.wait -= dt; this.D = []; this.J = []; return; }
     this.D.push(dt); this.J.push(js); this.sum = (this.sum || 0) + dt; if (this.sum > 2000) { this.sum = 0; this.judge(mid(this.D), mid(this.J), now); this.D = []; this.J = []; }
   }
@@ -48,6 +59,38 @@ export class Smooth {
   // ---------- things too small to see from afar ----------
   beams() { this.B = []; const by = new Map(); for (const o of this.A.W.root.children) if (o.isMesh && o.material.isMeshBasicMaterial && o.material.transparent && o.geometry.parameters && o.matrixAutoUpdate) { (by.get(o.geometry) || by.set(o.geometry, []).get(o.geometry)).push(o); } for (const [g, L] of by) if (L.length > 4 && /Torus|Cylinder/.test(g.type)) { this.B.push(...L); for (const o of L) o.material.forceSinglePass = true; } } // the light rings at doors; one flat colour, so drawing back and front apart changes nothing
   near() { const c = this.A.camera.position; for (const o of this.B) { const d = Math.hypot(o.position.x - c.x, o.position.y - c.y, o.position.z - c.z); o.visible = d < (o.visible ? 270 : 250); } }
+  // ---------- developer FPS / refresh-rate overlay ----------
+  mountFps() {
+    this.showFps = !!this.A.store.get('dev_fps', 0);
+    const hud = this.fpsHud = document.createElement('div');
+    hud.id = 'fpshud';
+    hud.hidden = !this.showFps;
+    hud.style.cssText = 'position:fixed;z-index:55;right:10px;bottom:max(10px,env(safe-area-inset-bottom));padding:5px 9px;border-radius:8px;background:rgba(10,30,40,.82);color:#ffe69b;font:700 11.5px/1.35 ui-monospace,SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.35);white-space:pre';
+    document.body.append(hud);
+    const anchor = document.querySelector('#audset') || document.querySelector('#sound')?.closest('.row');
+    if (anchor && !document.getElementById('dev_fps')) {
+      const lbl = document.createElement('label');
+      lbl.htmlFor = 'dev_fps';
+      lbl.style.cssText = 'display:inline-flex;align-items:center;gap:6px;font-weight:600;cursor:pointer';
+      lbl.innerHTML = `<input type="checkbox" id="dev_fps" ${this.showFps ? 'checked' : ''}> Hiện FPS (Dev)`;
+      const cb = lbl.querySelector('input');
+      cb.onchange = () => {
+        this.showFps = cb.checked;
+        this.A.store.set('dev_fps', this.showFps ? 1 : 0);
+        hud.hidden = !this.showFps;
+        if (this.showFps) this.drawFps();
+      };
+      anchor.append(lbl);
+    }
+  }
+  drawFps() {
+    if (!this.showFps || !this.fpsHud) return;
+    const H = this.hist, D = H.map(h => h[1]), J = H.map(h => h[2]);
+    const m = mid(D), fps = m ? Math.round(1000 / m) : 0;
+    const freed = (((window.__vt3dFreedBytes || 0) + (window.__texFreedBytes || 0)) / 1048576).toFixed(1);
+    const info = this.A.renderer.info.render;
+    this.fpsHud.textContent = `${fps} FPS · ${m.toFixed(1)}ms (CPU ${mid(J).toFixed(1)}ms)\n${info.calls} calls · ${(info.triangles / 1e3).toFixed(0)}k tri · freed ${freed}MB`;
+  }
   // ---------- the hidden panel ----------
   panel() {
     const h = [...document.querySelectorAll('#menu h3')].find(e => e.textContent.trim() === 'Cài đặt'); let n = 0, t = 0; h?.addEventListener('click', e => { n = e.timeStamp - t < 900 ? n + 1 : 1; t = e.timeStamp; if (n >= 5) { n = 0; this.toggle(); } });
@@ -60,9 +103,10 @@ export class Smooth {
   start() { if (this.test) return; this.res = ''; this.test = { D: [], J: [], end: performance.now() + 30000 }; this.draw(); }
   report() { const { D, J } = this.test, s = D.reduce((a, b) => a + b, 0); this.test = null; this.res = `KẾT QUẢ 30 GIÂY\nTrung bình ${(D.length / s * 1000).toFixed(0)}, 1% chậm nhất ${(1000 / top(D, .99)).toFixed(0)} hình/giây\nKhựng trên 50 ms: ${D.filter(d => d > 50).length}, trên 100 ms: ${D.filter(d => d > 100).length}\nCPU giữa ${mid(J).toFixed(1)}, 95% ${top(J, .95).toFixed(1)} ms`; this.draw(); }
   draw() {
-    const { A } = this, G = A.G, R = A.renderer, i = R.info, H = this.hist, D = H.map(h => h[1]), J = H.map(h => h[2]), m = mid(D); this.row.style.display = this.test ? 'none' : 'flex'; if (this.test) { this.txt.textContent = `Đang đo, còn ${Math.max(0, Math.ceil((this.test.end - this.last) / 1000))} giây. Cứ chơi bình thường\n${m ? Math.round(1000 / m) : '-'} hình/giây`; return; } const cv = R.domElement, gl = R.getContext(); if (this.gpu === undefined) { const x = gl.getExtension('WEBGL_debug_renderer_info'); this.gpu = String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)).slice(0, 60); }
+    const { A } = this, G = A.G, R = A.renderer, i = R.info, H = this.hist, D = H.map(h => h[1]), J = H.map(h => h[2]), m = mid(D); this.row.style.display = this.test ? 'none' : 'flex'; if (this.test) { this.txt.textContent = `Đang đo, còn ${Math.max(0, Math.ceil((this.test.end - this.last) / 1000))} giây. Cứ chơi bình thường\n${m ? Math.round(1000 / m) : '-'} hình/giây`; return; } const cv = R.domElement, gl = R.getContext(); if (this.gpu === undefined) { const x = gl.getExtension('WEBGL_debug_renderer_info'); this.gpu = String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)).slice(0, 60); this.hasGpuTimer = !!gl.getExtension?.('EXT_disjoint_timer_query_webgl2'); }
     const os = (/(Android [\d.]+|OS [\d_]+ like Mac|Windows NT [\d.]+|Mac OS X [\d_.]+)/.exec(navigator.userAgent) || ['?'])[0].replace(' like Mac', '').replace(/_/g, '.'), heap = performance.memory ? `, RAM game ${performance.memory.usedJSHeapSize / 1048576 | 0} MB` : '';
-    this.txt.textContent = `${m ? Math.round(1000 / m) : '-'} hình/giây, 1% chậm nhất ${D.length ? Math.round(1000 / top(D, .99)) : '-'}\nMỗi khung ${m.toFixed(1)} ms, CPU ${mid(J).toFixed(1)} ms\nKhựng trên 50 ms: ${this.slow} lần\nTheo phút: ${this.mins.join(' ') || 'chưa đủ 1 phút'}\nĐồ họa ${{ low: 'thấp', mid: 'trung bình', high: 'cao' }[A.level()]}, ${this.on() ? `tự động, giảm nét ${this.count('p')}/${MAX}, giảm đông ${this.count('c')}/${MAX}` : 'chọn tay'}${this.note ? '\n' + this.note : ''}\nẢnh ${cv.width}×${cv.height}, màn ${innerWidth}×${innerHeight} ×${(devicePixelRatio || 1).toFixed(2)}\n${i.render.calls} lượt vẽ, ${(i.render.triangles / 1e3).toFixed(0)} nghìn tam giác\n${G.crowd?.list.length || 0} người, ${G.crowd?.traffic.length || 0} xe, ${G.peers.size} người chơi${heap}\n${os}, ${navigator.hardwareConcurrency || '?'} nhân${navigator.deviceMemory ? `, RAM từ ${navigator.deviceMemory} GB` : ''}\n${this.gpu}${this.res ? '\n' + this.res : ''}`;
+    const freed = (((window.__vt3dFreedBytes || 0) + (window.__texFreedBytes || 0)) / 1048576).toFixed(1);
+    this.txt.textContent = `${m ? Math.round(1000 / m) : '-'} hình/giây, 1% chậm nhất ${D.length ? Math.round(1000 / top(D, .99)) : '-'}\nMỗi khung ${m.toFixed(1)} ms, CPU ${mid(J).toFixed(1)} ms${this.hasGpuTimer ? ' (GPU timer OK)' : ''}\nKhựng trên 50 ms: ${this.slow} lần${this.lean ? ' · lean mode' : ''}\nTheo phút: ${this.mins.join(' ') || 'chưa đủ 1 phút'}\nĐồ họa ${{ low: 'thấp', mid: 'trung bình', high: 'cao' }[A.level()]}, ${this.on() ? `tự động, giảm nét ${this.count('p')}/${MAX}, giảm đông ${this.count('c')}/${MAX}` : 'chọn tay'}${this.note ? '\n' + this.note : ''}\nẢnh ${cv.width}×${cv.height}, màn ${innerWidth}×${innerHeight} ×${(devicePixelRatio || 1).toFixed(2)}\n${i.render.calls} lượt vẽ, ${(i.render.triangles / 1e3).toFixed(0)} nghìn tam giác\nRAM texture đã giải phóng: ${freed} MB (${window.__vt3dFreedCount || 0} atlas)\n${G.crowd?.list.length || 0} người, ${G.crowd?.traffic.length || 0} xe, ${G.peers.size} người chơi${heap}\n${os}, ${navigator.hardwareConcurrency || '?'} nhân${navigator.deviceMemory ? `, RAM từ ${navigator.deviceMemory} GB` : ''}\n${this.gpu}${this.res ? '\n' + this.res : ''}`;
   }
 }
 const settle = (a, b) => a === b ? 1500 : 3500; // ms before measuring again; a change of level builds new shaders

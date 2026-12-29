@@ -334,6 +334,15 @@ function buildSiteMesh(W, id, site, build, dist, small, hi, keepRoad) {
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = small ? 2 : (hi ? 6 : 4);
   tex.flipY = true;
+  const atlasBytes = size * size * 4;
+  tex.onUpdate = () => {
+    if (cv.width > 0) {
+      tex.onUpdate = null;
+      cv.width = cv.height = 0;
+      window.__vt3dFreedCount = (window.__vt3dFreedCount || 0) + 1;
+      window.__vt3dFreedBytes = (window.__vt3dFreedBytes || 0) + atlasBytes;
+    }
+  };
 
   for (const kind of KINDS) {
     const b = bags[kind];
