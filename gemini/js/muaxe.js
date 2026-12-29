@@ -7,9 +7,9 @@ import { BIKES, CARS } from './models.js';
 import { vnd } from './bag.js';
 
 export const PRICES = {
-  drone: 1200000,
-  bike: { dapdien: 0, cub: 250000, so: 350000, evo: 550000, ga: 750000, con: 950000 },
-  car: { nho: 1800000, vf3: 2400000, taxidien: 2600000, xedien: 2800000, bantai: 3600000, suv: 4200000, vf8: 4800000, mui: 6000000 },
+  drone: 4500000,
+  bike: { dapdien: 0, cub: 850000, so: 1200000, evo: 1800000, ga: 2600000, con: 3800000 },
+  car: { nho: 8000000, vf3: 12000000, taxidien: 14000000, xedien: 15000000, bantai: 20000000, suv: 24000000, vf8: 28000000, mui: 38000000 },
 };
 
 const CSS = `#muaxe .mx-grid{display:grid;gap:7px}#muaxe .mx-h{margin:12px 0 4px;font-weight:800;font-size:15px;color:var(--ink)}

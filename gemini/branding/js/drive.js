@@ -37,8 +37,8 @@ export function drive(v, { gas = 0, brake = 0, turn = 0, hand = false }, dt, env
         const af = Math.atan2(v.vy + b * v.r, ax) - v.st * sg, ar = Math.atan2(v.vy - b * v.r, ax), Yf = tyre(af, Ff * side), Yr = tyre(ar, Fr * side * (hand ? .38 : 1)), t = smooth(1.6, 4.2, Math.abs(x)), rk = x / L * Math.tan(v.st), yk = rk * b;
         let vy = v.vy + (Yf * Math.cos(v.st) + Yr - x * v.r) * h, r = v.r + (b * (Yf * Math.cos(v.st) - Yr)) / k2 * h; v.vy = yk + (vy - yk) * t; v.r = rk + (r - rk) * t; v.v += (a + v.vy * v.r * t * .6) * h; slide = Math.max(slide, Math.abs(ar) * t);
       }
-    } else if (!v.air) { // front-wheel steering drives the turn directly; lean adds natural feel only on tighter turns
-      const x = v.v, ax = Math.abs(x), yk = x / L * Math.tan(v.st), most = cap * Math.sqrt(1 - Math.min(.8, (a / (cap || 1)) ** 2)) * .95, lat = clamp(yk * x, -most, most), tight = clamp(Math.abs(v.st) / .18, 0, 1), goal = Math.atan(lat / G9) * (.25 + .75 * tight) * (ax < 1.2 ? ax / 1.2 : 1), w = 8.5 / (1 + ax * .03);
+    } else if (!v.air) { // front-wheel steering drives the turn directly; lean only on tighter turns
+      const x = v.v, ax = Math.abs(x), yk = x / L * Math.tan(v.st), most = cap * Math.sqrt(1 - Math.min(.8, (a / (cap || 1)) ** 2)) * .95, lat = clamp(yk * x, -most, most), tight = clamp((Math.abs(v.st) - .10) / .22, 0, 1), goal = Math.atan(lat / G9) * tight * (ax < 1.2 ? ax / 1.2 : 1), w = 8.5 / (1 + ax * .03);
       v.dphi += (w * w * (goal - v.phi) - 1.8 * w * v.dphi) * h; v.phi += v.dphi * h; const gripTurn = clamp(yk, -most / Math.max(1.2, ax), most / Math.max(1.2, ax)); v.r = yk + (gripTurn - yk) * smooth(4, 14, ax); v.v += a * h; const skid = hand && ax > 5 ? -v.r * 1.4 : 0; v.vy += (skid - v.vy) * Math.min(1, 6 * h); if (hand && ax > 5) slide = .3;
     }
     if (!gas && !v.air && Math.abs(v.v) < .16 && (brake < .02 || hand || v.brk > 0)) v.v = 0; if (hand && Math.abs(v.v) < .3) v.v = 0;
