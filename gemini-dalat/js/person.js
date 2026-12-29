@@ -17,7 +17,8 @@ const FACE = { thuong: [.42, 0, 0, .05], vui: [1, 0, 0, 0], buon: [0, 1, 0, 0], 
 const DAILY = [['mai', 'gon', 'gon', 'chai', 'cua', 'tai', 'thua'], ['duoi', 'duoi', 'bui', 'vai', 'vai', 'tem', 'kep', 'phi']];
 export const SKINS = ['', '#f0cba6', '#dfae82', '#c98e60', '#a56f47', '#7d5236'], HAIRS = ['', '#17120f', '#3a241a', '#6b4128', '#a5693a', '#7b2f2a', '#c9a24e', '#a9a8a4', '#3f5f8a'];
 export const OUTFITS = [{ id: '', n: 'Đồ sẵn có' }, { id: 'aodai', n: 'Áo dài' }, { id: 'baba', n: 'Áo bà ba' }, { id: 'hocsinh', n: 'Học sinh' }, { id: 'codo', n: 'Áo cờ đỏ' },
-  { id: 'bolo', n: 'Ba lỗ dép lào', hat: 'coi' }, { id: 'sot', n: 'Quần sọt' }, { id: 'jean', n: 'Quần jeans' }, { id: 'somi', n: 'Áo sơ mi' }, { id: 'hiphop', n: 'Hip hop' }, { id: 'lung', n: 'Quần lửng' }, { id: 'bo', n: 'Đồ bộ' }];
+  { id: 'bolo', n: 'Ba lỗ dép lào', hat: 'coi' }, { id: 'sot', n: 'Quần sọt' }, { id: 'jean', n: 'Quần jeans' }, { id: 'somi', n: 'Áo sơ mi' }, { id: 'hiphop', n: 'Hip hop' }, { id: 'lung', n: 'Quần lửng' }, { id: 'bo', n: 'Đồ bộ' },
+  { id: 'aolen', n: 'Áo len' }, { id: 'mangto', n: 'Áo măng tô' }, { id: 'colo', n: 'Áo cổ lọ' }, { id: 'phao', n: 'Áo khoác phao' }];
 export const BUILDS = [{ id: 'gay', n: 'Gầy' }, { id: 'vua', n: 'Cân đối' }, { id: 'cobap', n: 'Cơ bắp' }, { id: 'dam', n: 'Đầy đặn' }, { id: 'map', n: 'Mập' }];
 export const TALL = [[150, '1m50'], [158, '1m58'], [165, '1m65'], [172, '1m72'], [180, '1m80'], [190, '1m90']].map(([c, n]) => ({ id: +(c / 175).toFixed(3), n }));
 export const HATS = [{ id: '', n: 'Không mũ' }, { id: 'nonla', n: 'Nón lá' }, { id: 'luoitrai', n: 'Mũ lưỡi trai' }, { id: 'baohiem', n: 'Mũ bảo hiểm' }, { id: 'taibeo', n: 'Mũ tai bèo' }, { id: 'coi', n: 'Mũ cối' }];

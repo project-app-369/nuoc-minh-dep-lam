@@ -1,0 +1,7 @@
+All from ambientCG (https://ambientcg.com), licence CC0 1.0. Converted by scripts/ground_textures.py.
+<n>c.webp = colour, <n>n.webp = normal (red, green) and height (blue).
+0 Asphalt031 (asphalt)            1 Asphalt022 (cracked asphalt)      2 Concrete036 (concrete, kerbs)
+3 PavingStones071 (gạch con sâu)  4 Concrete016 + Terrazzo005, with an own tile pattern (gạch terrazzo)
+5 Grass004 (grass)                6 Ground103 (earth)                 7 Ground080 (rippled sand)
+8 Ground054 (trodden sand)        9 Ground106 (forest floor)         10 Rock062 (rock)
+11 Ground037 (weeds)

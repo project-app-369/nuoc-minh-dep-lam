@@ -1,0 +1,8 @@
+All from ambientCG (https://ambientcg.com), licence CC0 1.0. Colour maps only, scaled to 512 px, webp.
+concrete.webp  Concrete034
+rust.webp      Rust004
+wood.webp      Wood051
+brick.webp     Bricks074
+gravel.webp    Gravel023
+cloth.webp     Fabric061
+Signs, plates, banners, flag and leaves are drawn in code (src/props-atlas.js).

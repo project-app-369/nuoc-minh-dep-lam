@@ -89,12 +89,17 @@ const mats = new Map(), lin = h => { const c = new THREE.Color(h); return new TH
 export const PRINTS = ['', 'song', 'hoa', 'soc', 'caro', 'bi', 'sao', 'vay', 'thocam']; // plain, waves, hibiscus, stripes, checks, dots, stars, fish scales, brocade
 // Vietnamese outfits, cut to fit whoever wears them. lines: shirt colour, trouser colour, sleeve (1 long, .55 short), neck, hem of the flaps (share of the leg left bare), half width of a flap
 export const OUTFIT = { aodai: ['#e4316b', '#fff8ea', 1, 0, .16], baba: ['#7a3fa0', '#1c1d24', 1, 1, .8], hocsinh: ['#fffaf0', '#22408f', .55, 1, 0], codo: ['#da1f16', '#2b5c9c', .55, 2, 0],
-  bolo: ['#fffaf0', '#25407a'], sot: ['#f2603f', '#d9bf8c'], jean: ['#fffaf0', '#35588a'], somi: ['#cfe3f4', '#2b3040'], hiphop: ['#f5b21a', '#23252e'], lung: ['#1f8f7d', '#6b5a3c'], bo: ['#ef6f93', '#ef6f93'] };
+  bolo: ['#fffaf0', '#25407a'], sot: ['#f2603f', '#d9bf8c'], jean: ['#fffaf0', '#35588a'], somi: ['#cfe3f4', '#2b3040'], hiphop: ['#f5b21a', '#23252e'], lung: ['#1f8f7d', '#6b5a3c'], bo: ['#ef6f93', '#ef6f93'],
+  aolen: ['#9e463a', '#3a4250'], mangto: ['#8c7254', '#262930'], colo: ['#d8ccb8', '#2b3442'], phao: ['#2c4a6b', '#232830'] };
 // Everyday clothes, cut anew over whatever the figure was scanned in. neck: 0 round, 1 collar, 2 hood, 3 vest; sleeve: 0 none, 1 to the wrist; leg: how far down the leg the trousers reach; knee, hem: half width of the leg there, for a grown man; loose: roomy top; foot: shoe colour, or 'dep' for bare feet in flip-flops
 export const KIT = {
   hocsinh: { neck: 1, sleeve: .5, leg: 1, knee: .068, hem: .066, foot: '#f4f1e8' }, codo: { neck: 0, sleeve: .5, leg: 1, knee: .064, hem: .061, foot: '#f4f1e8' },
   bolo: { neck: 3, sleeve: 0, leg: .36, knee: .09, hem: .09, foot: 'dep' }, sot: { neck: 0, sleeve: .52, leg: .45, knee: .086, hem: .086, foot: '#f4f1e8' }, jean: { neck: 0, sleeve: .48, leg: 1, knee: .063, hem: .059, foot: '#c8322b' }, somi: { neck: 1, sleeve: 1, leg: 1, knee: .066, hem: .062, foot: '#3a241a' },
   hiphop: { neck: 2, sleeve: 1, leg: 1, knee: .083, hem: .085, loose: .03, foot: '#f4f1e8' }, lung: { neck: 0, sleeve: .54, leg: .66, knee: .079, hem: .077, foot: 'dep' }, bo: { neck: 1, sleeve: .52, leg: 1, knee: .073, hem: .074, foot: 'dep', print: 'hoa', ink: '#fff1d6' },
+  aolen: { neck: 0, sleeve: 1, leg: 1, knee: .068, hem: .064, loose: .018, foot: '#3a241a' },
+  mangto: { neck: 1, sleeve: 1, leg: 1, knee: .068, hem: .064, loose: .028, foot: '#26282d' },
+  colo: { neck: 0, sleeve: 1, leg: 1, knee: .065, hem: .061, loose: .01, foot: '#3a241a' },
+  phao: { neck: 1, sleeve: 1, leg: 1, knee: .07, hem: .066, loose: .038, foot: '#26282d' },
 };
 // a style can be worn with other trousers and shoes: L.quan, L.giay
 export const PANTS = { dai: ['jean', '#2b5c9c'], rong: ['hiphop', '#3a3f4a'], lung: ['lung', '#8a6a45'], sot: ['sot', '#f0dfbd'] }, SHOES = { dep: 'dep', trang: '#f4f1e8', den: '#26282d', do: '#c8322b', nau: '#6b4128', xanh: '#2c5da8' }, made = new Map();
@@ -178,7 +183,7 @@ function tailored(d, S, K) {
 // the player's own face, painted by js/facefit.js: colour relative to the skin, over the part TILE of the head picture (1024 square)
 export const TILE = { x: 300, y: 160, w: 424, h: 400 }, SELF = { tex: [null, null], v: 0 };
 // what the clothes are made of, above and below: 0 cotton, 1 denim, 2 silk, 3 thick jersey, 4 woven trousers; then how loose they hang
-const STUFF = { aodai: [2, 2, .1], baba: [2, 2, .15], jean: [0, 1, .1], hiphop: [3, 0, .35], somi: [0, 4, .1], hocsinh: [0, 4, .1], bo: [0, 0, .2] }, weave = L => { const [a, b, c] = STUFF[L.ao] || [0, L.ao ? 0 : 1, .05]; return new THREE.Vector3(a, L.quan === 'dai' ? 1 : L.quan ? 0 : b, c); };
+const STUFF = { aodai: [2, 2, .1], baba: [2, 2, .15], jean: [0, 1, .1], hiphop: [3, 0, .35], somi: [0, 4, .1], hocsinh: [0, 4, .1], bo: [0, 0, .2], aolen: [3, 4, .22], mangto: [3, 4, .32], colo: [3, 4, .12], phao: [3, 4, .42] }, weave = L => { const [a, b, c] = STUFF[L.ao] || [0, L.ao ? 0 : 1, .05]; return new THREE.Vector3(a, L.quan === 'dai' ? 1 : L.quan ? 0 : b, c); };
 function material(id, tier, d, L, map, mask) { // painted pictures and drawn clothes; js/chat.js says how skin, hair and cloth take the light
   const key = [id, tier, BUILD[L.build] ? L.build : 'vua', L.skin, L.hairC, L.topC, L.botC, L.print, L.printC, L.ao, L.quan, L.giay, cutOf(L) ? 1 : '', L.mat ? SELF.v : ''].join(), K = kitOf(L), C = K && cuts(d, K), foot = K && (K.foot === 'dep' ? '' : K.foot); let m = mats.get(key); if (m) return m; m = new THREE.MeshToonMaterial({ map, alphaTest: .42, side: THREE.DoubleSide, shadowSide: THREE.BackSide }); if (tier === 2) m.alphaToCoverage = true;
   const s = L.skin ? lin(L.skin) : null, self = L.mat && FOLK[id][1] !== 'be' ? SELF.tex[FOLK[id][0]] : null, U = { uMask: { value: mask }, uPrint: { value: Math.max(0, PRINTS.indexOf(L.print || K?.print || '')) }, uInk: { value: lin(!L.print && K?.ink || L.printC || '#ffe08a') }, uAo: { value: Math.max(0, AO.indexOf(L.ao || '')) }, uKit: { value: K ? new THREE.Vector4(C.arm, C.leg, K.neck, d.J[5].y) : OFF }, uJ: { value: new THREE.Vector4(Math.abs(d.J[5].x), d.J[1].y, C ? C.y0 : 0, d.J[13].y) }, uShoe: { value: foot ? lin(foot) : OFF }, uFlesh: { value: new THREE.Vector3(...(s ? [s.x, s.y, s.z] : d.hand || d.skin)) }, uFace: { value: self }, uFaceOn: { value: self ? 1 : 0 }, uBase: { value: new THREE.Vector3(...(s ? [s.x, s.y, s.z] : d.skin)) }, uRig: { value: new THREE.Vector4(Math.abs(d.J[5].x), d.J[5].y, d.J[11].y, d.J[12].y) }, uRig2: { value: new THREE.Vector4(Math.abs(d.J[6].x), d.J[3].y, d.J[13].y, d.J[4].z) }, uWeave: { value: weave(L) }, uBrow: { value: cutOf(L) && FOLK[d.id][0] ? d.eye[1] + .041 : 9 }, uChip: { value: d.id === 'nu6' && !cutOf(L) ? d.eye[1] + .032 : -9 }, uShag: { value: d.id === 'ong1' ? 0 : d.eye[1] }, uTwin: { value: L.ao === 'bo' ? 1 : 0 }, uKid: { value: FOLK[d.id][1] === 'be' ? 1 : 0 }, uCut: { value: K ? new THREE.Vector4(d.J[3].y, d.J[11].y, d.J[13].y, Math.abs(d.J[12].x)) : L.ao ? new THREE.Vector4(d.J[3].y, d.J[11].y, d.J[13].y, OUTFIT[L.ao][2] === 1 ? Math.abs(d.J[7].x) - .012 : Math.abs(d.J[6].x) - .03) : OFF }, uTop: { value: L.topC || L.ao ? lin(L.topC || OUTFIT[L.ao][0]) : OFF }, uBot: { value: L.botC || L.ao ? lin(L.botC || (KIT[L.ao] && PANTS[L.quan] || OUTFIT[L.ao])[1]) : OFF }, uHair: { value: L.hairC ? lin(L.hairC) : OFF }, uSkin: { value: s ? new THREE.Vector3(s.x / d.skin[0], s.y / d.skin[1], s.z / d.skin[2]) : new THREE.Vector3(1, 1, 1) }, uHand: { value: s && d.hand ? new THREE.Vector3(...[s.x, s.y, s.z].map((v, i) => v / d.hand[i])) : new THREE.Vector3(1, 1, 1) }, uMean: { value: new THREE.Vector3(...d.mean.map(v => Math.max(v, .004))) } };
@@ -349,6 +354,45 @@ export function wearables(L, d, tier = 1) { // [bone, mesh]
       g.add(new THREE.BoxGeometry(.022, .016, .01), at(s * (sx * 1.04), y - .03, zFm + .014), rgb('#b0b8c0'));
     } return g; });
   if (L.ao === 'aodai') add(3, 'co' + d.id + L.topC, () => new Geo().add(new THREE.CylinderGeometry(.056, .062, .05, 24, 1, true).scale(1, 1, 1.1), at(0, d.J[3].y + .048 - d.J[3].y, .004, .12), rgb(L.topC || OUTFIT.aodai[0])));
+  // Cold-weather tops (áo len, áo măng tô, áo cổ lọ, áo khoác phao) — fitted to bone rig, tinted by topC, no scarves (2-specs.md line 168)
+  if (L.ao === 'aolen') add(2, 'aolen' + d.id + L.topC, () => {
+    const c = rgb(L.topC || OUTFIT.aolen[0]), F = torsoFit(d, 2), g = new Geo(), ry = d.J[3].y - d.J[2].y - .01;
+    g.add(new THREE.TorusGeometry(.088, .022, 8, 22).scale(1.08, .92, 1), at(0, ry, .006, Math.PI / 2), dark(c, .9));
+    g.add(new THREE.TorusGeometry(Math.max(.14, F.W * .88), .018, 6, 22).scale(1.02, .68, 1), at(0, -.12, .005, Math.PI / 2), dark(c, .88));
+    return g;
+  });
+  if (L.ao === 'colo') add(3, 'colo' + d.id + L.topC, () => {
+    const c = rgb(L.topC || OUTFIT.colo[0]), g = new Geo();
+    g.add(new THREE.CylinderGeometry(.078, .092, .11, 20, 1, false).scale(1, 1, 1.06), at(0, .035, .004, .06), c);
+    g.add(new THREE.TorusGeometry(.081, .016, 8, 20).scale(1, 1.06, 1), at(0, .085, .004, Math.PI / 2 + .06), dark(c, .92));
+    return g;
+  });
+  if (L.ao === 'mangto') {
+    add(2, 'mangto' + d.id + L.topC, () => {
+      const c = rgb(L.topC || OUTFIT.mangto[0]), F = torsoFit(d, 2), g = new Geo(), ry = d.J[3].y - d.J[2].y - .012;
+      const w = Math.max(.145, F.W * .94), beltC = dark(c, .72), btnC = rgb('#2b221c');
+      for (const s of [-1, 1]) g.add(new THREE.BoxGeometry(.055, .21, .02), at(s * .055, ry - .085, .095, -.08, s * .15, s * -.22), dark(c, .92));
+      g.add(new THREE.TorusGeometry(w * .98, .016, 6, 24).scale(1, .68, 1), at(0, -.06, .005, Math.PI / 2), beltC);
+      for (let i = 0; i < 3; i++) g.add(new THREE.CylinderGeometry(.011, .011, .014, 10).rotateX(Math.PI / 2), at(.028, ry - .16 - i * .075, .112), btnC);
+      return g;
+    });
+    add(0, 'mangtohem' + d.id + L.topC, () => {
+      const c = rgb(L.topC || OUTFIT.mangto[0]), g = new Geo();
+      g.add(new THREE.CylinderGeometry(.175, .225, .44, 22, 1, true).scale(1.04, 1, .76), at(0, -.2, .005), c);
+      return g;
+    });
+  }
+  if (L.ao === 'phao') add(2, 'phao' + d.id + L.topC, () => {
+    const c = rgb(L.topC || OUTFIT.phao[0]), F = torsoFit(d, 2), g = new Geo(), ry = d.J[3].y - d.J[2].y - .012;
+    const w = Math.max(.15, F.W * .98), zipC = rgb('#d4d8dd');
+    g.add(new THREE.TorusGeometry(.094, .03, 8, 22).scale(1.08, .92, 1), at(0, ry + .01, .004, Math.PI / 2), dark(c, .94));
+    for (let i = 0; i < 3; i++) {
+      const y = .11 - i * .095;
+      g.add(new THREE.TorusGeometry(w * (.98 - i * .02), .032, 8, 20).scale(1.02, .72, 1), at(0, y, .006, Math.PI / 2), i % 2 ? dark(c, .92) : c);
+    }
+    g.add(new THREE.BoxGeometry(.014, .34, .02), at(0, .02, w * .72 + .022), zipC);
+    return g;
+  });
   const cut = cutOf(L); if (cut) { const hc = L.hairC || '', own = L.hairC ? rgb(hc) : hairTone(d), hair = own.map((v, i) => v * 1.25 + [.011, .0105, .012][i]), hat = UNDER[L.hat] ? L.hat : L.hat === 'nonla' || L.gear?.some(id => id === 'ca' || id === 'cuop' || id === 'moc-khot') ? 'taibeo' : '', q = { d, T, ey, k: skull(d), hair, hairD: dark(own, .62), lite: tier < 2, hero: tier === 2, neck: NAPE.has(cut) && FOLK[d.id][0] ? L.skin ? rgb(L.skin) : [...d.skin] : null }; add(4, 'toc' + (tier < 2 ? 0 : 1) + cut + d.id + hc + hat + (q.neck ? L.skin || '' : ''), () => ({ build: () => under(TOC[cut](q).build(), d, hat) }));
     if (d.id[0] === 'n' && d.id[1] === 'u' || d.id === 'ba1') add(4, 'tocgay' + d.id + L.skin, () => { const g = new Geo().add(new THREE.CylinderGeometry(.055, .057, .19, 22, 1, true, PI2 * .12, PI2 * .76), at(0, ey - .07, -.003, .1), L.skin ? rgb(L.skin) : [...d.skin]); for (let i = 0; i < g.u.length; i += 2) g.u[i] = 5; return g; }); } // the nape, which the long scanned hair used to hide
   if (L.gear?.length) { const lid = L.hat === 'baohiem', hc = L.hairC || (d.hairMean ||= '#' + new THREE.Color().setRGB(...hairOf(d)).getHexString()), hair = rgb(hc); for (const id of L.gear) { if ((L.hat && COVER.has(id)) || lid && NOLID.has(id)) continue; for (const [bone, make] of GEAR[id] || []) add(bone, 'gear' + id + bone + d.id + (HAIRY.has(id) ? hc : ''), () => make({ d, T, ey, ez, z0, hair, hairD: dark(hair, .72) })); } }
