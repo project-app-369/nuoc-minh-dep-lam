@@ -880,7 +880,20 @@ export async function startDaLat({ $, scene, camera, renderer, sun, hemi, me, mi
       : wearMode === 'off'
         ? { jacket: false, neckLayer: false, beanie: false }
         : coldLevel(tmp, PROFILE.climate.coldThresholds);
-    for (const c of coldRefs) c.update(lv, 'auto', PROFILE.climate.coldThresholds);
+    const pAo = mine.look?.ao || '';
+    const hasWarmTop = pAo === 'aolen' || pAo === 'mangto' || pAo === 'colo' || pAo === 'phao';
+    const hasHat = !!mine.look?.hat;
+    for (const c of coldRefs) {
+      if (c === playerCold) {
+        c.update({
+          jacket: lv.jacket && !hasWarmTop,
+          neckLayer: lv.neckLayer && pAo !== 'colo',
+          beanie: lv.beanie && !hasHat,
+        }, 'auto', PROFILE.climate.coldThresholds);
+      } else {
+        c.update(lv, 'auto', PROFILE.climate.coldThresholds);
+      }
+    }
     airChip.render({
       iconKind: currentIconKind(),
       clock: currentClock(),
@@ -1293,7 +1306,7 @@ export async function startDaLat({ $, scene, camera, renderer, sun, hemi, me, mi
       n.person.update?.(dt, { v: walkV, air: false });
       if (!n.cold.state.mounted) n.cold.update(tmp, wearMode, PROFILE.climate.coldThresholds);
     }
-    if (!playerCold.state.mounted) playerCold.update(tmp, wearMode, PROFILE.climate.coldThresholds);
+    if (!playerCold.state.mounted) updateColdWearUI();
     if (t - lastClock > 4) { lastClock = t; updateColdWearUI(); }
 
     // Update 20 Stars & Slice-of-Life (boating, night market, acoustic, rainbow, breath, pinecones)
