@@ -1,0 +1,68 @@
+// Keeps the game smooth on the device it runs on. Watches the real time between frames and gives way step by step where it is noticed least:
+// first the shadow map is redrawn every other frame and the clip buffer rests, then sharpness (pixels) or crowd (processor), at last the light level without sun shadows.
+// Goes back up when there is room again. Also holds the hidden measuring panel (five taps on "Cài đặt" in the menu, or ?do=1). Nothing measured leaves the device.
+const SHARP = [1, .87, .76, .66, .6, .52], FOLKS = [1, .8, .6, 1, .7, .5], REACH = [1, .95, .85, .8, .75, .7], MAX = 5; // from FOLKS[3] on the numbers count from the low level
+const mid = a => a.length ? a.slice().sort((x, y) => x - y)[a.length >> 1] : 0, top = (a, k) => a.length ? a.slice().sort((x, y) => x - y)[Math.min(a.length - 1, a.length * k | 0)] : 0;
+export class Smooth {
+  constructor(A) {
+    this.A = A; this.ways = []; this.D = []; this.J = []; this.wait = 3000; this.last = 0; this.n = 0; this.ban = new Map(); this.good = this.poor = this.dull = 0; this.hist = []; this.mins = []; this.min = []; this.slow = 0; A.G.scale = 1;
+    const s = A.store.get('muot', ''); if (/^[pc]{0,10}$/.test(s)) this.ways = [...s].slice(0, -1); // start near where this device ended last time, one step up
+    const clip = A.G.clip; if (clip) { const grab = clip.grab.bind(clip); clip.grab = (c, t) => { if (!this.on() || !this.ways.length || clip.cur) grab(c, t); }; }
+    this.beams(); this.apply(); this.panel();
+  }
+  on() { return this.A.G.quality === 'auto'; }
+  count(k) { return this.on() ? this.ways.filter(w => w === k).length : 0; }
+  // ---------- giving way ----------
+  apply() { // brings level, sharpness and crowd in line with the steps taken
+    if (this.in) return; const { A } = this, G = A.G, p = this.count('p'), c = this.count('c'); if (this.on()) { const low = p > 3 || c > 2, L = A.level(); if (low ? L !== 'low' : L === 'low') { this.in = 1; A.setLevel(low ? 'low' : 'mid'); this.in = 0; } } // setLevel comes back here
+    const q = A.LEVEL[A.level()], pr = Math.min(devicePixelRatio || 1, p || c ? A.LEVEL.mid.pr : q.pr) * SHARP[p]; if (Math.abs(A.renderer.getPixelRatio() - pr) > .001) { A.renderer.setPixelRatio(pr); this.wait = Math.max(this.wait, 1200); }
+    G.scale = REACH[Math.max(c, p > 3 ? 3 : 0)]; this.folk = c; this.crowd(); if (!p && !c) A.renderer.shadowMap.autoUpdate = true;
+  }
+  crowd() { const { A } = this, G = A.G, C = G.crowd, q = A.LEVEL[A.level()]; if (!C) return; const f = FOLKS[this.folk], near = this.on() ? [...G.peers.values()].filter(p => p.here && p.p.root.visible).length : 0; C.n = Math.max(Math.min(6, q.npc), Math.round(q.npc * f) - near); C.cars = Math.round(q.cars * f); } // a real player near by takes the place of a passer-by
+  down(cpu) {
+    const { A } = this; if (A.level() === 'high') { A.setLevel('mid'); this.wait = 3000; return 'mức vừa'; } let k = cpu ? 'c' : 'p'; if (!cpu && this.count(k) >= MAX) k = 'c'; /* fewer pixels do not help a busy processor */ if (this.count(k) >= MAX) return ''; this.ways.push(k); this.apply(); this.keep(); this.wait = A.level() === 'low' && this.lv !== 'low' ? 3500 : 1500; this.lv = A.level(); return k; }
+  up() { const k = this.ways.pop(); this.apply(); this.keep(); this.wait = Math.max(this.wait, settle(this.lv, this.A.level())); this.lv = this.A.level(); return k; }
+  keep() { this.A.store.set('muot', this.ways.join('')); }
+  reset() { this.ways = []; this.keep(); this.ban.clear(); this.tried = false; this.capped = 0; this.before = 0; this.D = []; this.J = []; this.wait = 2500; this.apply(); }
+  // ---------- once a frame ----------
+  frame(now) { // now: the time given to requestAnimationFrame; call before the world moves
+    const G = this.A.G, dt = now - this.last, js = this.js || 0; this.last = now; this.t0 = performance.now(); this.n++;
+    if (this.on() && this.ways.length) { const m = this.A.renderer.shadowMap; m.autoUpdate = false; if (this.n & 1) m.needsUpdate = true; } // shadows one frame late: not seen, and a pass over the crowd saved
+    if (this.n % 20 === 0) { this.near(); if (G.peers.size) this.crowd(); }
+    const live = (G.mode === 'play' || G.mode === 'talk') && !G.busy; if (!live || dt > 1000 || dt <= 0) { this.wait = Math.max(this.wait, 800); return; }
+    this.hist.push([now, dt, js]); while (this.hist.length && now - this.hist[0][0] > 10000) this.hist.shift(); if (dt > 50) this.slow++; this.min.push(dt); if (!this.m0) this.m0 = now; if (now - this.m0 > 60000) { this.mins.push(Math.round(1000 / mid(this.min))); this.mins.splice(0, this.mins.length - 12); this.min = []; this.m0 = now; }
+    if (this.test) { this.test.D.push(dt); this.test.J.push(js); if (now > this.test.end) this.report(); }
+    if (this.box && !this.box.hidden && this.n % 30 === 0) this.draw(); if (!this.on() || this.test) return; if (this.wait > 0) { this.wait -= dt; this.D = []; this.J = []; return; }
+    this.D.push(dt); this.J.push(js); this.sum = (this.sum || 0) + dt; if (this.sum > 2000) { this.sum = 0; this.judge(mid(this.D), mid(this.J), now); this.D = []; this.J = []; }
+  }
+  done() { this.js = performance.now() - this.t0; }
+  judge(m, j, now) { // m: ms between frames, j: ms of it spent in our own code
+    const s = this.ways.length, L = this.A.level(); if (this.capped > now) return; if (this.capped) { this.capped = 0; }
+    if (this.before) { // did the last step help? A phone that saves power holds 30 pictures a second whatever we do
+      if (m > this.before * .94) this.dull++; else this.dull = 0; this.before = 0; if (this.dull >= 3 && j < m * .5 && Math.abs(m - 33.3) < 2) { this.ways.splice(-3); this.apply(); this.keep(); this.dull = 0; this.capped = now + 90000 * 2 ** Math.min(5, this.caps = (this.caps ?? -1) + 1); this.poor = 0; this.note = 'máy đang giữ cố định khoảng ' + Math.round(1000 / m) + ' hình/giây'; return; } }
+    if (m > (s < 4 ? 23.5 : 36)) { this.good = 0; this.poor++; if (this.poor > 1 || m > 42) { this.poor = 0; if (this.rose && now - this.rose.t < 15000) { const n = (this.ban.get(this.rose.s)?.n || 0) + 1; this.ban.set(this.rose.s, { n, t: now + 45000 * 2 ** Math.min(n, 5) }); } this.rose = null; if (this.down(j > m * .6)) { this.before = m; this.note = ''; } } return; }
+    this.poor = 0; if (!(m < 18.6 || (s > 3 && m < 24))) { this.good = 0; return; } this.good++;
+    if (s) { const b = this.ban.get(s); if (this.good >= 4 && !(b && b.t > now)) { this.good = 0; this.rose = { s, t: now }; this.up(); } }
+    else if (!this.A.coarse && L === 'mid' && !this.tried && j < 9 && this.good >= 2) { this.tried = true; this.A.setLevel('high'); this.wait = 3000; this.good = 0; }
+  }
+  // ---------- things too small to see from afar ----------
+  beams() { this.B = []; const by = new Map(); for (const o of this.A.W.root.children) if (o.isMesh && o.material.isMeshBasicMaterial && o.material.transparent && o.geometry.parameters && o.matrixAutoUpdate) { (by.get(o.geometry) || by.set(o.geometry, []).get(o.geometry)).push(o); } for (const [g, L] of by) if (L.length > 4 && /Torus|Cylinder/.test(g.type)) { this.B.push(...L); for (const o of L) o.material.forceSinglePass = true; } } // the light rings at doors; one flat colour, so drawing back and front apart changes nothing
+  near() { const c = this.A.camera.position; for (const o of this.B) { const d = Math.hypot(o.position.x - c.x, o.position.y - c.y, o.position.z - c.z); o.visible = d < (o.visible ? 270 : 250); } }
+  // ---------- the hidden panel ----------
+  panel() {
+    const h = [...document.querySelectorAll('#menu h3')].find(e => e.textContent.trim() === 'Cài đặt'); let n = 0, t = 0; h?.addEventListener('click', e => { n = e.timeStamp - t < 900 ? n + 1 : 1; t = e.timeStamp; if (n >= 5) { n = 0; this.toggle(); } });
+    if (/[?&]do=1/.test(location.search)) this.toggle(true);
+  }
+  toggle(on = !this.box || this.box.hidden) {
+    if (!this.box) { const b = this.box = document.createElement('div'); b.id = 'muot'; b.style.cssText = 'position:fixed;z-index:60;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);width:268px;max-height:calc(100vh - 16px);overflow:auto;padding:9px 11px;border-radius:10px;background:rgba(9,28,38,.86);color:#fff3dc;font:500 12px/1.42 "Be Vietnam Pro",sans-serif;font-variant-numeric:tabular-nums;pointer-events:none'; const p = this.txt = document.createElement('div'); p.style.whiteSpace = 'pre-line'; const r = this.row = document.createElement('div'); r.style.cssText = 'display:flex;gap:8px;margin-bottom:6px;pointer-events:auto'; const btn = (n, f) => { const e = document.createElement('button'); e.type = 'button'; e.textContent = n; e.style.cssText = 'flex:1;min-height:40px;border:1px solid #fff3dc;border-radius:8px;background:none;color:inherit;font:inherit'; e.onclick = f; r.append(e); return e; }; this.go = btn('Đo 30 giây', () => this.start()); btn('Đóng', () => this.toggle(false)); b.append(r, p); document.body.append(b); }
+    this.box.hidden = !on; this.box.style.display = on ? '' : 'none'; if (on) this.draw();
+  }
+  start() { if (this.test) return; this.res = ''; this.test = { D: [], J: [], end: performance.now() + 30000 }; this.draw(); }
+  report() { const { D, J } = this.test, s = D.reduce((a, b) => a + b, 0); this.test = null; this.res = `KẾT QUẢ 30 GIÂY\nTrung bình ${(D.length / s * 1000).toFixed(0)}, 1% chậm nhất ${(1000 / top(D, .99)).toFixed(0)} hình/giây\nKhựng trên 50 ms: ${D.filter(d => d > 50).length}, trên 100 ms: ${D.filter(d => d > 100).length}\nCPU giữa ${mid(J).toFixed(1)}, 95% ${top(J, .95).toFixed(1)} ms`; this.draw(); }
+  draw() {
+    const { A } = this, G = A.G, R = A.renderer, i = R.info, H = this.hist, D = H.map(h => h[1]), J = H.map(h => h[2]), m = mid(D); this.row.style.display = this.test ? 'none' : 'flex'; if (this.test) { this.txt.textContent = `Đang đo, còn ${Math.max(0, Math.ceil((this.test.end - this.last) / 1000))} giây. Cứ chơi bình thường\n${m ? Math.round(1000 / m) : '-'} hình/giây`; return; } const cv = R.domElement, gl = R.getContext(); if (this.gpu === undefined) { const x = gl.getExtension('WEBGL_debug_renderer_info'); this.gpu = String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)).slice(0, 60); }
+    const os = (/(Android [\d.]+|OS [\d_]+ like Mac|Windows NT [\d.]+|Mac OS X [\d_.]+)/.exec(navigator.userAgent) || ['?'])[0].replace(' like Mac', '').replace(/_/g, '.'), heap = performance.memory ? `, RAM game ${performance.memory.usedJSHeapSize / 1048576 | 0} MB` : '';
+    this.txt.textContent = `${m ? Math.round(1000 / m) : '-'} hình/giây, 1% chậm nhất ${D.length ? Math.round(1000 / top(D, .99)) : '-'}\nMỗi khung ${m.toFixed(1)} ms, CPU ${mid(J).toFixed(1)} ms\nKhựng trên 50 ms: ${this.slow} lần\nTheo phút: ${this.mins.join(' ') || 'chưa đủ 1 phút'}\nĐồ họa ${{ low: 'thấp', mid: 'vừa', high: 'cao' }[A.level()]}, ${this.on() ? `tự động, giảm nét ${this.count('p')}/${MAX}, giảm đông ${this.count('c')}/${MAX}` : 'chọn tay'}${this.note ? '\n' + this.note : ''}\nẢnh ${cv.width}×${cv.height}, màn ${innerWidth}×${innerHeight} ×${(devicePixelRatio || 1).toFixed(2)}\n${i.render.calls} lượt vẽ, ${(i.render.triangles / 1e3).toFixed(0)} nghìn tam giác\n${G.crowd?.list.length || 0} người, ${G.crowd?.traffic.length || 0} xe, ${G.peers.size} người chơi${heap}\n${os}, ${navigator.hardwareConcurrency || '?'} nhân${navigator.deviceMemory ? `, RAM từ ${navigator.deviceMemory} GB` : ''}\n${this.gpu}${this.res ? '\n' + this.res : ''}`;
+  }
+}
+const settle = (a, b) => a === b ? 1500 : 3500; // ms before measuring again; a change of level builds new shaders
