@@ -52,12 +52,31 @@ export class Rides {
     document.documentElement.classList.toggle('hired', !!v); if (!v) return; if (G.ride !== v) { this.end(false); return; } this.t += dt; v.hired.w.update(dt, { mode: v.kind === 'bike' || !v.open ? 'bike' : 'seat' }); if (!G.route) { this.end(D(v, v.hired.p) < 120 || this.t > 5); return; } G.auto = true; if ((this.say -= dt) < 0) { this.say = 22 + Math.random() * 20; A.bubble(this.head(), pick(v.hired.say || CHAT)); }
   }
   // ---------- your own vehicle ----------
+  syncButtons() {
+    const shop = this.A.muaxe?.();
+    const okBike = !shop || shop.hasBike(this.A.mine.veh.bike.k);
+    const okCar = !shop || shop.hasCar(this.A.mine.veh.car.k);
+    const b1 = document.querySelector('#drawer [data-key="Digit1"]');
+    const b2 = document.querySelector('#drawer [data-key="Digit2"]');
+    if (b1) b1.hidden = !okBike;
+    if (b2) b2.hidden = !okCar;
+  }
   own(kind) {
     const A = this.A, G = A.G, v = G.mine[kind], K = A.kit(), n = kind === 'bike' ? 'xe máy' : 'xe'; if (G.room || G.perch) { A.toast('Ra ngoài rồi hãy gọi xe'); return; } if (G.ride) { A.toast('Xuống xe trước đã'); return; } const id = A.mine.veh[kind].k, shop = A.muaxe?.();
-    if (shop && (kind === 'bike' ? !shop.hasBike(id) : !shop.hasCar(id))) { A.toast(`Bạn chưa sở hữu ${n} này — mở Cửa hàng xe để mua (hoặc dùng Premium)`); shop.open(); return; }
+    if (shop && (kind === 'bike' ? !shop.hasBike(id) : !shop.hasCar(id))) return;
     const m = D(v, A.me), c = bring(kind, m); if (!c) { A.call(kind); return; }
     this.ask(`Gọi ${n} của bạn tới đây`, `Xe đang cách đây ${m < 950 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toFixed(1).replace('.', ',') + ' km'}. Nhờ người chạy tới hết ${vnd(c)}, bạn có ${vnd(K.money)}.`, [[`Gọi xe, ${vnd(c)}`, () => { if (K.money < c) { A.toast(`Còn thiếu ${vnd(c - K.money)}. Thử tìm việc trong điện thoại`); return; } if (A.call(kind)) K.pay(-c, `Gọi ${n}`); }], ['Chỉ đường tới chỗ xe', () => A.setRoute({ x: v.x, z: v.z, n: `${n} của bạn` })], ['Thôi', null]]);
   }
   work(kind) { const A = this.A, v = A.G.mine[kind], K = A.kit(), c = bring(kind, D(v, A.me)); if (A.call(kind, true) && c && K.money >= c) K.pay(-c, 'Gọi xe máy'); } // for a job: whoever has no money is not left standing
-  open() { const A = this.A; if (A.G.room || A.G.perch) { A.toast('Ra ngoài rồi hãy gọi xe'); return; } this.ask('Gọi xe', `Bạn có ${vnd(A.kit().money)}.`, [['Xe dịch vụ, chọn nơi đến', () => { A.openMap(true); A.toast('Bấm vào nơi muốn đến, rồi chọn Gọi xe'); }], ['Xe máy của mình tới đây', () => setTimeout(() => this.own('bike'))], ['Ô tô của mình tới đây', () => setTimeout(() => this.own('car'))], ['Thôi', null]]); }
+  open() {
+    const A = this.A;
+    if (A.G.room || A.G.perch) { A.toast('Ra ngoài rồi hãy gọi xe'); return; }
+    this.syncButtons();
+    const shop = A.muaxe?.();
+    const opts = [['Xe dịch vụ, chọn nơi đến', () => { A.openMap(true); A.toast('Bấm vào nơi muốn đến, rồi chọn Gọi xe'); }]];
+    if (!shop || shop.hasBike(A.mine.veh.bike.k)) opts.push(['Xe máy của mình tới đây', () => setTimeout(() => this.own('bike'))]);
+    if (!shop || shop.hasCar(A.mine.veh.car.k)) opts.push(['Ô tô của mình tới đây', () => setTimeout(() => this.own('car'))]);
+    opts.push(['Thôi', null]);
+    this.ask('Gọi xe', `Bạn có ${vnd(A.kit().money)}.`, opts);
+  }
 }
