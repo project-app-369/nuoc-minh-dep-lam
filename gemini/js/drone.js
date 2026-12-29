@@ -125,6 +125,11 @@ export class Drone {
       A.toast('Ra ngoài đường rồi mới bay Drone VR được nhé');
       return;
     }
+    if (on && G.muaxe && !G.muaxe.hasDrone()) {
+      A.toast('Bạn chưa sở hữu Drone VR (1.200.000đ · Premium có sẵn)');
+      G.muaxe.open();
+      return;
+    }
     this.on = on;
     this.b.setAttribute('aria-pressed', String(on));
     this.hud.hidden = !on;
