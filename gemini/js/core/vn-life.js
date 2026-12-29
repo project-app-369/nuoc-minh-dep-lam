@@ -192,6 +192,8 @@ export class VietnameseEverydayLife {
     this.live = new Map();
     this.done = new Set();
     this.t = 0;
+    this._obs = [];
+    this._obsDirty = false;
   }
 
   put(s, u, v) {
@@ -308,6 +310,7 @@ export class VietnameseEverydayLife {
 
     A.scene.add(s.root);
     this.live.set(sp.id, s);
+    this._obsDirty = true;
   }
 
   drop(s) {
@@ -315,6 +318,28 @@ export class VietnameseEverydayLife {
     s.root.traverse(o => { if (o.isMesh) { o.geometry?.dispose?.(); } });
     s.root.removeFromParent();
     this.live.delete(s.sp.id);
+    this._obsDirty = true;
+  }
+
+  getObstacles() {
+    if (this._obsDirty) {
+      const out = [];
+      for (const s of this.live.values()) {
+        const k = s.sp.kind;
+        if (k === 'rong') {
+          out.push({ x: s.x, z: s.z, r: 1.1 });
+        } else if (k === 'veso') {
+          out.push({ x: s.x, z: s.z, r: s.sp.who === 'xe' ? 0.7 : 0.45 });
+        } else if (k === 'cuoi') {
+          out.push({ x: s.x, z: s.z, r: 0.85 });
+          const [cx, cz] = this.put(s, 0, 2.75);
+          out.push({ x: cx, z: cz, r: 0.4 });
+        }
+      }
+      this._obs = out;
+      this._obsDirty = false;
+    }
+    return this._obs;
   }
 
   offer() {
@@ -642,6 +667,8 @@ export class VietnameseStreetLife {
     this.lastZ = 1e9;
     this.status = '';
     this.jamMult = 1;
+    this._obs = [];
+    this._obsDirty = false;
     if (A.G.crowd) A.G.crowd.obstacles = [];
 
     // Static curated placement mode (used by Đà Lạt and plugin cities)
@@ -664,6 +691,19 @@ export class VietnameseStreetLife {
         price: sp.price,
       });
     }
+    this._obsDirty = true;
+  }
+
+  getObstacles() {
+    if (this._obsDirty) {
+      const out = [];
+      for (const o of this.carts.values()) {
+        out.push({ x: o.x, z: o.z, r: 1.45 });
+      }
+      this._obs = out;
+      this._obsDirty = false;
+    }
+    return this._obs;
   }
 
   buildCuratedSigns(spots) {
@@ -741,6 +781,7 @@ export class VietnameseStreetLife {
               m.rotation.y = a + (side > 0 ? Math.PI / 2 : -Math.PI / 2);
               this.root.add(m);
               this.carts.set(key, { x: vx, z: vz, r: .88, m, type: spec.id, label: spec.label, item: spec.item, price: spec.price });
+              this._obsDirty = true;
             }
           }
         }
@@ -768,7 +809,7 @@ export class VietnameseStreetLife {
     }
 
     for (const [k, o] of this.carts) {
-      if (Math.hypot(o.x - cx, o.z - cz) > 135) { this.root.remove(o.m); this.carts.delete(k); }
+      if (Math.hypot(o.x - cx, o.z - cz) > 135) { this.root.remove(o.m); this.carts.delete(k); this._obsDirty = true; }
       else obs.push({ x: o.x, z: o.z, r: o.r });
     }
     for (const [k, o] of this.signs) {

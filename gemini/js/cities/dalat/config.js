@@ -35,6 +35,8 @@ export const DALAT_CLEAR_ZONES = [
   { x: -1612, z: 796, r: 30 },   // Crazy House
   { x: -1742, z: 1305, r: 34 },  // Dinh III (Bảo Đại)
   { x: -1590, z: -918, r: 30 },  // Nhà thờ Domaine de Marie
+  { x: -1000, z: 1280, r: 44 },  // Thiền viện Trúc Lâm
+  { x: 300, z: 214, r: 28 },     // Hồ Tuyền Lâm scenic pier (bờ bắc Hồ Lắng)
   // Clear pads for walk-in venues (cafes, eateries, shops)
   { x: -790, z: -150, r: 16 },
   { x: -765, z: -135, r: 14 },
@@ -50,6 +52,8 @@ export const DALAT_FLORA_ZONES = [
   { x: -327, z: -509, r: 180, n: 45, kind: 'pine' },   // Đồi Cù
   { x: -1742, z: 1305, r: 140, n: 36, kind: 'pine' },  // Dinh III pine hill
   { x: -1590, z: -918, r: 110, n: 26, kind: 'pine' },  // Domaine pine hill
+  { x: -1000, z: 1280, r: 125, n: 34, kind: 'pine' },  // Thiền viện Trúc Lâm pine hill
+  { x: 300, z: 174, r: 72, n: 20, kind: 'pine' },      // Bờ thông Hồ Tuyền Lâm pier
   { x: 359, z: -763, r: 110, n: 28, kind: 'cherry' },  // Vườn hoa TP cherry grove
   { x: 42, z: 250, r: 90, n: 18, kind: 'cherry' },     // Bờ nam Hồ Xuân Hương
 ];
@@ -59,4 +63,5 @@ export const DALAT_FLOWER_BEDS = [
   { x: 11, z: 321, r: 44, n: 22, colors: ['#f5c22c', '#7ab0e8', '#f08aa8', '#fff2b0'] },
   { x: -109, z: 245, r: 18, n: 14, colors: ['#ec88a6', '#86a8e7', '#f5c22c'] },
   { x: -512, z: 66, r: 20, n: 14, colors: ['#ffd166', '#ec88a6', '#91eae4'] },
+  { x: -1000, z: 1296, r: 24, n: 16, colors: ['#f2b824', '#ec88a6', '#ffd166', '#91eae4'] },
 ];

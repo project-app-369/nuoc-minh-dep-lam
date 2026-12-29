@@ -1,4 +1,4 @@
-// All 10 bespoke 3D Đà Lạt landmarks at real Overture + AWS DEM coordinates.
+// All 12 bespoke 3D Đà Lạt landmarks built on open data + AWS DEM coordinates.
 // Built cleanly on top of LocalityWorld (uses W.height, W.texPlaster, W.texRoofTile, W.addPost).
 import * as THREE from 'three';
 
@@ -244,6 +244,242 @@ export function buildDaLatLandmarks(W, scene, landmarks = []) {
     addShadow(g); root.add(g); W.addPost(cx, cz, 12);
   }
 
+  // 11) Thiền viện Trúc Lâm (-1000, 1280) — hilltop curved multi-tier temple, tam quan gate & bell tower
+  {
+    const cx = -1000, cz = 1280, by = heightAt(cx, cz) - 2.2;
+    const g = new THREE.Group(); g.position.set(cx, by, cz);
+    const stoneMat = new THREE.MeshStandardMaterial({ map: W.texPlaster, color: '#cbc3b4', roughness: 0.92 });
+    const templeYellow = new THREE.MeshStandardMaterial({ map: W.texPlaster, color: '#f0cf72', roughness: 0.85 });
+    const templeRoof = new THREE.MeshStandardMaterial({ map: W.texRoofTile, color: '#a83b28', roughness: 0.78 });
+    const teakMat = new THREE.MeshStandardMaterial({ color: '#5b3622', roughness: 0.78 });
+    const goldMat = new THREE.MeshStandardMaterial({ color: '#dfb13e', metalness: 0.65, roughness: 0.28 });
+    const bronzeMat = new THREE.MeshStandardMaterial({ color: '#9c7834', metalness: 0.72, roughness: 0.32 });
+
+    // Stone courtyard plinth seated deep into the hill slope
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(46, 6.4, 38), stoneMat);
+    plinth.position.set(0, 1.2, 2); plinth.receiveShadow = true; g.add(plinth);
+    // Front courtyard steps
+    for (let s = 0; s < 3; s++) {
+      const step = new THREE.Mesh(new THREE.BoxGeometry(11, 0.55, 2.2 - s * 0.55), stoneMat);
+      step.position.set(0, 4.15 - s * 0.5, 21.8 + s * 0.8); g.add(step);
+    }
+
+    // Chánh điện (Main Hall) centered at (0, 4.4, -2)
+    const hall = new THREE.Group(); hall.position.set(0, 4.4, -2);
+    const hallBase = new THREE.Mesh(new THREE.BoxGeometry(24, 1.6, 17), stoneMat);
+    hallBase.position.y = 0.8; hall.add(hallBase);
+    const hallBody = new THREE.Mesh(new THREE.BoxGeometry(20, 7.2, 13), templeYellow);
+    hallBody.position.y = 5.2; hall.add(hallBody);
+    addWindows(hall, 20, 5.4, 13, 1, 4, 5.4, 0.44, 0.58);
+    addSideWindows(hall, 20, 5.4, 13, 1, 3, 5.4, 0.44, 0.58);
+
+    // Front double wooden door
+    const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(4.2, 4.8, 0.36), teakMat);
+    doorFrame.position.set(0, 4.0, 6.6); hall.add(doorFrame);
+    // Veranda wooden pillars
+    for (const px of [-8.8, -5.2, -2.5, 2.5, 5.2, 8.8]) {
+      const pil = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 7.0, 8), teakMat);
+      pil.position.set(px, 5.1, 7.9); hall.add(pil);
+    }
+
+    // Lower curved multi-tier temple roof
+    const lowerRoof = new THREE.Mesh(new THREE.ConeGeometry(18.5, 4.6, 4), templeRoof);
+    lowerRoof.rotation.y = Math.PI / 4; lowerRoof.scale.set(1.18, 1, 0.82); lowerRoof.position.y = 10.7; hall.add(lowerRoof);
+    // Corner upturned eave tips (subtle curved Vietnamese temple silhouette)
+    for (const [ex, ez] of [[-13.8, -9.2], [13.8, -9.2], [-13.8, 9.2], [13.8, 9.2]]) {
+      const tip = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.32, 0.8), templeRoof);
+      tip.position.set(ex, 9.1, ez);
+      tip.rotation.y = Math.atan2(ex, ez) + Math.PI / 4;
+      tip.rotation.z = ex > 0 ? 0.32 : -0.32;
+      hall.add(tip);
+    }
+    // Upper clerestory & second roof tier
+    const clerestory = new THREE.Mesh(new THREE.BoxGeometry(13.5, 2.8, 8.4), templeYellow);
+    clerestory.position.y = 12.6; hall.add(clerestory);
+    const upperRoof = new THREE.Mesh(new THREE.ConeGeometry(12.2, 4.2, 4), templeRoof);
+    upperRoof.rotation.y = Math.PI / 4; upperRoof.scale.set(1.22, 1, 0.82); upperRoof.position.y = 15.8; hall.add(upperRoof);
+    // Gold roof ridge & center finial
+    const ridge = new THREE.Mesh(new THREE.BoxGeometry(10.5, 0.5, 0.65), goldMat);
+    ridge.position.y = 17.8; hall.add(ridge);
+    const finial = new THREE.Mesh(new THREE.SphereGeometry(0.55, 10, 8), goldMat);
+    finial.position.y = 18.6; hall.add(finial);
+    g.add(hall);
+
+    // Tháp chuông (Bell Tower) at east-front (14.5, 4.4, 10)
+    const bt = new THREE.Group(); bt.position.set(14.5, 4.4, 10);
+    const btBase = new THREE.Mesh(new THREE.BoxGeometry(6.2, 2.2, 6.2), stoneMat);
+    btBase.position.y = 1.1; bt.add(btBase);
+    for (const [px, pz] of [[-2.1, -2.1], [2.1, -2.1], [-2.1, 2.1], [2.1, 2.1]]) {
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 6.8, 8), teakMat);
+      col.position.set(px, 5.6, pz); bt.add(col);
+    }
+    const bell = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 1.35, 2.4, 14), bronzeMat);
+    bell.position.y = 6.0; bt.add(bell);
+    const btRoof1 = new THREE.Mesh(new THREE.ConeGeometry(5.6, 2.4, 4), templeRoof);
+    btRoof1.rotation.y = Math.PI / 4; btRoof1.position.y = 9.8; bt.add(btRoof1);
+    const btCore = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.8, 3.4), templeYellow);
+    btCore.position.y = 11.2; bt.add(btCore);
+    const btRoof2 = new THREE.Mesh(new THREE.ConeGeometry(4.0, 2.6, 4), templeRoof);
+    btRoof2.rotation.y = Math.PI / 4; btRoof2.position.y = 13.0; bt.add(btRoof2);
+    const btTop = new THREE.Mesh(new THREE.ConeGeometry(0.28, 1.3, 6), goldMat);
+    btTop.position.y = 14.8; bt.add(btTop);
+    g.add(bt);
+
+    // Cổng Tam Quan (Courtyard Gate) at front (0, 4.4, 16.5)
+    const gate = new THREE.Group(); gate.position.set(0, 4.4, 16.5);
+    const pierPositions = [
+      [-6.8, 6.2, 1.5], [-2.8, 8.2, 1.7], [2.8, 8.2, 1.7], [6.8, 6.2, 1.5],
+    ];
+    for (const [px, ph, pw] of pierPositions) {
+      const pier = new THREE.Mesh(new THREE.BoxGeometry(pw, ph, pw), templeYellow);
+      pier.position.set(px, ph / 2, 0); gate.add(pier);
+      const cap = new THREE.Mesh(new THREE.ConeGeometry(pw * 0.95, 1.1, 4), templeRoof);
+      cap.rotation.y = Math.PI / 4; cap.position.set(px, ph + 0.55, 0); gate.add(cap);
+    }
+    // Center gate lintel & roof
+    const lintelC = new THREE.Mesh(new THREE.BoxGeometry(7.2, 1.3, 1.9), templeYellow);
+    lintelC.position.set(0, 6.6, 0); gate.add(lintelC);
+    const roofC = new THREE.Mesh(new THREE.ConeGeometry(5.2, 2.2, 4), templeRoof);
+    roofC.rotation.y = Math.PI / 4; roofC.scale.set(1.25, 1, 0.58); roofC.position.set(0, 8.2, 0); gate.add(roofC);
+    // Side gate lintels & mini roofs
+    for (const sx of [-4.8, 4.8]) {
+      const lintelS = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.0, 1.5), templeYellow);
+      lintelS.position.set(sx, 5.1, 0); gate.add(lintelS);
+      const roofS = new THREE.Mesh(new THREE.ConeGeometry(2.9, 1.5, 4), templeRoof);
+      roofS.rotation.y = Math.PI / 4; roofS.scale.set(1.18, 1, 0.62); roofS.position.set(sx, 6.2, 0); gate.add(roofS);
+    }
+    g.add(gate);
+
+    addShadow(g); root.add(g);
+    const tlLabel = makeLabelSprite('Thiền viện Trúc Lâm');
+    tlLabel.position.set(cx, by + 25.5, cz - 2);
+    root.add(tlLabel);
+    W.addPost(cx, cz - 2, 11.5);          // Main hall collision
+    W.addPost(cx + 14.5, cz + 10, 3.6);   // Bell tower collision
+    W.addPost(cx - 5.2, cz + 16.5, 1.4);  // Gate left piers
+    W.addPost(cx + 5.2, cz + 16.5, 1.4);  // Gate right piers
+  }
+
+  // 12) Hồ Tuyền Lâm scenic pier / lookout deck (300, 222) — wooden deck over Hồ Lắng water edge (wy = 6.19)
+  const lanterns = [];
+  {
+    const cx = 300, cz = 222;
+    const waterY = 6.19;
+    const deckY = 6.75;
+    const g = new THREE.Group(); g.position.set(cx, 0, cz);
+    const woodDeckMat = new THREE.MeshStandardMaterial({ color: '#8f5f3a', roughness: 0.84 });
+    const pilingMat = new THREE.MeshStandardMaterial({ color: '#4d3626', roughness: 0.9 });
+    const cedarRoofMat = new THREE.MeshStandardMaterial({ map: W.texRoofTile, color: '#9c432c', roughness: 0.8 });
+    const whiteRailMat = new THREE.MeshStandardMaterial({ color: '#f4f4ef', roughness: 0.45 });
+    const lanternGlowMat = new THREE.MeshStandardMaterial({
+      color: '#ffdf88', emissive: '#ff9d2e', emissiveIntensity: 0.85, roughness: 0.35,
+    });
+
+    // Walkway extending from dry north shore (local z = -24, world z = 198) to lookout deck (local z = -4, world z = 218)
+    const walkDeck = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.38, 22), woodDeckMat);
+    walkDeck.position.set(0, deckY, -13); g.add(walkDeck);
+
+    // Walkway white railings (left & right)
+    for (const sx of [-2.15, 2.15]) {
+      const topRail = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 21.6), whiteRailMat);
+      topRail.position.set(sx, deckY + 1.12, -13); g.add(topRail);
+      const midRail = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 21.6), whiteRailMat);
+      midRail.position.set(sx, deckY + 0.62, -13); g.add(midRail);
+      for (let pz = -23.5; pz <= -2.5; pz += 3.5) {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.22, 0.18), whiteRailMat);
+        post.position.set(sx, deckY + 0.62, pz); g.add(post);
+      }
+      // Support pilings going below water surface into lakebed
+      for (let pz = -21; pz <= -4; pz += 5.5) {
+        const pile = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 3.8, 8), pilingMat);
+        pile.position.set(sx * 0.88, deckY - 1.9, pz); g.add(pile);
+      }
+    }
+
+    // Wide octagonal lookout deck over open water
+    const deck = new THREE.Mesh(new THREE.CylinderGeometry(7.6, 7.6, 0.44, 8), woodDeckMat);
+    deck.position.set(0, deckY, 0); g.add(deck);
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
+      const rx = Math.cos(a) * 6.8, rz = Math.sin(a) * 6.8;
+      const pile = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 4.2, 8), pilingMat);
+      pile.position.set(rx, deckY - 2.1, rz); g.add(pile);
+      // Leave north shore entrance open for players
+      if (rz > -5.5) {
+        const rPost = new THREE.Mesh(new THREE.BoxGeometry(0.2, 1.24, 0.2), whiteRailMat);
+        rPost.position.set(Math.cos(a) * 7.2, deckY + 0.64, Math.sin(a) * 7.2); g.add(rPost);
+      }
+    }
+    // Perimeter white railing segments (excluding north entrance gap)
+    for (let i = 0; i < 8; i++) {
+      const a1 = (i / 8) * Math.PI * 2 + Math.PI / 8;
+      const a2 = ((i + 1) / 8) * Math.PI * 2 + Math.PI / 8;
+      const midA = (a1 + a2) / 2;
+      if (Math.sin(midA) < -0.75) continue; // open toward walkway
+      const segLen = 2 * 7.2 * Math.sin(Math.PI / 8);
+      const topSeg = new THREE.Mesh(new THREE.BoxGeometry(segLen, 0.14, 0.14), whiteRailMat);
+      topSeg.position.set(Math.cos(midA) * 6.65, deckY + 1.12, Math.sin(midA) * 6.65);
+      topSeg.rotation.y = -midA + Math.PI / 2; g.add(topSeg);
+      const midSeg = new THREE.Mesh(new THREE.BoxGeometry(segLen, 0.1, 0.1), whiteRailMat);
+      midSeg.position.set(Math.cos(midA) * 6.65, deckY + 0.62, Math.sin(midA) * 6.65);
+      midSeg.rotation.y = -midA + Math.PI / 2; g.add(midSeg);
+    }
+
+    // Traditional hexagonal pergola / gazebo centered on the lookout deck
+    const gz = new THREE.Group(); gz.position.set(0, deckY + 0.2, 0.5);
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      const pil = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 4.1, 8), pilingMat);
+      pil.position.set(Math.cos(a) * 4.2, 2.05, Math.sin(a) * 4.2); gz.add(pil);
+    }
+    const gzBeam = new THREE.Mesh(new THREE.CylinderGeometry(4.4, 4.4, 0.34, 6), pilingMat);
+    gzBeam.position.y = 4.05; gz.add(gzBeam);
+    const gzRoof = new THREE.Mesh(new THREE.ConeGeometry(5.8, 2.8, 6), cedarRoofMat);
+    gzRoof.position.y = 5.55; gz.add(gzRoof);
+    const gzFinial = new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 8), lanternGlowMat);
+    gzFinial.position.y = 7.0; gz.add(gzFinial);
+    // Low timber benches around inside edge
+    for (const ba of [Math.PI * 0.25, Math.PI * 0.75, -Math.PI * 0.25, -Math.PI * 0.75]) {
+      const bench = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.42, 0.58), woodDeckMat);
+      bench.position.set(Math.cos(ba) * 3.1, 0.42, Math.sin(ba) * 3.1);
+      bench.rotation.y = -ba + Math.PI / 2; gz.add(bench);
+    }
+    g.add(gz);
+
+    // 6 gently bobbing floating lotus lanterns / buoys on the water surface
+    for (const [lx, lz, ph] of [
+      [-10.5, -2.5, 0.2], [-9.2, 5.8, 1.4], [-3.8, 10.6, 2.6],
+      [4.5, 10.2, 3.8], [9.8, 4.8, 5.0], [10.8, -3.2, 0.9],
+    ]) {
+      const lan = new THREE.Group();
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.38, 0.16, 8), whiteRailMat);
+      lan.add(base);
+      const glow = new THREE.Mesh(new THREE.SphereGeometry(0.26, 8, 8), lanternGlowMat);
+      glow.position.y = 0.24; lan.add(glow);
+      lan.position.set(cx + lx, waterY + 0.06, cz + lz);
+      lan.userData = { ph, baseY: waterY + 0.06 };
+      root.add(lan); lanterns.push(lan);
+    }
+
+    addShadow(g); root.add(g);
+    const htLabel = makeLabelSprite('Hồ Tuyền Lâm');
+    htLabel.position.set(cx, deckY + 10.5, cz);
+    root.add(htLabel);
+    // Collision posts on gazebo outer edges & walkway corners so vehicles can't clip through
+    W.addPost(cx - 2.3, cz - 20, 0.7);
+    W.addPost(cx + 2.3, cz - 20, 0.7);
+    W.addPost(cx - 4.2, cz + 0.5, 0.9);
+    W.addPost(cx + 4.2, cz + 0.5, 0.9);
+    W.addPost(cx, cz + 4.7, 0.9);
+  }
+
+  W.anim.push(t => {
+    for (const lan of lanterns) {
+      lan.position.y = lan.userData.baseY + Math.sin(t * 1.6 + lan.userData.ph) * 0.09;
+      lan.rotation.z = Math.sin(t * 1.1 + lan.userData.ph) * 0.06;
+    }
+  });
+
   // World floating labels for in-bounds landmarks
   const { x0, x1, z0, z1 } = W.bounds;
   for (const p of landmarks) {
@@ -254,5 +490,5 @@ export function buildDaLatLandmarks(W, scene, landmarks = []) {
   }
 
   scene.add(root);
-  return { root, boats };
+  return { root, boats, lanterns };
 }

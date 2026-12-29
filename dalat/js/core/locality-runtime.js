@@ -226,11 +226,49 @@ export async function runLocality(env, plugin) {
     if (v.mesh?.lean) v.mesh.lean.rotation.z = v.lean || 0;
   }
 
+  function resolveLifeObstacles(obj, pad = 0.5) {
+    let hit = false, pushX = 0, pushZ = 0;
+    const sources = [streetLife?.getObstacles?.(), evLife?.getObstacles?.()];
+    for (const list of sources) {
+      if (!list?.length) continue;
+      for (let i = 0; i < list.length; i++) {
+        const o = list[i];
+        const minR = o.r + pad;
+        const dx = obj.x - o.x, dz = obj.z - o.z;
+        const d2 = dx * dx + dz * dz;
+        if (d2 >= minR * minR) continue;
+        const d = Math.sqrt(d2);
+        let nx, nz;
+        if (d > 1e-4) {
+          nx = dx / d; nz = dz / d;
+        } else {
+          const a = (obj.a || 0) + Math.PI / 2;
+          nx = Math.sin(a); nz = Math.cos(a);
+        }
+        const push = minR - d;
+        const tx = obj.x + nx * push, tz = obj.z + nz * push;
+        if (!W.inWater(tx, tz)) {
+          obj.x = tx; obj.z = tz;
+        }
+        pushX += nx; pushZ += nz;
+        hit = true;
+      }
+    }
+    if (hit) {
+      const len = Math.hypot(pushX, pushZ) || 1;
+      return { hit: true, nx: pushX / len, nz: pushZ / len };
+    }
+    return null;
+  }
+
   function mount(v) {
     if (!v || G.room) return;
     G.ride = v;
     unstow(v);
     v.x = me.x; v.z = me.z; v.a = me.a; v.v = 0;
+    const vPad = v.kind === 'car' ? 1.25 : 0.72;
+    W.resolve(v, vPad);
+    if (resolveLifeObstacles(v, vPad)) W.resolve(v, vPad);
     updateVehicleSlope(v, 0);
     // Keep rider visible with automatic handlebar IK via lean.userData.hold in Person.update()
     const holder = v.mesh?.lean || v.root;
@@ -874,7 +912,19 @@ export async function runLocality(env, plugin) {
       const nz = v.z + Math.cos(v.a) * v.v * dt;
       if (!W.inWater(nx, nz)) { v.x = nx; v.z = nz; }
       else if (G.auto) { v.a = wrap(v.a + 0.55 * dt); v.v *= 0.6; }
-      W.resolve(v, v.kind === 'car' ? 1.25 : 0.72);
+      const vPad = v.kind === 'car' ? 1.25 : 0.72;
+      W.resolve(v, vPad);
+      const lifeHit = resolveLifeObstacles(v, vPad);
+      if (lifeHit) {
+        W.resolve(v, vPad);
+        v.v *= 0.88;
+        if (G.auto) {
+          const fwdX = Math.sin(v.a), fwdZ = Math.cos(v.a);
+          const cross = fwdX * lifeHit.nz - fwdZ * lifeHit.nx;
+          const turnDir = cross >= 0 ? -1 : 1;
+          v.a = wrap(v.a + turnDir * 1.1 * dt);
+        }
+      }
       updateVehicleSlope(v, dt);
       me.x = v.x; me.y = v.y; me.z = v.z; me.a = v.a; me.air = false; me.vy = 0;
       if (kmhEl) kmhEl.textContent = String(Math.round(Math.abs(v.v) * 3.6));
@@ -903,6 +953,7 @@ export async function runLocality(env, plugin) {
       const nx = me.x + vx * dt, nz = me.z + vz * dt;
       if (!W.inWater(nx, nz)) { me.x = nx; me.z = nz; }
       W.resolve(me, 0.5);
+      if (resolveLifeObstacles(me, 0.5)) W.resolve(me, 0.5);
       me.v = Math.hypot(vx, vz);
       if (me.v > 0.1) me.a = Math.atan2(vx, vz);
       const gH = W.height(me.x, me.z) + (W.nearRoad(me.x, me.z, 0.4) ? 0.32 : 0.02);
