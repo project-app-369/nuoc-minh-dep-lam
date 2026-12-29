@@ -385,7 +385,9 @@ function buildSiteMesh(W, id, site, build, dist, small, hi, keepRoad) {
 }
 
 export function buildVt3dLandmarks(W) {
-  const small = matchMedia('(pointer: coarse)').matches;
+  const coarse = matchMedia('(pointer: coarse)').matches;
+  const isIPad = /iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  const small = coarse && !isIPad && Math.min(screen.width || innerWidth, screen.height || innerHeight) < 600;
   for (const s of SITES) {
     try {
       buildSiteMesh(W, s.id, s.plan, s.build, s.dist, small, !!s.hi, !!s.keepRoad);

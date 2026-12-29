@@ -79,8 +79,11 @@ THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fra
 THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace('float fogFactor = 1.0 - exp( - fogDensity * fogDensity * vFogDepth * vFogDepth );', 'float fogFactor = min( .84, 1.0 - exp( - fogDensity * fogDensity * vFogDepth * vFogDepth ) );'); // a light haze: hills far away stay visible as pale shapes
 THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }', `vec3 CustomToneMapping( vec3 color ) { vec3 c = color * toneMappingExposure; float l = dot( c, vec3( .2126, .7152, .0722 ) ); c = max( mix( vec3( l ), c, 1.26 ), 0. ); c = pow( c / .2, vec3( 1.08 ) ) * .2; c += vec3( -.004, .002, .016 ) * ( 1. - smoothstep( 0., .22, l ) ); return mix( c, .62 + .38 * ( 1. - exp( -( c - .62 ) / .38 ) ), step( .62, c ) ); }`);
 const canvas = $('#view'), coarse = matchMedia('(pointer: coarse)').matches;
+const minDim = Math.min(screen.width || innerWidth, screen.height || innerHeight);
+const isIPad = /iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+const device = (coarse || isIPad) ? (minDim >= 600 || isIPad ? 'tablet' : 'phone') : 'desktop';
 let renderer;
-try { renderer = new THREE.WebGLRenderer({ canvas, antialias: !coarse || devicePixelRatio < 2, powerPreference: 'high-performance' }); }
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: device === 'desktop' || devicePixelRatio < 2, powerPreference: 'high-performance' }); }
 catch { $('#load').textContent = 'Trình duyệt này chưa bật đồ họa 3D (WebGL). Bạn thử mở bằng Chrome hoặc Safari mới hơn nhé.'; throw new Error('no webgl'); }
 renderer.toneMapping = THREE.CustomToneMapping; renderer.toneMappingExposure = 1;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -92,9 +95,9 @@ const sun = new THREE.DirectionalLight('#ffe4bd', 4.6); scene.add(sun, sun.targe
   const e = new THREE.Scene(), m = new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { s: { value: SUN } }, vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec3 d;uniform vec3 s;void main(){vec3 v=normalize(d);float y=v.y;vec3 c=y>0.?mix(vec3(1.,.82,.62),vec3(.36,.58,.78),smoothstep(0.,.5,y))*1.25:mix(vec3(.5,.45,.4),vec3(.2,.19,.18),smoothstep(0.,-.3,y));float b=step(y,.13+.09*sin(atan(v.x,v.z)*9.)*sin(atan(v.x,v.z)*4.+1.))*step(0.,y);c=mix(c,vec3(.62,.54,.45),b*.8);c+=vec3(1.,.8,.5)*pow(max(dot(v,s),0.),90.)*14.;gl_FragColor=vec4(c,1.);}' });
   e.add(new THREE.Mesh(new THREE.SphereGeometry(10, 48, 32), m)); const P = new THREE.PMREMGenerator(renderer); vehicleMaterial.envMap = P.fromScene(e, .01).texture; P.dispose(); }
 THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fragment.replaceAll('interleavedGradientNoise( gl_FragCoord.xy ) * PI2', '.6'); // a fixed filter: the noise three.js uses per screen pixel shimmers along the edges when the camera moves
-const SH = coarse ? 46 : 60; Object.assign(sun.shadow.camera, { left: -SH, right: SH, top: SH, bottom: -SH, near: 10, far: 420 }); sun.shadow.bias = -.00035; sun.shadow.normalBias = .035;
+const SH = device === 'phone' ? 44 : device === 'tablet' ? 54 : 60; Object.assign(sun.shadow.camera, { left: -SH, right: SH, top: SH, bottom: -SH, near: 10, far: 420 }); sun.shadow.bias = -.00035; sun.shadow.normalBias = .035;
 
-const G = { mode: 'title', t: 0, world: null, room: null, perch: null, vehicles: [], ride: null, route: null, auto: false, busy: false, visited: new Set(store.get('visited', [])), quality: store.get('quality', 'auto'), view: { far: 1200, near: 200, k: 1, labels: true }, peers: new Map() };
+const G = { mode: 'title', t: 0, world: null, room: null, perch: null, vehicles: [], ride: null, route: null, auto: false, busy: false, visited: new Set(store.get('visited', [])), quality: store.get('quality', 'auto'), device, view: { far: 1200, near: 200, k: 1, labels: true }, peers: new Map() };
 const input = new Input(canvas, $('#stick'), document.querySelectorAll('[data-key]'), $('#wheel'), document.querySelectorAll('[data-foot]')), sound = new Sound(); sound.on = store.get('sound', true);
 const mine = { id: store.get('id', null) || crypto.randomUUID().slice(0, 13), name: store.get('name', ''), look: cleanLook((o => o.m === 'nam1' && o.print === undefined && !o.topC && !o.botC && !o.skin && !o.hairC ? { ...o, ...HERO, scale: o.scale, build: o.build } : o)(store.get('look', HERO))), likes: store.get('likes', {}), veh: store.get('xe', null) }; { const v = mine.veh || {}, ok = (o, L, d) => ({ k: L.some(q => q.id === o?.k) ? o.k : d[0], c: PAINTS.includes(o?.c) ? o.c : d[1] }); mine.veh = { bike: ok(v.bike, BIKES, ['evo', '#c8232c']), car: ok(v.car, CARS, ['vf3', '#3f7f6b']) }; }
 if (!store.get('boquai', 0)) { // the starting backpack and shirt: the red straps and the tall collar looked like a scarf
@@ -103,13 +106,18 @@ if (!store.get('boquai', 0)) { // the starting backpack and shirt: the red strap
  store.set('id', mine.id);
 const me = { x: 0, y: 0, z: 0, vy: 0, a: 0, v: 0, air: false, doll: new Person(mine.look, false, true) }, cam = { yaw: 0, pitch: .2, manual: 9, clear: 1, zoom: 1, x: 0, z: 0, dx: 0, dz: 1 };
 
-const LEVEL = { low: { pr: 1, sh: 0, far: 620, near: 120, k: .6, npc: 14, cars: 9 }, mid: coarse ? { pr: 1.35, sh: 1536, far: 850, near: 150, k: .75, npc: 22, cars: 15 } : { pr: 1.4, sh: 2560, far: 1200, near: 200, k: 1, npc: 38, cars: 23 }, high: { pr: 2, sh: 4096, far: 1800, near: 280, k: 1.4, npc: 46, cars: 28 } };
-let level = 'mid';
+const TIERS = {
+  phone:   { low: { pr: 1, sh: 0, far: 560, near: 110, k: .55, npc: 12, cars: 8 }, mid: { pr: 1.25, sh: 1024, far: 780, near: 140, k: .72, npc: 18, cars: 12 }, high: { pr: 1.5, sh: 1536, far: 1050, near: 180, k: .9, npc: 26, cars: 17 } },
+  tablet:  { low: { pr: 1, sh: 0, far: 680, near: 130, k: .65, npc: 16, cars: 10 }, mid: { pr: 1.5, sh: 1536, far: 1000, near: 175, k: .88, npc: 28, cars: 18 }, high: { pr: 1.75, sh: 2048, far: 1350, near: 230, k: 1.15, npc: 38, cars: 23 } },
+  desktop: { low: { pr: 1, sh: 0, far: 720, near: 140, k: .7, npc: 18, cars: 11 }, mid: { pr: 1.5, sh: 2048, far: 1200, near: 200, k: 1, npc: 38, cars: 23 }, high: { pr: 2, sh: 3072, far: 1750, near: 270, k: 1.35, npc: 46, cars: 28 } },
+};
+const LEVEL = TIERS[device];
+let level = device === 'phone' && navigator.deviceMemory && navigator.deviceMemory <= 2 ? 'low' : 'mid';
 function setLevel(l) {
   level = l; const q = LEVEL[l]; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, q.pr)); sun.castShadow = !!q.sh; if (q.sh && sun.shadow.mapSize.x !== q.sh) { sun.shadow.mapSize.set(q.sh, q.sh); sun.shadow.map?.dispose(); sun.shadow.map = null; }
   Object.assign(G.view, { far: q.far, near: q.near, k: q.k, cam: camera }); if (G.crowd) { G.crowd.n = q.npc; G.crowd.cars = q.cars; } scene.fog.density = 1.12 / q.far; G.world && (G.world.sea.material.uniforms.d.value = scene.fog.density); resize(); G.muot?.apply(); /* the haze is thick enough where the light models begin and end */
 }
-function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? 74 : 62; camera.updateProjectionMatrix(); sizeMap(); }
+function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? (device === 'tablet' ? 68 : 74) : 62; camera.updateProjectionMatrix(); sizeMap(); }
 addEventListener('resize', () => { resize(); if (G.world) render(); });
 const solid = () => G.crowd ? [...G.vehicles, ...G.crowd.traffic] : G.vehicles;
 function addVehicle(kind, colour, x, z, a, type) {
