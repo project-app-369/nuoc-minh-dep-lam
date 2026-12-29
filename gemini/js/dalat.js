@@ -13,7 +13,7 @@ import { vt3dPlants } from './vt3d-plants.js';
 import { medianBloomGeometry, flowerMaterial } from './hoa.js';
 import { attachColdWear, coldLevel } from './coldwear.js';
 import { loadDaLatRealMap } from './dalat-realmap.js';
-import { CITY_PROFILES, STARTER_MONEY, tempAt } from './city-profile.js';
+import { CITY_PROFILES, STARTER_MONEY, tempAt, mountAirChip } from './city-profile.js';
 import { createDaLatPassport } from './dalat-passport.js';
 import { createDaLatAudio } from './dalat-audio.js';
 import { Smooth } from './muot.js';
@@ -22,12 +22,12 @@ const PROFILE = CITY_PROFILES.dalat;
 export const DALAT_PLACES = PROFILE.landmarks;
 
 const MOODS = [
-  { id: 'auto', n: 'Giờ thực', temp: null, rain: 0, mist: 0.9, wind: 0.45, bg: '#b8d1e2', fog: '#c7dce8', fogD: 0.0020, skyTop: '#5b8bb8', skyMid: '#b9d4e6', skyLow: '#f2e8dc', sunCol: '#ffe8c7', sunInt: 2.7, hemiSky: '#bcd8f2', hemiGround: '#5d735c', hemiInt: 1.25, sunPos: [-160, 140, 120], lamp: 0.25, night: 0.1 },
-  { id: 'morning', n: 'Sương sớm', temp: 13, rain: 0, mist: 1.05, wind: 0.45, bg: '#b8d1e2', fog: '#c7dce8', fogD: 0.0024, skyTop: '#5b8bb8', skyMid: '#b9d4e6', skyLow: '#f2e8dc', sunCol: '#ffe8c7', sunInt: 2.6, hemiSky: '#bcd8f2', hemiGround: '#5d735c', hemiInt: 1.25, sunPos: [-160, 130, 110], lamp: 0.2, night: 0.1 },
-  { id: 'sunny', n: 'Nắng nhẹ', temp: 21, rain: 0, mist: 0.22, wind: 0.3, bg: '#9fd0ee', fog: '#cde3ef', fogD: 0.0012, skyTop: '#3e84c4', skyMid: '#8bc4e8', skyLow: '#eef5f8', sunCol: '#fff3d6', sunInt: 3.3, hemiSky: '#cde6ff', hemiGround: '#788f68', hemiInt: 1.35, sunPos: [-110, 190, 120], lamp: 0.0, night: 0.0 },
-  { id: 'drizzle', n: 'Mưa phùn', temp: 12, rain: 1, mist: 1.25, wind: 0.85, bg: '#8fa3b3', fog: '#9eb0be', fogD: 0.0031, skyTop: '#566877', skyMid: '#8598a8', skyLow: '#b8c4ce', sunCol: '#d5e0eb', sunInt: 1.4, hemiSky: '#a8b8c8', hemiGround: '#4a5c50', hemiInt: 1.15, sunPos: [-90, 150, 90], lamp: 0.9, night: 0.45 },
-  { id: 'sunset', n: 'Hoàng hôn', temp: 17, rain: 0, mist: 0.55, wind: 0.4, bg: '#d6a48a', fog: '#d9b19a', fogD: 0.0018, skyTop: '#3e537d', skyMid: '#c48379', skyLow: '#f7c98b', sunCol: '#ffbe7d', sunInt: 3.1, hemiSky: '#ffd7b8', hemiGround: '#4c594b', hemiInt: 1.0, sunPos: [-220, 62, 60], lamp: 0.85, night: 0.55 },
-  { id: 'night', n: 'Đêm sương', temp: 10, rain: 0.35, mist: 1.15, wind: 0.55, bg: '#162436', fog: '#1b2b3f', fogD: 0.0029, skyTop: '#0a1220', skyMid: '#18283e', skyLow: '#2b4057', sunCol: '#9dbce6', sunInt: 0.82, hemiSky: '#4a688c', hemiGround: '#1a241d', hemiInt: 0.6, sunPos: [120, 170, -130], lamp: 2.0, night: 1.0 },
+  { id: 'auto', n: 'Giờ thực', temp: null, cloud: 0.25, rain: 0, mist: 0.9, wind: 0.45, bg: '#b8d1e2', fog: '#c7dce8', fogD: 0.0020, skyTop: '#5b8bb8', skyMid: '#b9d4e6', skyLow: '#f2e8dc', sunCol: '#ffe8c7', sunInt: 2.7, hemiSky: '#bcd8f2', hemiGround: '#5d735c', hemiInt: 1.25, sunPos: [-160, 140, 120], lamp: 0.25, night: 0.1 },
+  { id: 'morning', n: 'Sương sớm', temp: 14, cloud: 0.4, rain: 0, mist: 1.05, wind: 0.45, bg: '#b8d1e2', fog: '#c7dce8', fogD: 0.0024, skyTop: '#5b8bb8', skyMid: '#b9d4e6', skyLow: '#f2e8dc', sunCol: '#ffe8c7', sunInt: 2.6, hemiSky: '#bcd8f2', hemiGround: '#5d735c', hemiInt: 1.25, sunPos: [-160, 130, 110], lamp: 0.2, night: 0.1 },
+  { id: 'sunny', n: 'Nắng nhẹ', temp: 21, cloud: 0.08, rain: 0, mist: 0.22, wind: 0.3, bg: '#9fd0ee', fog: '#cde3ef', fogD: 0.0012, skyTop: '#3e84c4', skyMid: '#8bc4e8', skyLow: '#eef5f8', sunCol: '#fff3d6', sunInt: 3.3, hemiSky: '#cde6ff', hemiGround: '#788f68', hemiInt: 1.35, sunPos: [-110, 190, 120], lamp: 0.0, night: 0.0 },
+  { id: 'drizzle', n: 'Mưa phùn', temp: 13, cloud: 0.86, rain: 1, mist: 1.25, wind: 0.85, bg: '#8fa3b3', fog: '#9eb0be', fogD: 0.0031, skyTop: '#566877', skyMid: '#8598a8', skyLow: '#b8c4ce', sunCol: '#d5e0eb', sunInt: 1.4, hemiSky: '#a8b8c8', hemiGround: '#4a5c50', hemiInt: 1.15, sunPos: [-90, 150, 90], lamp: 0.9, night: 0.45 },
+  { id: 'sunset', n: 'Hoàng hôn', temp: 17, cloud: 0.35, rain: 0, mist: 0.55, wind: 0.4, bg: '#d6a48a', fog: '#d9b19a', fogD: 0.0018, skyTop: '#3e537d', skyMid: '#c48379', skyLow: '#f7c98b', sunCol: '#ffbe7d', sunInt: 3.1, hemiSky: '#ffd7b8', hemiGround: '#4c594b', hemiInt: 1.0, sunPos: [-220, 62, 60], lamp: 0.85, night: 0.55 },
+  { id: 'night', n: 'Đêm sương', temp: 11, cloud: 0.55, rain: 0.35, mist: 1.15, wind: 0.55, bg: '#162436', fog: '#1b2b3f', fogD: 0.0029, skyTop: '#0a1220', skyMid: '#18283e', skyLow: '#2b4057', sunCol: '#9dbce6', sunInt: 0.82, hemiSky: '#4a688c', hemiGround: '#1a241d', hemiInt: 0.6, sunPos: [120, 170, -130], lamp: 2.0, night: 1.0 },
 ];
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -656,13 +656,32 @@ export async function startDaLat({ $, scene, camera, renderer, sun, hemi, me, mi
     onTeleport: p => teleportTo(p),
   });
 
+  // ---------- Unified #air HUD Chip (identical to Vung Tau & all future cities) ----------
+  const airChip = mountAirChip(() => {
+    applyMood(moodIdx + 1);
+    toast(`${MOODS[moodIdx].n} · ${currentTemp()}°C`);
+  });
+
   // ---------- Mood, Real-Clock Temperature & Coldwear ----------
   function currentTemp() {
     const m = MOODS[moodIdx];
     if (m.temp !== null) return m.temp;
-    return tempAt(PROFILE, gameTime().h, new Date().getUTCMonth(), m.rain);
+    return tempAt(PROFILE, gameTime().h, new Date().getUTCMonth(), m.rain, m.cloud);
+  }
+  function currentClock() {
+    const gh = gameTime().h;
+    const m5 = Math.floor(gh * 12) * 5;
+    return `${String(Math.floor(m5 / 60) % 24).padStart(2, '0')}:${String(m5 % 60).padStart(2, '0')}`;
+  }
+  function currentIconKind() {
+    const m = MOODS[moodIdx];
+    if (m.rain >= 0.35) return 'mua';
+    if (m.night >= 0.7 || (m.id === 'auto' && (gameTime().h >= 19 || gameTime().h < 5.5))) return 'dem';
+    if (m.mist >= 0.9 || m.cloud >= 0.5) return 'may';
+    return 'nang';
   }
   function updateColdWearUI() {
+    const m = MOODS[moodIdx];
     const tmp = currentTemp();
     const lv = wearMode === 'on'
       ? { jacket: true, neckLayer: true, beanie: true }
@@ -670,13 +689,13 @@ export async function startDaLat({ $, scene, camera, renderer, sun, hemi, me, mi
         ? { jacket: false, neckLayer: false, beanie: false }
         : coldLevel(tmp, PROFILE.climate.coldThresholds);
     for (const c of coldRefs) c.update(lv, 'auto', PROFILE.climate.coldThresholds);
-    const clk = $('#dl-clock');
-    if (clk) {
-      const gh = gameTime().h;
-      const hh = String(Math.floor(gh) % 24).padStart(2, '0');
-      const mm = String(Math.floor((gh % 1) * 60)).padStart(2, '0');
-      clk.textContent = `${hh}:${mm} · ${tmp}°C · ${MOODS[moodIdx].n}`;
-    }
+    airChip.render({
+      iconKind: currentIconKind(),
+      clock: currentClock(),
+      degrees: tmp,
+      own: m.id !== 'auto',
+      word: m.n.toLowerCase(),
+    });
   }
   function applyMood(idx) {
     moodIdx = (idx + MOODS.length) % MOODS.length;
@@ -838,7 +857,7 @@ export async function startDaLat({ $, scene, camera, renderer, sun, hemi, me, mi
     };
   }
 
-  // Clock/Temperature readout + Wallet inside standard #drawer .t
+  // Wallet & health readout inside standard #drawer .t (clock + temp live in shared #air chip under #mini)
   const drawerTop = $('#drawer .t');
   let cashEl = $('#cash');
   if (!cashEl && drawerTop) {
@@ -846,13 +865,6 @@ export async function startDaLat({ $, scene, camera, renderer, sun, hemi, me, mi
     cashEl.id = 'cash';
     cashEl.style.cssText = 'font-weight:700;font-size:13px;color:#ffe69b;margin-top:2px';
     drawerTop.append(cashEl);
-  }
-  let clockEl = $('#dl-clock');
-  if (!clockEl && drawerTop) {
-    clockEl = document.createElement('div');
-    clockEl.id = 'dl-clock';
-    clockEl.style.cssText = 'font-size:12px;opacity:.9;margin-top:2px';
-    drawerTop.append(clockEl);
   }
   function syncCashUI() {
     if (cashEl) cashEl.textContent = `${vnd(money)} · SK ${Math.round(health)}%`;
