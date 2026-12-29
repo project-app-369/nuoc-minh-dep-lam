@@ -1,0 +1,40 @@
+{
+ "id": "nuoc-minh-dep-lam-dalat",
+ "name": "Nước mình đẹp lắm — Đà Lạt",
+ "short_name": "Đà Lạt",
+ "description": "Bản GH Pages Đà Lạt của Nước mình đẹp lắm.",
+ "lang": "vi",
+ "start_url": "./",
+ "scope": "./",
+ "display": "fullscreen",
+ "display_override": [
+  "fullscreen",
+  "standalone"
+ ],
+ "orientation": "any",
+ "background_color": "#18393b",
+ "theme_color": "#18393b",
+ "categories": [
+  "games"
+ ],
+ "icons": [
+  {
+   "src": "icons/192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icons/512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icons/512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
