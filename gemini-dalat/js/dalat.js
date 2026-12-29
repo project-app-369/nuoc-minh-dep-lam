@@ -9,6 +9,8 @@ import { vt3dPlants } from './vt3d-plants.js';
 import { attachColdWear, coldLevel } from './coldwear.js';
 import { loadDaLatRealMap } from './dalat-realmap.js';
 import { CITY_PROFILES, tempAt } from './city-profile.js';
+import { createDaLatPassport } from './dalat-passport.js';
+import { createDaLatAudio } from './dalat-audio.js';
 
 const PROFILE = CITY_PROFILES.dalat;
 export const DALAT_PLACES = PROFILE.landmarks;
@@ -678,7 +680,7 @@ export async function startDaLat({ $, scene, camera, renderer, sun, hemi, me, mi
     if (e.code === 'KeyV' && !mapOpen && $('#menu').hidden && $('#title').hidden) { firstPerson = !firstPerson; toast(firstPerson ? 'Góc nhìn thứ nhất' : 'Góc nhìn thứ ba'); }
     else if (e.code === 'KeyE' && !mapOpen && $('#menu').hidden && $('#title').hidden && activePrompt) activePrompt.action();
     else if (e.code === 'KeyM' && $('#title').hidden && $('#menu').hidden) openMap(!mapOpen);
-    else if (e.code === 'Escape') { if (mapOpen) openMap(false); else if (!$('#menu').hidden) setMenu(false); }
+    else if (e.code === 'Escape') { if (passport.isOpen) passport.close(); else if (mapOpen) openMap(false); else if (!$('#menu').hidden) setMenu(false); }
   });
 
   // ---------- Title start ----------
@@ -686,7 +688,8 @@ export async function startDaLat({ $, scene, camera, renderer, sun, hemi, me, mi
   let started = false;
   function begin() {
     started = true; $('#title').hidden = true; $('#credit').hidden = true; $('#hud').hidden = false;
-    input.on = true; sound.start?.(); view.focus({ preventScroll: true }); sizeMap();
+    input.on = true; sound.start?.(); dlAudio.start(); dlAudio.update(MOODS[moodIdx].wind, MOODS[moodIdx].rain);
+    view.focus({ preventScroll: true }); sizeMap();
     toast('Chào mừng tới Đà Lạt thật (Overture 2026-12 + AWS DEM)! Mở M để bay tới 9 địa danh.');
   }
   $('#ready').onsubmit = e => { e.preventDefault(); begin(); };
@@ -765,8 +768,15 @@ export async function startDaLat({ $, scene, camera, renderer, sun, hemi, me, mi
       let near = null, nd = 1e9;
       for (const p of DALAT_PLACES) { const d = Math.hypot(p.x - me.x, p.z - me.z); if (d < p.r && d < nd) { nd = d; near = p; } }
       const nextZone = near ? near.n : 'Đà Lạt (bản đồ thật)';
-      if (nextZone !== curZone) { curZone = nextZone; $('#street').textContent = curZone; }
-      if (near && !visited.has(near.id)) { visited.add(near.id); store.set('dalat.visited', [...visited]); sound.chime?.(); toast(`Khám phá: ${near.n} — ${near.sub}`); }
+      if (nextZone !== curZone) {
+        curZone = nextZone; $('#street').textContent = curZone;
+        if (near?.id === 'nha-tho-con-ga') dlAudio.ringBell();
+      }
+      if (near && !visited.has(near.id)) {
+        visited.add(near.id); store.set('dalat.visited', [...visited]);
+        sound.chime?.();
+        toast(`Đóng dấu hộ chiếu: ${near.n} — ${near.sub}`);
+      }
 
       let bestAct = null, bd = 1e9;
       for (const it of interactables) { const d = Math.hypot(it.x - me.x, it.z - me.z); if (d < it.r && d < bd) { bd = d; bestAct = it; } }
