@@ -35,6 +35,8 @@ export class Dealership extends Out {
   hasDrone() { return this.premium || this.owned.drone; }
   hasBike(id) { return this.premium || this.owned.bike.includes(id) || (PRICES.bike[id] ?? 0) === 0; }
   hasCar(id) { return this.premium || this.owned.car.includes(id); }
+  ownsAnyBike() { return this.premium || this.owned.bike.length > 0; }
+  ownsAnyCar() { return this.premium || this.owned.car.length > 0; }
 
   save() { this.A.store.set('owned_veh', this.owned); }
 
@@ -58,6 +60,7 @@ export class Dealership extends Out {
     else this.owned[kind].push(id);
     this.save();
     if (kind !== 'drone') this.equip(kind, id);
+    A.goi?.()?.syncButtons?.();
     A.audio?.sfx('coin');
     A.sound.chime();
     A.toast(kind === 'drone' ? 'Đã sở hữu Drone VR! Bấm phím U để bay ngay' : 'Đã mua xe mới và đặt làm xe đang dùng!');
