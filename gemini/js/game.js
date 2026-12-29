@@ -634,7 +634,7 @@ async function start(saved) {
       const tp = $('#title p'); if (tp && activeCity.desc) tp.textContent = activeCity.desc;
       canvas.setAttribute('aria-label', 'Khung cảnh 3D thành phố Đà Lạt');
       const { startDaLat } = await import('./dalat.js');
-      await startDaLat({ $, scene, camera, renderer, sun, hemi, me, mine, cam, input, sound, store, toast, coarse, device, G, LEVEL, setLevel, level: () => level, show, wait, switchCity: switchCityNow, onlineSetup: showAccount, editLook });
+      await startDaLat({ $, scene, camera, renderer, sun, hemi, me, mine, cam, input, sound, store, toast, coarse, device, G, LEVEL, setLevel, level: () => level, show, wait, switchCity: switchCityNow, onlineSetup: showAccount, editLook, face });
       return;
     }
     show('Tải bản đồ Vũng Tàu', .03); const get = async (f) => { const r = await fetch('data/' + f); if (!r.ok) throw new Error(f + ' ' + r.status); return r.json(); }, early = saved?.x || (store.get('home', null)?.c && store.get('made', 0)) ? null : get('r11.json'), files = Promise.all([get('base.json'), get('roads.json')]), light = fetch('data/low.json').then(r => r.ok ? r.json() : null).then(s => s && Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer).catch(() => null); early?.catch(() => { }); files.catch(() => { }); await Promise.race([document.fonts?.load('700 44px "Be Vietnam Pro"', 'Bãi Trước ợ'), wait(2500)]).catch(() => { });

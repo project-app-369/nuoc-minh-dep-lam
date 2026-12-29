@@ -27,16 +27,19 @@ export async function startDaLat(env) {
     parkedCount: 28,
     extIndexUrl: null,
 
+    emoteLabels: {
+      checkin: 'Check-in phố núi',
+      chill: 'Chill sương sớm',
+      chao_vt: 'Chào Đà Lạt',
+    },
+
     buildLandmarks: (W, scene) => buildDaLatLandmarks(W, scene, DALAT_PROFILE.landmarks || []),
     buildVenues: W => buildDaLatVenues(W),
     buildLife: W => buildDaLatLife(W),
 
-    createPassport: (A, places) => createDaLatPassport({
-      places,
-      visited: new Set(A.store.get('visited', [])),
+    createPassport: (A, places) => createDaLatPassport(A, places, {
       isPremium: () => !!A.store.get('premium', 0),
-      onGuide: p => A.setRoute(p),
-      onTeleport: p => A.goTo(p.x, p.z, p.a || 0),
+      onStamp: p => questsRef?.notify?.('landmark_visit', { id: p.id }),
     }),
 
     createQuests: A => {

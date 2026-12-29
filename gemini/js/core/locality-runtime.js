@@ -18,18 +18,12 @@ import { Home } from '../nha.js';
 import { Drone } from '../drone.js';
 import { AudioPlus } from '../voice.js';
 import { Smooth } from '../muot.js';
-import { tempAt, mountAirChip } from '../city-profile.js';
 import { attachColdWear } from '../coldwear.js';
-import { gameTime } from '../gio.js';
 import { LocalityWorld } from './locality-world.js';
 import { VietnameseEverydayLife, VietnameseStreetLife } from './vn-life.js';
 import { VenueManager } from './vn-venues.js';
-
-const fmtClock = h => {
-  const hh = Math.floor(((h % 24) + 24) % 24);
-  const mm = Math.floor(((((h % 24) + 24) % 24) - hh) * 60);
-  return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
-};
+import { ExpressionSystem } from './vn-expressions.js';
+import { CoreWeather } from './vn-weather.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -37,30 +31,16 @@ const ease = (k, dt) => 1 - Math.exp(-k * dt);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const coldTopSet = new Set(['aolen', 'mangto', 'colo', 'phao', 'khoac']);
 
-const MOODS = [
-  { id: 'auto', n: 'Giờ thực', temp: null, cloud: 0.25, rain: 0, mist: 0.85, fog: '#c7dce8', fogD: 0.0014, skyTop: '#5b8bb8', skyMid: '#c7dce8', sun: '#ffe6bd', sunInt: 3.8, hemiSky: '#bcd8f2', hemiGround: '#788469', hemiInt: 1.35 },
-  { id: 'morning', n: 'Sương sớm', temp: 14, cloud: 0.4, rain: 0, mist: 1.0, fog: '#c7dce8', fogD: 0.0020, skyTop: '#5b8bb8', skyMid: '#d5e4ec', sun: '#ffe2b0', sunInt: 3.2, hemiSky: '#cfe0ee', hemiGround: '#7c8a6e', hemiInt: 1.25 },
-  { id: 'sunny', n: 'Nắng nhẹ', temp: 21, cloud: 0.08, rain: 0, mist: 0.22, fog: '#cde3ef', fogD: 0.0009, skyTop: '#3e84c4', skyMid: '#cfe6f4', sun: '#fff0cf', sunInt: 4.4, hemiSky: '#b7dcf8', hemiGround: '#82946c', hemiInt: 1.45 },
-  { id: 'drizzle', n: 'Mưa phùn', temp: 13, cloud: 0.86, rain: 1, mist: 1.25, fog: '#9eb0be', fogD: 0.0025, skyTop: '#566877', skyMid: '#9fb0bd', sun: '#d5dfe8', sunInt: 2.0, hemiSky: '#a4b5c4', hemiGround: '#5f6b64', hemiInt: 1.1 },
-  { id: 'sunset', n: 'Hoàng hôn', temp: 17, cloud: 0.35, rain: 0, mist: 0.55, fog: '#d9b19a', fogD: 0.0014, skyTop: '#3e537d', skyMid: '#e8a882', sun: '#ffb97d', sunInt: 3.5, hemiSky: '#d4a395', hemiGround: '#6b5c4f', hemiInt: 1.2 },
-  { id: 'night', n: 'Đêm sương', temp: 11, cloud: 0.45, rain: 0, mist: 0.7, fog: '#2d3f57', fogD: 0.0014, skyTop: '#1d2d47', skyMid: '#4c617d', sun: '#c7d8f0', sunInt: 1.85, hemiSky: '#7d97bf', hemiGround: '#4a555e', hemiInt: 1.4 },
-];
-
 const LOCAL_CSS = `
 #loc-prompt{position:fixed;z-index:5;left:50%;bottom:calc(104px + var(--b));transform:translateX(-50%);padding:10px 18px;border:0;border-radius:14px;background:rgba(16,58,74,.92);color:#fff6df;font:700 14px/1.25 "Be Vietnam Pro",system-ui,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.35);cursor:pointer;max-width:calc(100vw - 32px)}
 #loc-prompt[hidden]{display:none}
 #loc-badge{position:fixed;z-index:3;left:50%;top:calc(10px + var(--t));transform:translateX(-50%);padding:6px 14px;border-radius:999px;background:rgba(16,58,74,.78);color:#fff6df;font:700 13px/1.2 "Be Vietnam Pro",system-ui,sans-serif;pointer-events:none;white-space:nowrap}
 #loc-badge[hidden]{display:none}
 #loc-map-btn{margin-left:6px}
-.loc-sky-row{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
-.loc-sky-row button{min-height:40px;padding:0 12px;border-radius:10px;background:#f6e2b9;font-weight:700;font-size:13px}
-.loc-sky-row button[aria-pressed=true]{background:#1c5fa8;color:#fff}
-#loc-dlg{position:fixed;z-index:7;left:50%;bottom:calc(20px + var(--b));transform:translateX(-50%);width:min(620px,calc(100vw - 24px));max-height:min(76vh,620px);overflow:auto}
-#loc-dlg[hidden]{display:none}
 `;
 
 export async function runLocality(env, plugin) {
-  const { $, scene, camera, renderer, sun, hemi, me, mine, cam, input, sound, store, toast, coarse, device, G, LEVEL, setLevel, level, show, wait, switchCity, onlineSetup, editLook } = env;
+  const { $, scene, camera, renderer, sun, hemi, me, mine, cam, input, sound, store, toast, coarse, device, G, LEVEL, setLevel, level, show, wait, switchCity, onlineSetup, editLook, face: envFace } = env;
   const P = plugin.profile;
   const cityId = P.id;
   const cityName = P.name;
@@ -134,8 +114,8 @@ export async function runLocality(env, plugin) {
   G.trip = null;
   G.perch = null;
   G.crowd = { list: [], locals: new Set(), obstacles: [], n: 18, rush: false, busy: 1 };
-  let skyMood = 'auto';
   let curSheet = null;
+  let sky = null, expr = null;
   const closeSheets = () => {
     for (const el of document.querySelectorAll('.sheet')) el.hidden = true;
     curSheet = null;
@@ -146,22 +126,8 @@ export async function runLocality(env, plugin) {
     if (passport?.box) passport.box.hidden = true;
     if (stars?.box) stars.box.hidden = true;
     if (quests?.box) quests.box.hidden = true;
-    const ld = document.getElementById('loc-dlg');
-    if (ld) ld.hidden = true;
-  };
-
-  // Safe weather adapter for core modules (Health, Feed, AudioPlus, coldwear)
-  const skyAdapter = {
-    h: gameTime().h,
-    wet: 0,
-    rain: 0,
-    wind: 0.45,
-    temp: 18,
-    kind: 'quang',
-    open: () => openSkyDialog(),
-    setMood: id => applyMood(id),
-    setNoFlash: () => {},
-    tick() {},
+    sky?.close?.();
+    expr?.close?.();
   };
 
   // Rain/drizzle particle lines
@@ -189,14 +155,16 @@ export async function runLocality(env, plugin) {
     bubbleTimer = setTimeout(() => { bubbleEl.hidden = true; }, 3400);
   };
 
-  // Minimal safe face preview stub (for Kit contacts)
-  const face = (canvasEl) => {
+  // Use real 3D character portrait renderer from game.js when available, else simple fallback
+  const face = envFace || ((canvasEl) => {
     if (!canvasEl?.getContext) return;
     const g = canvasEl.getContext('2d');
-    g.fillStyle = '#f3d9b8'; g.beginPath(); g.arc(42, 42, 34, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#2b2320'; g.beginPath(); g.arc(30, 38, 4, 0, Math.PI * 2); g.arc(54, 38, 4, 0, Math.PI * 2); g.fill();
-    g.strokeStyle = '#a5483a'; g.lineWidth = 3; g.beginPath(); g.arc(42, 50, 10, .2, 2.9); g.stroke();
-  };
+    const w = canvasEl.width || 96;
+    g.clearRect(0, 0, w, w);
+    g.fillStyle = '#f3d9b8'; g.beginPath(); g.arc(w / 2, w / 2, w * 0.42, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#2b2320'; g.beginPath(); g.arc(w * 0.36, w * 0.44, w * 0.05, 0, Math.PI * 2); g.arc(w * 0.64, w * 0.44, w * 0.05, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#a5483a'; g.lineWidth = Math.max(2, w * 0.04); g.beginPath(); g.arc(w / 2, w * 0.58, w * 0.14, 0.2, 2.9); g.stroke();
+  });
 
   // Spawnable player vehicles (isolated per city via store!)
   const vehState = store.get('xe', null) || {};
@@ -353,8 +321,8 @@ export async function runLocality(env, plugin) {
     cityName,
     places: PLACES,
     G, me, mine, cam, input, scene, store, sound, toast, bubble, closeSheets, camera, renderer, face, wear,
-    sky: skyAdapter,
-    troi: () => skyAdapter,
+    get sky() { return sky; },
+    troi: () => sky,
     kit: () => G.kit,
     shop: () => G.shop,
     muaxe: () => G.muaxe,
@@ -375,8 +343,8 @@ export async function runLocality(env, plugin) {
     ban: () => ({ open: () => toast('Chế độ chơi đơn an toàn trên kênh này.') }),
     goi: () => ({ open: () => summonVehicle('bike'), syncButtons: () => {} }),
     sukien: () => ({ open: () => stars?.open?.() }),
-    ngam: () => ({ open: () => openSkyDialog() }),
-    watch: () => ({ open: () => openSkyDialog() }),
+    ngam: () => ({ open: () => sky?.open?.() }),
+    watch: () => ({ open: () => sky?.open?.() }),
     fest: () => null,
     night: () => null,
     editLook: editLook || (() => toast('Tính năng đổi nhân vật sẵn sàng ở màn hình chính.')),
@@ -474,63 +442,34 @@ export async function runLocality(env, plugin) {
       b.onclick = () => setTimeout(() => fn(A));
       drawerGrid.append(b);
     }
+    expr = new ExpressionSystem(A, {
+      cityId,
+      cityName,
+      emoteLabels: plugin.emoteLabels || {},
+    });
+    G.expr = expr;
     for (const q of document.querySelectorAll('.nav .side')) q.remove();
   }
 
-  // Mount unified #air weather chip
-  const airChip = mountAirChip(() => openSkyDialog());
+  // Synchronized time, weather, and locality temperature-range engine (gio.js + CityProfile.climate)
   const playerCold = attachColdWear(me.doll, { seed: 7 });
-  const applyMood = (id = 'auto') => {
-    skyMood = id;
-    const preset = MOODS.find(m => m.id === id) || MOODS[0];
-    const h = gameTime().h;
-    const effective = id !== 'auto' ? preset : (h >= 19 || h < 5 ? MOODS[5] : h < 8 ? MOODS[1] : h >= 16.5 ? MOODS[4] : MOODS[2]);
-    const tVal = preset.temp ?? Math.round(tempAt(P, h, new Date().getUTCMonth(), effective.rain, effective.cloud));
-    skyAdapter.h = h;
-    skyAdapter.temp = tVal;
-    skyAdapter.rain = effective.rain;
-    skyAdapter.wet = effective.rain > 0 ? 0.65 : 0;
-    skyAdapter.kind = effective.rain > 0 ? 'mua' : 'quang';
-    W.wet = skyAdapter.wet;
-    W.lit = effective.id === 'night' ? 1 : 0;
-    W.sky(effective.skyTop, effective.skyMid, effective.fog);
-    scene.fog.color.set(effective.fog);
-    scene.fog.density = effective.fogD;
-    sun.color.set(effective.sun);
-    sun.intensity = effective.sunInt;
-    hemi.color.set(effective.hemiSky);
-    hemi.groundColor.set(effective.hemiGround);
-    hemi.intensity = effective.hemiInt;
-    rainLines.visible = effective.rain > 0;
-    const iconKind = effective.rain > 0 ? 'mua' : effective.id === 'night' ? 'dem' : effective.id === 'morning' ? 'suong' : 'nang';
-    airChip?.render?.({ iconKind, clock: fmtClock(h), degrees: tVal, own: id !== 'auto', word: effective.n });
-
-    // Sync coldwear on player (never double-layer if player already wears warm top!)
+  const syncColdWear = tVal => {
     const wearingCold = coldTopSet.has(mine.look?.ao);
     const hasHat = !!mine.look?.hat;
-    if (wearingCold) {
-      playerCold?.apply?.(0);
-    } else {
-      playerCold?.update?.(tVal, { skipBeanie: hasHat });
-    }
+    if (wearingCold) playerCold?.apply?.(0);
+    else playerCold?.update?.(tVal, { skipBeanie: hasHat });
   };
-
-  function openSkyDialog() {
-    closeSheets();
-    let d = document.getElementById('loc-dlg');
-    if (!d) {
-      d = document.createElement('div');
-      d.id = 'loc-dlg'; d.className = 'sheet'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Thời tiết và địa điểm');
-      document.getElementById('hud').append(d);
-    }
-    d.innerHTML = `<button type="button" class="x" id="loc-dlg-x" aria-label="Đóng"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-      <h2>Thời tiết ${esc(cityName)}</h2>
-      <p>Hiện tại: <b>${skyAdapter.temp}°C</b> · ${fmtClock(gameTime().h)}</p>
-      <div class="loc-sky-row">${MOODS.map(m => `<button type="button" data-m="${m.id}" aria-pressed="${m.id === skyMood}">${m.n}</button>`).join('')}</div>`;
-    d.hidden = false;
-    d.querySelector('#loc-dlg-x').onclick = () => { d.hidden = true; };
-    d.querySelectorAll('[data-m]').forEach(b => { b.onclick = () => { applyMood(b.dataset.m); openSkyDialog(); }; });
-  }
+  sky = new CoreWeather(A, {
+    profile: P,
+    sun,
+    hemi,
+    scene,
+    world: W,
+    rainLines,
+    onTemp: syncColdWear,
+  });
+  G.sky = sky;
+  syncColdWear(sky.degrees);
 
   // Instantiate Venues (walk-in Chợ, Quán Cafe, Quán Ăn, Cửa hàng thời trang/tóc/siêu thị)
   venues = new VenueManager(A, { list: plugin.buildVenues ? plugin.buildVenues(W) : [], heightAt: (x, z) => W.height(x, z) });
@@ -734,10 +673,15 @@ export async function runLocality(env, plugin) {
   addEventListener('keydown', e => {
     if (e.target?.tagName === 'INPUT' || e.target?.tagName === 'TEXTAREA') return;
     if (e.code === 'Escape') {
-      if (G.mode === 'menu') menu(false);
+      if (sky?.isOpen) sky.close();
+      else if (expr?.isOpen) expr.close();
+      else if (passport?.box && !passport.box.hidden) passport.shut?.();
+      else if (G.mode === 'menu') menu(false);
       else if (G.mode === 'map') toggleMap(false);
       else if (drawerEl && !drawerEl.hidden) drawerEl.hidden = true;
       else if (G.mode === 'play') menu(true);
+    } else if (G.mode === 'play' && expr?.handleKey?.(e)) {
+      return;
     } else if (e.code === 'KeyM' && (G.mode === 'play' || G.mode === 'map')) {
       toggleMap(G.mode !== 'map');
     } else if (e.code === 'KeyE' && G.mode === 'play') {
@@ -753,7 +697,7 @@ export async function runLocality(env, plugin) {
   });
 
   // Main step & render loop
-  let last = 0, miniT = 0, skyT = 0, streamT = 0, lastRoomId = null;
+  let last = 0, miniT = 0, streamT = 0, lastRoomId = null;
   function step(dt) {
     G.t += dt;
     const curRoomId = G.room?.id || null;
@@ -770,8 +714,8 @@ export async function runLocality(env, plugin) {
     }
     if (G.mode === 'map') return;
 
-    // Update sky/weather periodically
-    if ((skyT -= dt) <= 0) { skyT = 4.0; applyMood(skyMood); }
+    // Update synchronized time, weather, and temperature range continuously
+    sky?.tick?.(dt);
     if ((streamT -= dt) <= 0) { streamT = 2.0; extStreamer?.stream?.(me.x, me.z, 880); }
 
     // Input movement
@@ -884,11 +828,11 @@ export async function runLocality(env, plugin) {
     passport?.tick?.(dt, me);
     stars?.tick?.(dt, me);
     quests?.tick?.(dt, me);
-    locAudio?.tick?.(dt, skyAdapter);
+    locAudio?.tick?.(dt, sky);
     W.update(G.t);
 
-    // Evaluate contextual interaction prompt
-    activeOffer = venues?.offer() || evLife?.offer() || streetLife?.offer() || specials?.offer?.() || null;
+    // Evaluate contextual interaction prompt (passport stamp, venues, everyday/street life, specials)
+    activeOffer = venues?.offer() || passport?.offer?.() || evLife?.offer() || streetLife?.offer() || specials?.offer?.() || null;
     if (activeOffer) {
       promptBtn.textContent = `${activeOffer.n} [E]`;
       promptBtn.hidden = false;
@@ -919,7 +863,7 @@ export async function runLocality(env, plugin) {
   }
 
   // Finalize boot
-  applyMood('auto');
+  sky.applyLighting();
   show('Sẵn sàng', 1);
   await Promise.race([me.doll.ready, wait(12000)]);
   document.getElementById('boot').hidden = true;
@@ -932,6 +876,9 @@ export async function runLocality(env, plugin) {
     renderer, scene, camera, W, store, A, PLACES, landmarkRes,
     begin, menu, openMap: toggleMap, setLevel, mount, dismount, summonVehicle,
     venues, life: evLife, street: streetLife, passport, stars, quests, specials,
+    expr, sky,
+    setMood: id => expr?.setMood?.(id),
+    act: id => expr?.act?.(id),
     enterVenue: id => venues?.enter(id),
     exitVenue: () => venues?.exit(),
     interact: () => activeOffer?.go?.(),
