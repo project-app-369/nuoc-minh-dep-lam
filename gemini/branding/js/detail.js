@@ -171,8 +171,6 @@ export function wallMaterial() { // one material for every wall and roof: the te
   const n = WALLS.length, d = new Uint8Array(S * S * 4 * n), c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d', { willReadFrequently: true });
   WALLS.forEach((f, q) => { g.globalAlpha = 1; grime(g, q + 1); f(g); const s = g.getImageData(0, 0, S, S).data; for (let y = 0; y < S; y++) d.set(s.subarray(y * S * 4, (y + 1) * S * 4), (q * S + S - 1 - y) * S * 4); });
   const t = new THREE.DataArrayTexture(d, S, S, n); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true;
-  const bytes = d.byteLength;
-  t.onUpdate = () => { t.onUpdate = null; if (t.image?.data) { t.image = { width: S, height: S, depth: n, data: null }; window.__texFreedBytes = (window.__texFreedBytes || 0) + bytes; } };
   const m = new THREE.MeshLambertMaterial({ vertexColors: true });
   m.onBeforeCompile = s => {
     addPosition(s); s.uniforms.walls = { value: t };
