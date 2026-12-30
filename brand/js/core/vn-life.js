@@ -178,13 +178,30 @@ function meshOf(geo, mat) {
 /**
  * Reusable Vietnamese Everyday Life manager (lottery sellers, peddlers, park dogs, couples, weddings).
  */
+// Safely dispose owned geometries/materials (never touch shared world materials)
+function disposeObject3D(root, sharedMat = null) {
+  if (!root) return;
+  root.traverse(o => {
+    if (!o.isMesh && !o.isSprite) return;
+    o.geometry?.dispose?.();
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    for (const m of mats) {
+      if (!m || m === sharedMat || m.userData?.shared) continue;
+      if (m.map && !m.map.userData?.shared) m.map.dispose?.();
+      m.dispose?.();
+    }
+  });
+}
+
 export class VietnameseEverydayLife {
   constructor(A, opts = {}) {
     this.A = A;
+    const isPhone = A.G?.device === 'phone';
     this.spots = opts.spots || [];
     this.lines = { ...DEFAULT_VN_LINES, ...(opts.lines || {}) };
-    this.showDist = opts.showDist || 135;
-    this.dropDist = opts.dropDist || 165;
+    this.showDist = opts.showDist || (isPhone ? 72 : 95);
+    this.dropDist = opts.dropDist || (isPhone ? 94 : 120);
+    this.maxLive = opts.maxLive || (isPhone ? 3 : 5);
     this.peddlerItem = opts.peddlerItem || null;
     this.peddlerLabel = opts.peddlerLabel || 'Ủng hộ cô hàng rong (10.000đ)';
     this.peddlerWarm = opts.peddlerWarm || 'Ăn vặt hàng rong ngon lành (+18% sức khỏe)';
@@ -192,6 +209,8 @@ export class VietnameseEverydayLife {
     this.live = new Map();
     this.done = new Set();
     this.t = 0;
+    this._obs = [];
+    this._obsDirty = false;
   }
 
   put(s, u, v) {
@@ -308,13 +327,36 @@ export class VietnameseEverydayLife {
 
     A.scene.add(s.root);
     this.live.set(sp.id, s);
+    this._obsDirty = true;
   }
 
   drop(s) {
     s.people.forEach(w => w.p.dispose());
-    s.root.traverse(o => { if (o.isMesh) { o.geometry?.dispose?.(); } });
+    disposeObject3D(s.props, this.A.G.world?.mat);
     s.root.removeFromParent();
     this.live.delete(s.sp.id);
+    this._obsDirty = true;
+  }
+
+  getObstacles() {
+    if (this._obsDirty) {
+      const out = [];
+      for (const s of this.live.values()) {
+        const k = s.sp.kind;
+        if (k === 'rong') {
+          out.push({ x: s.x, z: s.z, r: 1.1 });
+        } else if (k === 'veso') {
+          out.push({ x: s.x, z: s.z, r: s.sp.who === 'xe' ? 0.7 : 0.45 });
+        } else if (k === 'cuoi') {
+          out.push({ x: s.x, z: s.z, r: 0.85 });
+          const [cx, cz] = this.put(s, 0, 2.75);
+          out.push({ x: cx, z: cz, r: 0.4 });
+        }
+      }
+      this._obs = out;
+      this._obsDirty = false;
+    }
+    return this._obs;
   }
 
   offer() {
@@ -400,10 +442,21 @@ export class VietnameseEverydayLife {
     if (G.room || G.set) return;
     if ((this.t -= dt) <= 0) {
       this.t = 1.2;
-      for (const sp of this.spots) {
-        const d = Math.hypot(sp.x - me.x, sp.z - me.z);
-        if (d < this.showDist && !this.live.has(sp.id)) this.build(sp);
-        else if (d > this.dropDist && this.live.has(sp.id)) this.drop(this.live.get(sp.id));
+      for (const [id, s] of this.live) {
+        if (Math.hypot(s.x - me.x, s.z - me.z) > this.dropDist) this.drop(s);
+      }
+      if (this.live.size < this.maxLive) {
+        const candidates = [];
+        for (const sp of this.spots) {
+          if (this.live.has(sp.id)) continue;
+          const d = Math.hypot(sp.x - me.x, sp.z - me.z);
+          if (d < this.showDist) candidates.push([d, sp]);
+        }
+        candidates.sort((a, b) => a[0] - b[0]);
+        for (const [, sp] of candidates) {
+          if (this.live.size >= this.maxLive) break;
+          this.build(sp);
+        }
       }
     }
 
@@ -637,11 +690,16 @@ export class VietnameseStreetLife {
     this.schoolRe = opts.schoolRe || /Trường|Đại học|Lê Lợi|Trần Phú/i;
     this.isDry = opts.isDry || ((x, z) => (A.G.world?.inWater ? !A.G.world.inWater(x, z) : (A.G.world?.height?.(x, z) ?? 1) >= .6));
     this.heightAt = opts.heightAt || ((x, z) => A.G.world?.top?.(x, z) ?? A.G.world?.height?.(x, z) ?? 0);
+    const isPhone = A.G?.device === 'phone';
+    this.maxCarts = opts.maxCarts || (isPhone ? 4 : 8);
+    this.maxSigns = opts.maxSigns || (isPhone ? 10 : 18);
     this.tk = 0;
     this.lastX = 1e9;
     this.lastZ = 1e9;
     this.status = '';
     this.jamMult = 1;
+    this._obs = [];
+    this._obsDirty = false;
     if (A.G.crowd) A.G.crowd.obstacles = [];
 
     // Static curated placement mode (used by Đà Lạt and plugin cities)
@@ -664,6 +722,19 @@ export class VietnameseStreetLife {
         price: sp.price,
       });
     }
+    this._obsDirty = true;
+  }
+
+  getObstacles() {
+    if (this._obsDirty) {
+      const out = [];
+      for (const o of this.carts.values()) {
+        out.push({ x: o.x, z: o.z, r: 1.45 });
+      }
+      this._obs = out;
+      this._obsDirty = false;
+    }
+    return this._obs;
   }
 
   buildCuratedSigns(spots) {
@@ -726,12 +797,12 @@ export class VietnameseStreetLife {
         const nx = -tz / tl, nz = tx / tl, a = Math.atan2(tx, tz);
         const hSeed = hash(Math.round(p[0] / 12), Math.round(p[1] / 12));
 
-        if (r.sw >= 1.2 && hSeed > .76) {
+        if (r.sw >= 1.4 && hSeed > .91) {
           const side = hash(s, r.w) > .5 ? 1 : -1;
           const off = r.w / 2 + Math.min(r.sw * .62, 1.35);
           const vx = p[0] + nx * side * off, vz = p[1] + nz * side * off;
-          const key = `c_${Math.round(vx / 14)}_${Math.round(vz / 14)}`;
-          if (!seenCarts.has(key) && this.carts.size < 22) {
+          const key = `c_${Math.round(vx / 36)}_${Math.round(vz / 36)}`;
+          if (!seenCarts.has(key) && this.carts.size < this.maxCarts) {
             seenCarts.add(key);
             if (!this.carts.has(key)) {
               const tIdx = Math.floor(hash(vx, vz) * VENDOR_TYPES.length) % VENDOR_TYPES.length;
@@ -741,16 +812,17 @@ export class VietnameseStreetLife {
               m.rotation.y = a + (side > 0 ? Math.PI / 2 : -Math.PI / 2);
               this.root.add(m);
               this.carts.set(key, { x: vx, z: vz, r: .88, m, type: spec.id, label: spec.label, item: spec.item, price: spec.price });
+              this._obsDirty = true;
             }
           }
         }
 
-        if (hSeed < .16 && r.w >= 6) {
-          const side = hSeed < .08 ? 1 : -1;
+        if (hSeed < .14 && r.w >= 6) {
+          const side = hSeed < .07 ? 1 : -1;
           const off = r.w / 2 + .42;
           const sx = p[0] + nx * side * off, sz = p[1] + nz * side * off;
-          const key = `s_${Math.round(sx / 18)}_${Math.round(sz / 18)}`;
-          if (!seenSigns.has(key) && this.signs.size < 28) {
+          const key = `s_${Math.round(sx / 24)}_${Math.round(sz / 24)}`;
+          if (!seenSigns.has(key) && this.signs.size < this.maxSigns) {
             seenSigns.add(key);
             if (!this.signs.has(key)) {
               const sKind = this.schoolRe.test(r.n || '') && hash(sx, sz) > .45
@@ -768,11 +840,11 @@ export class VietnameseStreetLife {
     }
 
     for (const [k, o] of this.carts) {
-      if (Math.hypot(o.x - cx, o.z - cz) > 135) { this.root.remove(o.m); this.carts.delete(k); }
+      if (Math.hypot(o.x - cx, o.z - cz) > 135) { disposeObject3D(o.m); this.root.remove(o.m); this.carts.delete(k); this._obsDirty = true; }
       else obs.push({ x: o.x, z: o.z, r: o.r });
     }
     for (const [k, o] of this.signs) {
-      if (Math.hypot(o.x - cx, o.z - cz) > 135) { this.root.remove(o.m); this.signs.delete(k); }
+      if (Math.hypot(o.x - cx, o.z - cz) > 135) { disposeObject3D(o.m); this.root.remove(o.m); this.signs.delete(k); }
       else obs.push({ x: o.x, z: o.z, r: o.r });
     }
     if (this.A.G.crowd) this.A.G.crowd.obstacles = obs;

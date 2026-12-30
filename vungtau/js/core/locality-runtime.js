@@ -53,8 +53,10 @@ export async function runLocality(env, plugin) {
     document.head.append(st);
   }
 
-  // Ensure sky dome is never clipped
+  // Ensure sky dome is never clipped and apply device-aware initial quality tier
   if (camera.far < 6000) { camera.far = 6000; camera.updateProjectionMatrix(); }
+  const autoLvlInit = device === 'phone' && (!navigator.deviceMemory || navigator.deviceMemory <= 4) ? 'low' : 'mid';
+  setLevel(G.quality === 'auto' ? autoLvlInit : G.quality);
 
   show(`Tải bản đồ ${cityName}`, 0.08);
   const res = await fetch(P.dataUrl);
@@ -784,7 +786,13 @@ export async function runLocality(env, plugin) {
   const qEl = document.getElementById('quality');
   if (qEl) {
     qEl.value = G.quality;
-    qEl.onchange = () => { G.quality = qEl.value; store.set('quality', qEl.value); setLevel(qEl.value === 'auto' ? 'mid' : qEl.value); G.muot?.reset?.(); };
+    qEl.onchange = () => {
+      G.quality = qEl.value;
+      store.set('quality', qEl.value);
+      const autoLvl = device === 'phone' && (!navigator.deviceMemory || navigator.deviceMemory <= 4) ? 'low' : 'mid';
+      setLevel(qEl.value === 'auto' ? autoLvl : qEl.value);
+      G.muot?.reset?.();
+    };
   }
 
   // City switch helper inside pause menu (if present)

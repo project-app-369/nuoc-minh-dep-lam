@@ -24,7 +24,7 @@ export class Smooth {
   count(k) { return this.on() ? this.ways.filter(w => w === k).length : 0; }
   // ---------- giving way ----------
   apply() { // brings level, sharpness and crowd in line with the steps taken
-    if (this.in) return; const { A } = this, G = A.G, p = this.count('p'), c = this.count('c'); if (this.on()) { const low = p > 3 || c > 2, L = A.level(); if (low ? L !== 'low' : L === 'low') { this.in = 1; A.setLevel(low ? 'low' : 'mid'); this.in = 0; } } // setLevel comes back here
+    if (this.in) return; const { A } = this, G = A.G, p = this.count('p'), c = this.count('c'); if (this.on()) { const isLowPhone = G.device === 'phone' && (!navigator.deviceMemory || navigator.deviceMemory <= 4); const low = isLowPhone || p > 3 || c > 2, L = A.level(); if (low ? L !== 'low' : L === 'low') { this.in = 1; A.setLevel(low ? 'low' : 'mid'); this.in = 0; } } // setLevel comes back here
     const q = A.LEVEL[A.level()], pr = Math.min(devicePixelRatio || 1, p || c ? A.LEVEL.mid.pr : q.pr) * SHARP[p]; if (Math.abs(A.renderer.getPixelRatio() - pr) > .001) { A.renderer.setPixelRatio(pr); this.wait = Math.max(this.wait, 1200); }
     G.scale = REACH[Math.max(c, p > 3 ? 3 : 0)]; this.folk = c; this.crowd(); if (!p && !c) A.renderer.shadowMap.autoUpdate = true;
   }

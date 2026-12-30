@@ -59,7 +59,12 @@ if ('serviceWorker' in navigator) {
   // The stable app's worker also covers the nightly folder until nightly has its own: only our own counts.
   const mine = () => navigator.serviceWorker.controller?.scriptURL === new URL('sw.js', location.href).href;
   const had = mine(); let reloading = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !reloading) { reloading = true; location.reload(); } });
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!had || reloading) return;
+    if (window.__game?.G?.mode === 'play') { state.waiting = navigator.serviceWorker.controller; try { draw(); } catch {} return; }
+    reloading = true;
+    location.reload();
+  });
   const start = async () => {
     const reg = await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
     const watch = w => w && w.addEventListener('statechange', () => {
