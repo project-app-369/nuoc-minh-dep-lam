@@ -107,7 +107,7 @@ export class Drone {
 
   recenter() {
     const { me, G } = this.A;
-    const baseY = Math.max(0, G.world?.height(me.x, me.z) ?? me.y);
+    const baseY = G.world?.height(me.x, me.z) ?? me.y;
     this.x = me.x - Math.sin(me.a) * 14;
     this.z = me.z - Math.cos(me.a) * 14;
     this.y = baseY + 46;
@@ -155,12 +155,13 @@ export class Drone {
     if (!this.on) return false;
     const { A } = this, { G, input: I } = A, W = G.world;
     if (G.mode !== 'play' || G.room || G.busy) { this.set(false); return false; }
+    dt = Number.isFinite(dt) && dt > 0 ? Math.min(0.1, dt) : 0.016;
 
     this.t += dt;
     const sens = I.touch ? 0.0052 : 0.004;
-    this.yaw = wrap(this.yaw - I.lookX * sens);
-    this.pitch = clamp(this.pitch - I.lookY * sens, -1.45, 0.35);
-    this.fov = clamp(this.fov + I.zoom * 4, 42, 82);
+    this.yaw = wrap(this.yaw - (I.lookX || 0) * sens);
+    this.pitch = clamp(this.pitch - (I.lookY || 0) * sens, -1.45, 0.35);
+    this.fov = clamp(this.fov + (I.zoom || 0) * 4, 42, 82);
 
     const k = I.keys;
     const fwd = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0) + (I.touch ? I.my : 0);
@@ -181,7 +182,7 @@ export class Drone {
     this.z += this.vz * dt;
     this.y += this.vy * dt;
 
-    // Gentle distance soft limit so drone stays over Vũng Tàu map
+    // Gentle distance soft limit so drone stays over active city map
     const dx = this.x - A.me.x, dz = this.z - A.me.z, dist = Math.hypot(dx, dz);
     if (dist > 2600) {
       const f = 2600 / dist;
@@ -189,8 +190,8 @@ export class Drone {
       this.z = A.me.z + dz * f;
     }
 
-    const groundY = Math.max(0, W?.height(this.x, this.z) ?? 0);
-    this.y = clamp(this.y, groundY + 4, 320);
+    const groundY = W?.height(this.x, this.z) ?? 0;
+    this.y = clamp(this.y, groundY + 4, groundY + 320);
 
     // Subtle drone banking roll while strafing
     const targetRoll = clamp(-str * 0.085, -0.1, 0.1);
@@ -207,7 +208,7 @@ export class Drone {
     }
 
     // Stream world chunks around drone position so aerial panorama stays detailed
-    if (W && !G.busy) W.stream(this.x, this.z, G.view, 4);
+    if (W && !G.busy) W.stream?.(this.x, this.z, G.view, 4);
 
     // Update VR telemetry HUD
     const spd = Math.hypot(this.vx, this.vz, this.vy) * 3.6;
@@ -219,7 +220,7 @@ export class Drone {
     this.elHdg.textContent = `${hdg}°`;
     this.elSig.textContent = `${sig}%`;
     this.elBat.textContent = `BAT ${Math.round(this.bat)}%`;
-    this.elZone.textContent = A.here?.() || 'Vũng Tàu';
+    this.elZone.textContent = A.here?.() || A.cityName || 'Vũng Tàu';
     A.me.hold = 0.1;
     A.me.doll.root.visible = true;
     return true;

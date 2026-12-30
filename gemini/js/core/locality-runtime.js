@@ -1066,8 +1066,6 @@ export async function runLocality(env, plugin) {
       summonVehicle('bike');
     } else if (e.code === 'Digit2' && G.mode === 'play') {
       summonVehicle('car');
-    } else if (e.code === 'KeyU' && G.mode === 'play') {
-      G.drone?.toggle?.();
     } else if (e.code === 'KeyH' && G.mode === 'play' && G.ride) {
       sound.horn?.(G.ride.kind);
     }
@@ -1226,7 +1224,7 @@ export async function runLocality(env, plugin) {
 
     // Update camera (Reset Eye -> Drone override -> Kit camera -> First-Person Eye -> Third-Person chase)
     G.eye?.reset?.();
-    if (!G.drone?.view?.(camera) && !G.kit?.view?.(camera) && !G.eye?.view?.(dt)) {
+    if (!G.drone?.view?.(camera, dt) && !G.kit?.view?.(camera) && !G.eye?.view?.(dt)) {
       if (G.room) {
         const dist = 2.6 * clamp(cam.zoom || 1, 0.65, 1.4), hOff = 1.9;
         const bx = G.room.box || [-14, 14, -18, 18];
