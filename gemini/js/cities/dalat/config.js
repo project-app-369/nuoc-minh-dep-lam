@@ -16,7 +16,7 @@ const base = getCityProfile('dalat');
 export const DALAT_PROFILE = {
   ...base,
   dataUrl: './data/dalat.json',
-  spawn: { x: 11, z: 274, a: 0, exact: true },
+  spawn: { x: 11, z: 278, a: 0, exact: true },
   terrainColors: ['#6f9660', '#5a8453', '#426846'],
   cherryRatio: 0.16,
   wallPalette: ['#f4e4c4', '#ebd0b0', '#e6dac8', '#dcc4af', '#f6eee0', '#ded3d0'],
@@ -25,7 +25,7 @@ export const DALAT_PROFILE = {
 
 // Cleared of auto-generated Overture buildings where custom landmarks & walk-in venues stand
 export const DALAT_CLEAR_ZONES = [
-  { x: 11, z: 321, r: 58 },      // Quảng trường Lâm Viên
+  { x: 11, z: 321, r: 68 },      // Quảng trường Lâm Viên (bao trọn cả khối GO!/Big C ngầm)
   { x: -512, z: 66, r: 24 },     // Thủy Tạ
   { x: -839, z: -100, r: 34 },   // Chợ Đà Lạt
   { x: -860, z: 575, r: 30 },    // Nhà thờ Con Gà

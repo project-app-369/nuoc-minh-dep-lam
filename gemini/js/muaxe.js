@@ -12,7 +12,7 @@ export const PRICES = {
   car: { nho: 8000000, vf3: 12000000, taxidien: 14000000, xedien: 15000000, bantai: 20000000, suv: 24000000, vf8: 28000000, mui: 38000000 },
 };
 
-const CSS = `#muaxe .mx-grid{display:grid;gap:7px}#muaxe .mx-h{margin:12px 0 4px;font-weight:800;font-size:15px;color:var(--ink)}
+const CSS = `#muaxe .mx-grid{display:grid;gap:7px;width:100%;padding-bottom:10px}#muaxe .mx-h{margin:12px 0 4px;font-weight:800;font-size:15px;color:var(--ink)}
 #muaxe .mx-row{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:9px 12px;border-radius:12px;background:#fffaf0;box-shadow:inset 0 0 0 1px #e3d3a9}
 #muaxe .mx-row b{display:block;font-size:15px}#muaxe .mx-row small{color:#6d5c33;font-size:12.5px}
 #muaxe .mx-row button{min-height:38px;padding:0 12px;border-radius:9px;border:0;font-weight:700;background:#1c5fa8;color:#fff;cursor:pointer}

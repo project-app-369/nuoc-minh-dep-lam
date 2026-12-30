@@ -16,7 +16,7 @@ const base = getCityProfile('dalat');
 export const DALAT_PROFILE = {
   ...base,
   dataUrl: './data/dalat.json',
-  spawn: { x: 11, z: 274, a: 0, exact: true },
+  spawn: { x: 11, z: 278, a: 0, exact: true },
   terrainColors: ['#6f9660', '#5a8453', '#426846'],
   cherryRatio: 0.16,
   wallPalette: ['#f4e4c4', '#ebd0b0', '#e6dac8', '#dcc4af', '#f6eee0', '#ded3d0'],
@@ -25,7 +25,7 @@ export const DALAT_PROFILE = {
 
 // Cleared of auto-generated Overture buildings where custom landmarks & walk-in venues stand
 export const DALAT_CLEAR_ZONES = [
-  { x: 11, z: 321, r: 58 },      // Quảng trường Lâm Viên
+  { x: 11, z: 321, r: 68 },      // Quảng trường Lâm Viên (bao trọn cả khối GO!/Big C ngầm)
   { x: -512, z: 66, r: 24 },     // Thủy Tạ
   { x: -839, z: -100, r: 34 },   // Chợ Đà Lạt
   { x: -860, z: 575, r: 30 },    // Nhà thờ Con Gà
@@ -35,6 +35,8 @@ export const DALAT_CLEAR_ZONES = [
   { x: -1612, z: 796, r: 30 },   // Crazy House
   { x: -1742, z: 1305, r: 34 },  // Dinh III (Bảo Đại)
   { x: -1590, z: -918, r: 30 },  // Nhà thờ Domaine de Marie
+  { x: -1000, z: 1280, r: 44 },  // Thiền viện Trúc Lâm
+  { x: 300, z: 214, r: 28 },     // Hồ Tuyền Lâm scenic pier (bờ bắc Hồ Lắng)
   // Clear pads for walk-in venues (cafes, eateries, shops)
   { x: -790, z: -150, r: 16 },
   { x: -765, z: -135, r: 14 },
@@ -50,6 +52,8 @@ export const DALAT_FLORA_ZONES = [
   { x: -327, z: -509, r: 180, n: 45, kind: 'pine' },   // Đồi Cù
   { x: -1742, z: 1305, r: 140, n: 36, kind: 'pine' },  // Dinh III pine hill
   { x: -1590, z: -918, r: 110, n: 26, kind: 'pine' },  // Domaine pine hill
+  { x: -1000, z: 1280, r: 125, n: 34, kind: 'pine' },  // Thiền viện Trúc Lâm pine hill
+  { x: 300, z: 174, r: 72, n: 20, kind: 'pine' },      // Bờ thông Hồ Tuyền Lâm pier
   { x: 359, z: -763, r: 110, n: 28, kind: 'cherry' },  // Vườn hoa TP cherry grove
   { x: 42, z: 250, r: 90, n: 18, kind: 'cherry' },     // Bờ nam Hồ Xuân Hương
 ];
@@ -59,4 +63,5 @@ export const DALAT_FLOWER_BEDS = [
   { x: 11, z: 321, r: 44, n: 22, colors: ['#f5c22c', '#7ab0e8', '#f08aa8', '#fff2b0'] },
   { x: -109, z: 245, r: 18, n: 14, colors: ['#ec88a6', '#86a8e7', '#f5c22c'] },
   { x: -512, z: 66, r: 20, n: 14, colors: ['#ffd166', '#ec88a6', '#91eae4'] },
+  { x: -1000, z: 1296, r: 24, n: 16, colors: ['#f2b824', '#ec88a6', '#ffd166', '#91eae4'] },
 ];

@@ -67,6 +67,7 @@ export function createSkyDome() {
   const mesh = new THREE.Mesh(skyGeo, skyMat);
   mesh.frustumCulled = false;
   mesh.renderOrder = -10;
+  mesh.userData.noOcclude = true;
   return {
     mesh,
     setColors(top, mid, bot) {
@@ -334,6 +335,7 @@ export class LocalityWorld {
       new THREE.MeshStandardMaterial({ map: this.texGrass, vertexColors: true, roughness: 0.94, metalness: 0 })
     );
     mesh.receiveShadow = true;
+    mesh.userData.noOcclude = true;
     this.root.add(mesh);
   }
 
@@ -352,6 +354,7 @@ export class LocalityWorld {
       const mesh = new THREE.Mesh(g, this.waterMat);
       mesh.position.y = wy;
       mesh.receiveShadow = true;
+      mesh.userData.noOcclude = true;
       this.root.add(mesh);
     }
   }
@@ -390,8 +393,17 @@ export class LocalityWorld {
         new THREE.MeshStandardMaterial({ map: this.texAsphalt, color: '#6b7278', roughness: 0.86, side: THREE.DoubleSide })
       );
       rm.receiveShadow = true;
+      rm.userData.noOcclude = true;
       this.root.add(rm);
     }
+  }
+
+  _boxCleared(minX, maxX, minZ, maxZ) {
+    for (const z of this.clearZones) {
+      const nx = clamp(z.x, minX, maxX), nz = clamp(z.z, minZ, maxZ);
+      if ((nx - z.x) * (nx - z.x) + (nz - z.z) * (nz - z.z) <= z.r * z.r) return true;
+    }
+    return false;
   }
 
   _buildBuildings() {
@@ -413,7 +425,7 @@ export class LocalityWorld {
         const eh = this.raw(px, pz); if (eh < minH) minH = eh;
       }
       cx /= n; cz /= n;
-      if (this.isCleared(cx, cz) || this.inWater(cx, cz)) continue;
+      if (this.isCleared(cx, cz) || this._boxCleared(minX, maxX, minZ, maxZ) || this.inWater(cx, cz)) continue;
       this._insertBox(this.bldGrid, { x0: minX, x1: maxX, z0: minZ, z1: maxZ });
 
       const base = minH - 1.8;
@@ -454,6 +466,8 @@ export class LocalityWorld {
       bg.computeVertexNormals();
       const bm = new THREE.Mesh(bg, new THREE.MeshStandardMaterial({ map: this.texPlaster, vertexColors: true, roughness: 0.88, side: THREE.DoubleSide }));
       bm.receiveShadow = true;
+      bm.userData.noOcclude = true;
+      this.bldMesh = bm;
       this.root.add(bm);
     }
     if (rfIdx.length) {
@@ -465,6 +479,8 @@ export class LocalityWorld {
       rfg.computeVertexNormals();
       const rfm = new THREE.Mesh(rfg, new THREE.MeshStandardMaterial({ map: this.texRoofTile, vertexColors: true, roughness: 0.78, side: THREE.DoubleSide }));
       rfm.receiveShadow = true;
+      rfm.userData.noOcclude = true;
+      this.roofMesh = rfm;
       this.root.add(rfm);
     }
   }
@@ -682,38 +698,179 @@ export class LocalityWorld {
     };
   }
 
-  draw2D(g, w, h, cx, cz, k) {
-    g.fillStyle = '#c4dab8';
+  _ensureMapBase() {
+    if (this._mapBase) return this._mapBase;
+    const S = 12;
+    const { x0, x1, z0, z1 } = this.bounds;
+    const w = Math.max(16, Math.round((x1 - x0) / S));
+    const h = Math.max(16, Math.round((z1 - z0) / S));
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const q = c.getContext('2d');
+    const im = q.createImageData(w, h);
+    const D = im.data;
+    const mix = (a, b, t) => a + (b - a) * t;
+    let minH = Infinity, maxH = -Infinity;
+    for (let i = 0; i < this.h.length; i++) {
+      const v = this.h[i];
+      if (v < minH) minH = v;
+      if (v > maxH) maxH = v;
+    }
+    if (!Number.isFinite(minH)) { minH = -20; maxH = 60; }
+    const span = Math.max(10, maxH - minH);
+    this.elevRange = {
+      minRel: minH,
+      maxRel: maxH,
+      minAbs: Math.round((this.meta.baseElev || 0) + minH),
+      maxAbs: Math.round((this.meta.baseElev || 0) + maxH),
+    };
+    // Hypsometric relief matching Vũng Tàu's warm cartographic palette:
+    // valley green-cream -> plateau warm cream -> upland sage -> high pine green + hillshade
+    for (let j = 0; j < h; j++) {
+      for (let i = 0; i < w; i++) {
+        const wx = x0 + (i + 0.5) * S, wz = z0 + (j + 0.5) * S;
+        const v = this.raw(wx, wz);
+        const e = this.raw(wx + S * 1.5, wz + S * 1.5);
+        const shade = clamp((e - v) * 2.8, -28, 28);
+        const t = clamp((v - minH) / span, 0, 1);
+        let r, g, b;
+        if (t < 0.35) {
+          const u = t / 0.35;
+          r = mix(198, 232, u); g = mix(222, 232, u); b = mix(168, 196, u);
+        } else if (t < 0.68) {
+          const u = (t - 0.35) / 0.33;
+          r = mix(232, 246, u); g = mix(232, 232, u); b = mix(196, 192, u);
+        } else {
+          const u = (t - 0.68) / 0.32;
+          r = mix(246, 152, u); g = mix(232, 184, u); b = mix(192, 124, u);
+        }
+        const o = (j * w + i) * 4;
+        D[o] = clamp(r + shade, 0, 255);
+        D[o + 1] = clamp(g + shade, 0, 255);
+        D[o + 2] = clamp(b + shade, 0, 255);
+        D[o + 3] = 255;
+      }
+    }
+    q.putImageData(im, 0, 0);
+    // Green areas (parks, woods, golf courses)
+    q.globalAlpha = 0.72;
+    const GREEN = { park: '#b9d08b', wood: '#9dbf73', water: '#7fb9c4', wetland: '#a9c9a4', golf_course: '#c0d894', cemetery: '#cdd3b0', grass: '#c6d69a', scrub: '#b6cb8c', field: '#d4d9a6' };
     for (const gr of this.green) {
       if (!gr.p || gr.p.length < 6) continue;
-      g.beginPath();
-      for (let i = 0; i < gr.p.length; i += 2) {
-        const sx = w / 2 + (gr.p[i] - cx) * k, sz = h / 2 + (gr.p[i + 1] - cz) * k;
-        i === 0 ? g.moveTo(sx, sz) : g.lineTo(sx, sz);
-      }
-      g.closePath(); g.fill();
+      q.beginPath();
+      for (let i = 0; i < gr.p.length; i += 2) q[i ? 'lineTo' : 'moveTo']((gr.p[i] - x0) / S, (gr.p[i + 1] - z0) / S);
+      q.closePath();
+      q.fillStyle = GREEN[gr.k] || '#b9d08b';
+      q.fill();
     }
-    g.fillStyle = '#4794a2';
+    q.globalAlpha = 1;
+    // Water bodies (Hồ Xuân Hương, Hồ Lắng, streams)
+    q.fillStyle = '#7fb9c4';
+    q.strokeStyle = '#5a99a8';
+    q.lineWidth = 1;
     for (const wt of this.water) {
       if (!wt.p || wt.p.length < 6) continue;
-      g.beginPath();
-      for (let i = 0; i < wt.p.length; i += 2) {
-        const sx = w / 2 + (wt.p[i] - cx) * k, sz = h / 2 + (wt.p[i + 1] - cz) * k;
-        i === 0 ? g.moveTo(sx, sz) : g.lineTo(sx, sz);
-      }
-      g.closePath(); g.fill();
+      q.beginPath();
+      for (let i = 0; i < wt.p.length; i += 2) q[i ? 'lineTo' : 'moveTo']((wt.p[i] - x0) / S, (wt.p[i + 1] - z0) / S);
+      q.closePath();
+      q.fill();
+      q.stroke();
     }
-    g.strokeStyle = '#6d7780'; g.lineCap = 'round';
-    for (const r of this.roads) {
-      if (!r.p || r.p.length < 4) continue;
-      const major = r.k === 'trunk' || r.k === 'primary' || r.k === 'secondary';
-      g.lineWidth = Math.max(major ? 2.2 : 0.9, (r.w || 4) * k * (major ? 0.85 : 0.5));
+    // Pre-sort roads by hierarchy + bounding box cache for fast panning/zooming
+    const RANK = ['steps', 'path', 'footway', 'service', 'pedestrian', 'living_street', 'residential', 'unclassified', 'tertiary', 'secondary', 'primary', 'trunk', 'motorway'];
+    this._mapRoads = [...this.roads]
+      .filter(r => r.p && r.p.length >= 4)
+      .sort((a, b) => RANK.indexOf(a.k) - RANK.indexOf(b.k))
+      .map(r => {
+        let bx0 = 1e9, bx1 = -1e9, bz0 = 1e9, bz1 = -1e9;
+        for (let i = 0; i < r.p.length; i += 2) {
+          const px = r.p[i], pz = r.p[i + 1];
+          if (px < bx0) bx0 = px; if (px > bx1) bx1 = px;
+          if (pz < bz0) bz0 = pz; if (pz > bz1) bz1 = pz;
+        }
+        return { k: r.k, w: r.w || 4, n: r.n || '', p: r.p, rk: RANK.indexOf(r.k), bb: [bx0, bz0, bx1, bz1] };
+      });
+    this._mapBaseS = S;
+    this._mapBase = c;
+    return c;
+  }
+
+  draw2D(g, w, h, cx, cz, k, o = {}) {
+    const base = this._ensureMapBase();
+    const S = this._mapBaseS;
+    const { x0: wx0, z0: wz0 } = this.bounds;
+    const X = x => (x - cx) * k + w / 2;
+    const Y = z => (z - cz) * k + h / 2;
+    const vx0 = cx - w / 2 / k, vx1 = cx + w / 2 / k, vz0 = cz - h / 2 / k, vz1 = cz + h / 2 / k;
+
+    g.fillStyle = '#d4e2c2';
+    g.fillRect(0, 0, w, h);
+    g.imageSmoothingEnabled = true;
+    g.drawImage(base, X(wx0), Y(wz0), base.width * S * k, base.height * S * k);
+
+    const STYLE = {
+      motorway: ['#f2b544', 3.6], trunk: ['#f2b544', 3.4], primary: ['#f2b544', 3.0],
+      secondary: ['#f7d27c', 2.5], tertiary: ['#fbe5ae', 2.1], unclassified: ['#ffffff', 1.5],
+      residential: ['#ffffff', 1.3], living_street: ['#ffffff', 1.1], service: ['#f4ead2', 0.8],
+      pedestrian: ['#e6d3ac', 1.0], footway: ['#d9c498', 0.6], path: ['#d9c498', 0.6], steps: ['#c9a97a', 0.7],
+    };
+    const minRank = k < 0.06 ? 8 : k < 0.12 ? 7 : k < 0.28 ? 5 : 0;
+    const L = this._mapRoads.filter(r => r.rk >= minRank && r.bb[2] > vx0 && r.bb[0] < vx1 && r.bb[3] > vz0 && r.bb[1] < vz1);
+    const trace = pts => {
       g.beginPath();
-      for (let i = 0; i < r.p.length; i += 2) {
-        const sx = w / 2 + (r.p[i] - cx) * k, sz = h / 2 + (r.p[i + 1] - cz) * k;
-        i === 0 ? g.moveTo(sx, sz) : g.lineTo(sx, sz);
+      for (let i = 0; i < pts.length; i += 2) {
+        const sx = X(pts[i]), sy = Y(pts[i + 1]);
+        i === 0 ? g.moveTo(sx, sy) : g.lineTo(sx, sy);
       }
       g.stroke();
+    };
+    g.lineCap = g.lineJoin = 'round';
+    if (!o.mini) {
+      g.strokeStyle = 'rgba(150,110,60,.45)';
+      for (const r of L) {
+        const m = STYLE[r.k] || ['#ffffff', 1.1];
+        if (m[1] < 1) continue;
+        g.lineWidth = Math.max(m[1] * 0.9, r.w * k) + 1.6;
+        trace(r.p);
+      }
+    }
+    for (const r of L) {
+      const m = STYLE[r.k] || ['#ffffff', 1.1];
+      g.strokeStyle = m[0];
+      g.lineWidth = Math.max(m[1] * (k < 0.06 ? 0.55 : 0.9), r.w * k);
+      trace(r.p);
+    }
+    if (o.route?.P?.length >= 2) {
+      const P = o.route.P;
+      const lineP = () => { g.beginPath(); P.forEach((pt, i) => g[i ? 'lineTo' : 'moveTo'](X(pt[0]), Y(pt[1]))); g.stroke(); };
+      g.strokeStyle = '#fff'; g.lineWidth = o.mini ? 6.5 : 8.5; lineP();
+      g.strokeStyle = '#1f63d0'; g.lineWidth = o.mini ? 4 : 5.5; lineP();
+    }
+    // Street names on big map when zoomed in
+    if (!o.mini && k > 0.14) {
+      g.font = '500 11.5px "Be Vietnam Pro",system-ui,sans-serif';
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      const used = [], done = new Map();
+      for (let i = L.length - 1; i >= 0 && used.length < 48; i--) {
+        const r = L[i]; if (!r.n) continue;
+        const nPts = r.p.length / 2;
+        const m = Math.max(1, nPts >> 1);
+        const ax = r.p[(m - 1) * 2], az = r.p[(m - 1) * 2 + 1], bx = r.p[m * 2], bz = r.p[m * 2 + 1];
+        const px = X((ax + bx) * 0.5), py = Y((az + bz) * 0.5);
+        const tw = g.measureText(r.n).width;
+        if (px < 10 || py < 10 || px > w - 10 || py > h - 10) continue;
+        if (Math.hypot(r.bb[2] - r.bb[0], r.bb[3] - r.bb[1]) * k < tw * 0.78) continue;
+        if (used.some(u => Math.abs(u[0] - px) < (u[2] + tw) / 2 + 8 && Math.abs(u[1] - py) < 16)) continue;
+        if ((done.get(r.n) || []).some(u => Math.hypot(u[0] - px, u[1] - py) < 240)) continue;
+        used.push([px, py, tw]);
+        (done.get(r.n) || done.set(r.n, []).get(r.n)).push([px, py]);
+        let ang = Math.atan2(bz - az, bx - ax);
+        if (Math.abs(ang) > Math.PI / 2) ang += Math.PI;
+        g.save(); g.translate(px, py); g.rotate(ang);
+        g.lineWidth = 3.2; g.strokeStyle = 'rgba(255,250,235,.95)'; g.strokeText(r.n, 0, 0);
+        g.fillStyle = '#5a4526'; g.fillText(r.n, 0, 0);
+        g.restore();
+      }
     }
   }
 }
