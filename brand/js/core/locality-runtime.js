@@ -497,6 +497,17 @@ export async function runLocality(env, plugin) {
       emoteLabels: plugin.emoteLabels || {},
     });
     G.expr = expr;
+    // Standardize #drawer order across all localities (personal -> gear/home -> explore -> special -> Settings last)
+    const order = ['bagb', 'phoneb', 'meb', 'shopb', 'muaxeb', 'homeb', 'bookb', 'dl_quest', 'dl_star', 'dl_cloud'];
+    for (const id of order) {
+      const el = document.getElementById(id);
+      if (el && el.parentElement === drawerGrid) drawerGrid.append(el);
+    }
+    for (const child of [...drawerGrid.children]) {
+      if (child.id !== 'open' && !order.includes(child.id)) drawerGrid.append(child);
+    }
+    const settingsBtn = document.getElementById('open');
+    if (settingsBtn && settingsBtn.parentElement === drawerGrid) drawerGrid.append(settingsBtn);
     for (const q of document.querySelectorAll('.nav .side')) q.remove();
   }
 
@@ -861,7 +872,7 @@ export async function runLocality(env, plugin) {
     const lookK = input.touch ? 0.0062 : 0.0046;
     if (input.lookX || input.lookY) cam.manual = 0; else cam.manual += dt;
     const yaw = cam.yaw;
-    const fx = Math.sin(yaw), fz = Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
+    const fx = Math.sin(yaw), fz = Math.cos(yaw), rx = -Math.cos(yaw), rz = Math.sin(yaw);
 
     if (!G.eye?.on) {
       cam.yaw = wrap(cam.yaw - (input.lookX || 0) * lookK);
