@@ -67,6 +67,68 @@ export class Smooth {
     hud.hidden = !this.showFps;
     hud.style.cssText = 'position:fixed;z-index:55;right:10px;bottom:max(10px,env(safe-area-inset-bottom));padding:5px 9px;border-radius:8px;background:rgba(10,30,40,.82);color:#ffe69b;font:700 11.5px/1.35 ui-monospace,SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.35);white-space:pre';
     document.body.append(hud);
+
+    // Admin panoramic aerial camera (completely separate from player Drone VR — Dev Mode only)
+    this.adm = { on: false, x: 0, z: 0, alt: 280, yaw: 0, pitch: -0.78, prevFov: 62, prevNear: 0.55, prevFar: 6000, prevFog: 0.001 };
+    const ab = this.admBtn = document.createElement('button');
+    ab.type = 'button'; ab.id = 'admvb'; ab.textContent = 'Toàn cảnh (Admin)';
+    ab.hidden = !this.showFps;
+    ab.style.cssText = 'position:fixed;z-index:56;right:10px;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 44px);min-height:34px;padding:0 11px;border:1px solid rgba(255,214,102,.8);border-radius:8px;background:rgba(14,38,52,.88);color:#ffe69b;font:700 11.5px/1 "Be Vietnam Pro",system-ui,sans-serif;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.35)';
+    ab.onclick = () => this.toggleAdmin();
+    document.body.append(ab);
+
+    const bar = this.admBar = document.createElement('div');
+    bar.id = 'adm-bar'; bar.hidden = true;
+    bar.style.cssText = 'position:fixed;z-index:57;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);display:flex;gap:6px;flex-wrap:wrap;justify-content:center;align-items:center;max-width:calc(100vw - 20px);padding:6px 10px;border-radius:12px;background:rgba(10,30,42,.9);border:1px solid rgba(255,214,102,.55);color:#fff6df;font:700 12px/1.2 "Be Vietnam Pro",system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.4)';
+    bar.innerHTML = '<span id="adm-lbl" style="color:#ffd866;margin-right:4px">ADMIN · 280m</span>';
+    const addB = (txt, fn, red) => {
+      const e = document.createElement('button');
+      e.type = 'button'; e.textContent = txt;
+      e.style.cssText = `min-height:32px;padding:0 9px;border-radius:7px;border:1px solid ${red ? '#ff7e6e' : 'rgba(255,246,223,.35)'};background:${red ? 'rgba(155,36,28,.85)' : 'rgba(255,246,223,.12)'};color:#fff6df;font:700 11.5px/1 "Be Vietnam Pro",system-ui,sans-serif;cursor:pointer`;
+      e.onclick = fn; bar.append(e);
+    };
+    addB('+ Cao', () => { this.adm.alt = Math.min(1800, Math.round(this.adm.alt * 1.4)); });
+    addB('− Thấp', () => { this.adm.alt = Math.max(30, Math.round(this.adm.alt / 1.4)); });
+    addB('Thẳng xuống', () => { this.adm.pitch = -1.48; });
+    addB('Toàn cảnh', () => { this.adm.pitch = -0.58; this.adm.alt = Math.max(this.adm.alt, 260); });
+    addB('Về nhân vật', () => { const m = this.A.G?.me || this.A.me; if (m) { this.adm.x = m.x; this.adm.z = m.z; } });
+    addB('Thoát (F8)', () => this.toggleAdmin(false), true);
+    document.body.append(bar);
+    this.admLbl = bar.querySelector('#adm-lbl');
+
+    // Dedicated pointer drag / wheel controls while Admin Overview is open
+    const cv = this.A.renderer?.domElement;
+    let dragging = false, lx = 0, ly = 0;
+    const onDown = e => { if (!this.adm.on || e.target !== cv) return; dragging = true; lx = e.clientX; ly = e.clientY; };
+    const onMove = e => {
+      if (!this.adm.on || !dragging) return;
+      const dx = e.clientX - lx, dy = e.clientY - ly; lx = e.clientX; ly = e.clientY;
+      if (e.buttons === 2) {
+        this.adm.yaw -= dx * 0.005;
+        this.adm.pitch = Math.max(-1.5, Math.min(-0.18, this.adm.pitch - dy * 0.005));
+      } else {
+        const s = Math.max(0.25, this.adm.alt * 0.0022);
+        const sy = Math.sin(this.adm.yaw), cy = Math.cos(this.adm.yaw);
+        this.adm.x -= (cy * dx + sy * dy) * s;
+        this.adm.z -= (-sy * dx + cy * dy) * s;
+      }
+    };
+    const onUp = () => { dragging = false; };
+    const onWheel = e => {
+      if (!this.adm.on) return;
+      e.preventDefault();
+      this.adm.alt = Math.max(30, Math.min(1800, this.adm.alt * (e.deltaY > 0 ? 1.18 : 1 / 1.18)));
+    };
+    addEventListener('pointerdown', onDown);
+    addEventListener('pointermove', onMove);
+    addEventListener('pointerup', onUp);
+    addEventListener('wheel', onWheel, { passive: false });
+    addEventListener('keydown', e => {
+      if (e.repeat || /INPUT|TEXTAREA|SELECT/.test(e.target?.tagName || '')) return;
+      if (e.code === 'F8' && this.showFps) { e.preventDefault(); this.toggleAdmin(); }
+      else if (e.code === 'Escape' && this.adm.on) { e.preventDefault(); e.stopPropagation(); this.toggleAdmin(false); }
+    }, true);
+
     const anchor = document.querySelector('#audset') || document.querySelector('#sound')?.closest('.row');
     if (anchor && !document.getElementById('dev_fps')) {
       const lbl = document.createElement('label');
@@ -78,6 +140,8 @@ export class Smooth {
         this.showFps = cb.checked;
         this.A.store.set('dev_fps', this.showFps ? 1 : 0);
         hud.hidden = !this.showFps;
+        ab.hidden = !this.showFps;
+        if (!this.showFps && this.adm.on) this.toggleAdmin(false);
         if (this.showFps) this.drawFps();
         const prem = !!(this.showFps || this.A.store.get('premium', 0) === 1);
         document.querySelector('#jump')?.classList.toggle('free', prem);
@@ -86,6 +150,62 @@ export class Smooth {
       };
       anchor.append(lbl);
     }
+  }
+  toggleAdmin(on = !this.adm.on) {
+    const a = this.adm, { G, camera } = this.A;
+    if (on && !this.showFps) return;
+    if (a.on === on) return;
+    if (on && G.drone?.on) G.drone.set(false);
+    a.on = on;
+    this.admBar.hidden = !on;
+    this.admBtn.textContent = on ? 'Thoát Toàn cảnh' : 'Toàn cảnh (Admin)';
+    if (on) {
+      const m = G.me || this.A.me;
+      a.x = m?.x || 0; a.z = m?.z || 0;
+      a.alt = 280; a.yaw = G.cam?.yaw ?? 0; a.pitch = -0.78;
+      a.prevFov = camera.fov; a.prevNear = camera.near; a.prevFar = camera.far;
+      a.prevFog = G.scene?.fog?.density ?? this.A.scene?.fog?.density ?? 0.0012;
+      camera.far = Math.max(camera.far, 7500); camera.near = 2; camera.fov = 60;
+      camera.updateProjectionMatrix();
+      this.A.toast?.('Chế độ Admin Toàn cảnh (tách khỏi Drone) · Kéo để di chuyển, cuộn để đổi cao độ, F8 thoát');
+    } else {
+      camera.fov = a.prevFov || 62; camera.near = a.prevNear || 0.55; camera.far = Math.max(6000, a.prevFar || 6000);
+      camera.updateProjectionMatrix();
+      const fog = this.A.scene?.fog || G.fog;
+      if (fog?.isFogExp2) fog.density = a.prevFog;
+      this.A.toast?.('Đã thoát chế độ Admin Toàn cảnh');
+    }
+  }
+  adminView(c, dt) {
+    const a = this.adm;
+    if (!a?.on) return false;
+    const { G, W } = this.A;
+    if (G.mode !== 'play') return false;
+    dt = Number.isFinite(dt) && dt > 0 ? Math.min(0.1, dt) : 0.016;
+    const I = this.A.input || G.input, k = I?.keys;
+    if (k) {
+      const fwd = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0);
+      const str = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0);
+      const spd = Math.max(60, a.alt * 0.95);
+      const sy = Math.sin(a.yaw), cy = Math.cos(a.yaw);
+      a.x += (sy * fwd - cy * str) * spd * dt;
+      a.z += (cy * fwd + sy * str) * spd * dt;
+      if (k.has('KeyQ')) a.yaw += 1.4 * dt;
+      if (k.has('KeyE')) a.yaw -= 1.4 * dt;
+      if (k.has('Space')) a.alt = Math.min(1800, a.alt + spd * 0.7 * dt);
+      if (k.has('ShiftLeft') || k.has('ShiftRight')) a.alt = Math.max(30, a.alt - spd * 0.7 * dt);
+    }
+    const gY = (W?.height?.(a.x, a.z) ?? 0);
+    const camY = gY + a.alt;
+    const horiz = Math.max(10, a.alt / Math.max(0.22, Math.tan(-a.pitch)));
+    c.position.set(a.x - Math.sin(a.yaw) * horiz * 0.35, camY, a.z - Math.cos(a.yaw) * horiz * 0.35);
+    c.lookAt(a.x, gY, a.z);
+    // Reduce haze dynamically so the whole city stays crisp from high altitude
+    const fog = this.A.scene?.fog || G.fog;
+    if (fog?.isFogExp2) fog.density = Math.min(a.prevFog, 0.00028);
+    if (this.admLbl) this.admLbl.textContent = `ADMIN · ${Math.round(a.alt)} m · (${Math.round(a.x)}, ${Math.round(a.z)})`;
+    W?.stream?.(a.x, a.z, G.view, 4);
+    return true;
   }
   drawFps() {
     if (!this.showFps || !this.fpsHud) return;

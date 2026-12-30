@@ -261,7 +261,7 @@ function backInside() { const id = G.perch?.room || 'christ'; return fade(ROOMS[
 
 // ---------- camera ----------
 function camera3(dt) {
-  G.eye?.reset(); if (G.drone?.view(camera, dt)) { aimCam(); return; } if (G.kit?.view(camera) || G.watch?.view(camera) || G.night?.view(camera) || G.fest?.view(camera, dt)) return; const v = G.ride, W = place(), k = input.touch ? .0062 : .0046; if (input.lookX || input.lookY) cam.manual = 0; else cam.manual += dt;
+  G.eye?.reset(); if (G.muot?.adminView?.(camera, dt)) { aimCam(); return; } if (G.drone?.view(camera, dt)) { aimCam(); return; } if (G.kit?.view(camera) || G.watch?.view(camera) || G.night?.view(camera) || G.fest?.view(camera, dt)) return; const v = G.ride, W = place(), k = input.touch ? .0062 : .0046; if (input.lookX || input.lookY) cam.manual = 0; else cam.manual += dt;
   if (G.eye?.view(dt)) { aimCam(); return; } cam.yaw = wrap(cam.yaw - input.lookX * k); cam.pitch = clamp(cam.pitch + input.lookY * k, -.35, 1.25); cam.zoom = clamp(cam.zoom + input.zoom * .16, .55, 2.6);
   if (v && cam.manual > 1.1 && Math.abs(v.v) > 1.5) { const want = v.v < -1.5 ? v.a + Math.PI : v.a; cam.yaw = wrap(cam.yaw + wrap(want - cam.yaw) * ease(2.6, dt)); cam.pitch += (.19 - cam.pitch) * ease(1.2, dt); }
   else if (!v && G.auto && cam.manual > 1.1) cam.yaw = wrap(cam.yaw + wrap(me.a - cam.yaw) * ease(1.8, dt)); else if (!v && G.go && !G.room?.tight && cam.manual > 1.6 && me.v > 1.5) cam.yaw = wrap(cam.yaw + wrap(me.a - cam.yaw) * ease(.8, dt)); else if (!v && G.room?.tight && me.v > .6 && cam.manual > .7 && input.my > .2) cam.yaw = wrap(cam.yaw + wrap(me.a - cam.yaw) * ease(2.4, dt));
