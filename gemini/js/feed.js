@@ -320,6 +320,11 @@ export class Feed extends Out {
       : `<p>Chưa có bài đăng nào. Chụp ảnh sự kiện (UFO, pháo hoa, người nổi tiếng, cầu hôn, chụp ảnh cưới, hoàng hôn, hàng rong...) rồi đăng lên để nhận tim kiếm tiền!</p>
          <div class="chips"><button type="button" data-k="cam">Mở máy ảnh</button><button type="button" data-k="album">Mở Album</button></div>`;
 
-    this.body.innerHTML = sumHtml + pickHtml + cardsHtml;
+    this.page(
+      'Bảng tin',
+      `<div class="list">${sumHtml + pickHtml + cardsHtml}</div>`,
+      '<div class="r"><button type="button" data-k="cam">Chụp ảnh mới</button><button type="button" data-k="x">Đóng</button></div>',
+      true
+    );
   }
 }

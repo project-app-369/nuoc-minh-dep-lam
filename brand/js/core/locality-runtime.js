@@ -16,6 +16,7 @@ import { Civic } from '../congdan.js';
 import { Feed } from '../feed.js';
 import { Home } from '../nha.js';
 import { Drone } from '../drone.js';
+import { Eye } from '../fp.js';
 import { AudioPlus } from '../voice.js';
 import { Smooth } from '../muot.js';
 import { attachColdWear } from '../coldwear.js';
@@ -52,7 +53,7 @@ export async function runLocality(env, plugin) {
     document.head.append(st);
   }
 
-  // Ensure sky dome is never clipped
+  // Ensure sky dome is never clipped and apply device-aware initial quality tier
   if (camera.far < 6000) { camera.far = 6000; camera.updateProjectionMatrix(); }
   const autoLvlInit = device === 'phone' && (!navigator.deviceMemory || navigator.deviceMemory <= 4) ? 'low' : 'mid';
   setLevel(G.quality === 'auto' ? autoLvlInit : G.quality);
@@ -82,9 +83,6 @@ export async function runLocality(env, plugin) {
   show(`Dựng địa danh đặc trưng ${cityName}`, 0.50);
   await wait(0);
   const landmarkRes = plugin.buildLandmarks ? plugin.buildLandmarks(W, scene) : null;
-  if (plugin.buildBrands) {
-    Promise.resolve(plugin.buildBrands(W, scene)).then(res => { if (res) G.brands = res; }).catch(e => console.warn('[brands]', e));
-  }
 
   // Optional ext chunk streamer (Band 2/3)
   let extStreamer = null;
@@ -230,11 +228,49 @@ export async function runLocality(env, plugin) {
     if (v.mesh?.lean) v.mesh.lean.rotation.z = v.lean || 0;
   }
 
+  function resolveLifeObstacles(obj, pad = 0.5) {
+    let hit = false, pushX = 0, pushZ = 0;
+    const sources = [streetLife?.getObstacles?.(), evLife?.getObstacles?.()];
+    for (const list of sources) {
+      if (!list?.length) continue;
+      for (let i = 0; i < list.length; i++) {
+        const o = list[i];
+        const minR = o.r + pad;
+        const dx = obj.x - o.x, dz = obj.z - o.z;
+        const d2 = dx * dx + dz * dz;
+        if (d2 >= minR * minR) continue;
+        const d = Math.sqrt(d2);
+        let nx, nz;
+        if (d > 1e-4) {
+          nx = dx / d; nz = dz / d;
+        } else {
+          const a = (obj.a || 0) + Math.PI / 2;
+          nx = Math.sin(a); nz = Math.cos(a);
+        }
+        const push = minR - d;
+        const tx = obj.x + nx * push, tz = obj.z + nz * push;
+        if (!W.inWater(tx, tz)) {
+          obj.x = tx; obj.z = tz;
+        }
+        pushX += nx; pushZ += nz;
+        hit = true;
+      }
+    }
+    if (hit) {
+      const len = Math.hypot(pushX, pushZ) || 1;
+      return { hit: true, nx: pushX / len, nz: pushZ / len };
+    }
+    return null;
+  }
+
   function mount(v) {
     if (!v || G.room) return;
     G.ride = v;
     unstow(v);
     v.x = me.x; v.z = me.z; v.a = me.a; v.v = 0;
+    const vPad = v.kind === 'car' ? 1.25 : 0.72;
+    W.resolve(v, vPad);
+    if (resolveLifeObstacles(v, vPad)) W.resolve(v, vPad);
     updateVehicleSlope(v, 0);
     // Keep rider visible with automatic handlebar IK via lean.userData.hold in Person.update()
     const holder = v.mesh?.lean || v.root;
@@ -249,6 +285,9 @@ export async function runLocality(env, plugin) {
       me.doll.riding = false;
       me.doll.root.visible = false;
     }
+    document.documentElement.dataset.ride = v.kind;
+    const spEl = document.getElementById('speed');
+    if (spEl) spEl.hidden = false;
     toast(`Đã lên ${v.kind === 'bike' ? 'xe máy' : 'ô tô'} (bấm E để xuống xe)`);
   }
 
@@ -256,6 +295,7 @@ export async function runLocality(env, plugin) {
     if (!G.ride) return;
     const v = G.ride;
     G.ride = null;
+    G.auto = false;
     v.v = 0;
     me.doll.riding = false;
     scene.add(me.doll.root);
@@ -267,6 +307,9 @@ export async function runLocality(env, plugin) {
     me.a = v.a;
     me.doll.root.position.set(me.x, me.y, me.z);
     me.doll.root.rotation.set(0, me.a, 0);
+    document.documentElement.dataset.ride = '';
+    const spEl = document.getElementById('speed');
+    if (spEl) spEl.hidden = true;
     toast('Đã xuống xe');
   }
 
@@ -363,8 +406,8 @@ export async function runLocality(env, plugin) {
     here: () => G.room ? G.room.name : (W.roadNameAt(me.x, me.z, 22) || nearestPlaceName(me.x, me.z) || cityName),
     shot: () => { renderer.render(G.room ? G.room.scene : scene, camera); return renderer.domElement; },
     mount, dismount, stow, unstow, repaintVeh,
-    setRoute: p => { G.route = p; toast(`Đang chỉ đường tới ${p.n}`); },
-    stopRoute: () => { G.route = null; },
+    setRoute: p => setRoute(p),
+    stopRoute: () => stopRoute(),
     stopGo: () => {},
     openMap: on => toggleMap(on),
     pickMap: () => toggleMap(true),
@@ -414,6 +457,7 @@ export async function runLocality(env, plugin) {
   G.feed = new Feed(A);
   G.nha = new Home(A);
   G.drone = new Drone(A);
+  G.eye = new Eye(A);
   G.audio = new AudioPlus(A);
   G.muot = new Smooth({ G, W, renderer, camera, store, coarse, LEVEL, setLevel, level });
 
@@ -538,6 +582,66 @@ export async function runLocality(env, plugin) {
   let activeOffer = null;
   promptBtn.onclick = () => { if (activeOffer?.go) activeOffer.go(); };
 
+  // Live #route HUD & smart auto-drive ("Tự lái")
+  const routeEl = document.getElementById('route');
+  const routeTitle = routeEl?.querySelector('b');
+  const routeSay = routeEl?.querySelector('.say');
+  const routeSmall = routeEl?.querySelector('small');
+  const routeArrow = routeEl?.querySelector('svg');
+  const autoBtn = document.getElementById('auto');
+  const stopBtn = document.getElementById('stop');
+  const kmhEl = document.getElementById('kmh');
+  const speedEl = document.getElementById('speed');
+  let routeT = 0;
+
+  function formatDist(m) {
+    return m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${Math.round(m)} m`;
+  }
+  function setRoute(p, auto = false) {
+    if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.z)) return false;
+    G.route = { x: p.x, z: p.z, n: p.n || 'điểm đến', r: p.r || 16 };
+    G.auto = !!auto;
+    syncRouteHud(true);
+    toast(auto ? `Đang tự lái tới ${G.route.n}` : `Đang chỉ đường tới ${G.route.n}`);
+    return true;
+  }
+  function stopRoute(silent = false) {
+    const had = !!G.route;
+    G.route = null;
+    G.auto = false;
+    if (routeEl) routeEl.hidden = true;
+    if (autoBtn) autoBtn.textContent = 'Tự lái';
+    if (had && !silent) toast('Đã dừng chỉ đường');
+  }
+  function syncRouteHud(force = false) {
+    if (!routeEl) return;
+    if (!G.route) { routeEl.hidden = true; return; }
+    routeEl.hidden = false;
+    const dx = G.route.x - me.x, dz = G.route.z - me.z;
+    const dist = Math.hypot(dx, dz);
+    const refYaw = G.ride ? G.ride.a : cam.yaw;
+    const rel = wrap(Math.atan2(dx, dz) - refYaw);
+    if (routeTitle) routeTitle.textContent = G.route.n || 'Điểm đến';
+    if (routeSay) {
+      const road = W.nearestRoad(me.x, me.z);
+      const offRoad = road && road.d > 14;
+      routeSay.textContent = G.auto
+        ? (offRoad ? 'Đang ra đường lớn rồi tới đích…' : 'Đang tự động di chuyển…')
+        : 'Đi theo mũi tên';
+    }
+    if (routeSmall) routeSmall.textContent = `Còn ${formatDist(dist)}`;
+    if (routeArrow) routeArrow.style.transform = `rotate(${Math.round(-rel * 180 / Math.PI)}deg)`;
+    if (autoBtn) autoBtn.textContent = G.auto ? 'Dừng tự lái' : 'Tự lái';
+    if (force && speedEl) speedEl.hidden = !G.ride;
+  }
+  if (autoBtn) autoBtn.onclick = () => {
+    if (!G.route) return;
+    G.auto = !G.auto;
+    syncRouteHud(true);
+    toast(G.auto ? `Bật tự lái tới ${G.route.n}` : 'Đã tắt tự lái');
+  };
+  if (stopBtn) stopBtn.onclick = () => stopRoute();
+
   // Map overlay toggle
   const mapEl = document.getElementById('map');
   const mapC = document.getElementById('mapc');
@@ -578,6 +682,20 @@ export async function runLocality(env, plugin) {
     if (open) drawCityMap();
   }
   if (mapX) mapX.onclick = () => toggleMap(false);
+  if (mapC) mapC.onclick = e => {
+    const r = mapC.getBoundingClientRect();
+    const sx = e.clientX - r.left, sz = e.clientY - r.top;
+    const wx = me.x + (sx - mapC.clientWidth / 2) / mapZoom;
+    const wz = me.z + (sz - mapC.clientHeight / 2) / mapZoom;
+    let best = null, bd = 28 / mapZoom;
+    for (const p of PLACES) {
+      const d = Math.hypot(p.x - wx, p.z - wz);
+      if (d < bd) { bd = d; best = p; }
+    }
+    const target = best || { x: wx, z: wz, n: W.roadNameAt(wx, wz, 28) || 'Điểm trên bản đồ', r: 16 };
+    setRoute(target, false);
+    toggleMap(false);
+  };
   const zin = document.getElementById('zin'), zout = document.getElementById('zout');
   if (zin) zin.onclick = () => { mapZoom = clamp(mapZoom * 1.35, 0.08, 1.5); drawCityMap(); };
   if (zout) zout.onclick = () => { mapZoom = clamp(mapZoom / 1.35, 0.08, 1.5); drawCityMap(); };
@@ -668,7 +786,13 @@ export async function runLocality(env, plugin) {
   const qEl = document.getElementById('quality');
   if (qEl) {
     qEl.value = G.quality;
-    qEl.onchange = () => { G.quality = qEl.value; store.set('quality', qEl.value); setLevel(qEl.value === 'auto' ? (device === 'phone' && (!navigator.deviceMemory || navigator.deviceMemory <= 4) ? 'low' : 'mid') : qEl.value); G.muot?.reset?.(); };
+    qEl.onchange = () => {
+      G.quality = qEl.value;
+      store.set('quality', qEl.value);
+      const autoLvl = device === 'phone' && (!navigator.deviceMemory || navigator.deviceMemory <= 4) ? 'low' : 'mid';
+      setLevel(qEl.value === 'auto' ? autoLvl : qEl.value);
+      G.muot?.reset?.();
+    };
   }
 
   // City switch helper inside pause menu (if present)
@@ -680,7 +804,11 @@ export async function runLocality(env, plugin) {
     if (e.code === 'Escape') {
       if (sky?.isOpen) sky.close();
       else if (expr?.isOpen) expr.close();
+      else if (G.feed?.box && !G.feed.box.hidden) G.feed.shut?.();
+      else if (G.muaxe?.box && !G.muaxe.box.hidden) G.muaxe.shut?.();
       else if (passport?.box && !passport.box.hidden) passport.shut?.();
+      else if (stars?.box && !stars.box.hidden) stars.shut?.();
+      else if (quests?.box && !quests.box.hidden) quests.shut?.();
       else if (G.mode === 'menu') menu(false);
       else if (G.mode === 'map') toggleMap(false);
       else if (drawerEl && !drawerEl.hidden) drawerEl.hidden = true;
@@ -698,11 +826,15 @@ export async function runLocality(env, plugin) {
       summonVehicle('car');
     } else if (e.code === 'KeyU' && G.mode === 'play') {
       G.drone?.toggle?.();
+    } else if (e.code === 'KeyH' && G.mode === 'play' && G.ride) {
+      sound.horn?.(G.ride.kind);
     }
   });
 
   // Main step & render loop
   let last = 0, miniT = 0, streamT = 0, lastRoomId = null;
+  cam.zoom = cam.zoom || 1;
+  cam.manual = cam.manual || 0;
   function step(dt) {
     G.t += dt;
     const curRoomId = G.room?.id || null;
@@ -723,12 +855,19 @@ export async function runLocality(env, plugin) {
     sky?.tick?.(dt);
     if ((streamT -= dt) <= 0) { streamT = 2.0; extStreamer?.stream?.(me.x, me.z, 880); }
 
-    // Input movement
+    // Core movement input (keyboard WASD/Arrows, touch joystick, pedals, sprint, jump)
+    input.read?.();
     const mx = input.mx || 0, my = input.my || 0;
+    const lookK = input.touch ? 0.0062 : 0.0046;
+    if (input.lookX || input.lookY) cam.manual = 0; else cam.manual += dt;
     const yaw = cam.yaw;
-    cam.yaw -= (input.lookX || 0) * 0.005;
-    cam.pitch = clamp((cam.pitch || 0.22) + (input.lookY || 0) * 0.004, -0.35, 0.85);
     const fx = Math.sin(yaw), fz = Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
+
+    if (!G.eye?.on) {
+      cam.yaw = wrap(cam.yaw - (input.lookX || 0) * lookK);
+      cam.pitch = clamp((cam.pitch || 0.22) + (input.lookY || 0) * lookK, -0.35, 1.15);
+      cam.zoom = clamp((cam.zoom || 1) + (input.zoom || 0) * 0.16, 0.55, 2.6);
+    }
 
     if (G.room) {
       const speed = (input.run ? 5.2 : 3.4);
@@ -738,14 +877,37 @@ export async function runLocality(env, plugin) {
       G.room.resolve(me, 0.45);
       me.v = Math.hypot(vx, vz);
       if (me.v > 0.1) me.a = Math.atan2(vx, vz);
-      me.y = 0;
+      me.y = 0; me.vy = 0; me.air = false;
       me.doll.root.position.set(me.x, 0, me.z);
-      me.doll.root.rotation.set(0, me.a, 0);
+      me.doll.root.rotation.set(0, G.eye?.on ? cam.yaw : me.a, 0);
       me.doll.update(dt, { v: me.v });
     } else if (G.ride) {
       const v = G.ride;
-      const gas = input.gas || my;
-      const steer = clamp(mx, -1, 1);
+      let gas = input.gas || my;
+      let steer = clamp(mx, -1, 1);
+      if (Math.abs(mx) > 0.15 || Math.abs(gas) > 0.15) {
+        if (G.auto) { G.auto = false; syncRouteHud(true); toast('Đã tắt tự lái (bạn đang tự điều khiển)'); }
+      } else if (G.auto && G.route) {
+        const distDest = Math.hypot(G.route.x - v.x, G.route.z - v.z);
+        if (distDest < (G.route.r || 16)) {
+          const destName = G.route.n;
+          stopRoute(true);
+          v.v = 0;
+          toast(`Đã tới ${destName}!`);
+        } else {
+          // If off-road (> 14 m from any road), steer smoothly to nearest road first
+          const road = W.nearestRoad(v.x, v.z);
+          let tx = G.route.x, tz = G.route.z;
+          if (road && road.d > 14 && distDest > 28 && !W.inWater(road.x, road.z)) {
+            tx = road.x; tz = road.z;
+          }
+          const wantA = Math.atan2(tx - v.x, tz - v.z);
+          const diff = wrap(wantA - v.a);
+          steer = clamp(-diff * 1.8, -1, 1);
+          gas = Math.abs(diff) > 1.25 ? 0.38 : 0.72;
+          cam.yaw = wrap(cam.yaw + wrap(v.a - cam.yaw) * ease(2.2, dt));
+        }
+      }
       v.steer = steer;
       const maxSp = v.spec.max || 16;
       const acc = v.spec.accel || 9;
@@ -761,29 +923,70 @@ export async function runLocality(env, plugin) {
       const nx = v.x + Math.sin(v.a) * v.v * dt;
       const nz = v.z + Math.cos(v.a) * v.v * dt;
       if (!W.inWater(nx, nz)) { v.x = nx; v.z = nz; }
-      W.resolve(v, v.kind === 'car' ? 1.25 : 0.72);
+      else if (G.auto) { v.a = wrap(v.a + 0.55 * dt); v.v *= 0.6; }
+      const vPad = v.kind === 'car' ? 1.25 : 0.72;
+      W.resolve(v, vPad);
+      const lifeHit = resolveLifeObstacles(v, vPad);
+      if (lifeHit) {
+        W.resolve(v, vPad);
+        v.v *= 0.88;
+        if (G.auto) {
+          const fwdX = Math.sin(v.a), fwdZ = Math.cos(v.a);
+          const cross = fwdX * lifeHit.nz - fwdZ * lifeHit.nx;
+          const turnDir = cross >= 0 ? -1 : 1;
+          v.a = wrap(v.a + turnDir * 1.1 * dt);
+        }
+      }
       updateVehicleSlope(v, dt);
-      me.x = v.x; me.y = v.y; me.z = v.z; me.a = v.a;
+      me.x = v.x; me.y = v.y; me.z = v.z; me.a = v.a; me.air = false; me.vy = 0;
+      if (kmhEl) kmhEl.textContent = String(Math.round(Math.abs(v.v) * 3.6));
       if (v.open && me.doll.root.visible) me.doll.update(dt, { v: 0, mode: 'bike' });
     } else {
-      const speed = (input.run ? 6.8 : 4.2) * (G.kit?.pep > 0 ? 1.25 : 1);
-      const vx = (fx * my + rx * mx) * speed;
-      const vz = (fz * my + rz * mx) * speed;
+      let speed = (input.run ? 6.8 : 4.2) * (G.kit?.pep > 0 ? 1.25 : 1);
+      let vx = (fx * my + rx * mx) * speed;
+      let vz = (fz * my + rz * mx) * speed;
+      if (Math.abs(mx) > 0.15 || Math.abs(my) > 0.15) {
+        if (G.auto) { G.auto = false; syncRouteHud(true); }
+      } else if (G.auto && G.route) {
+        const dx = G.route.x - me.x, dz = G.route.z - me.z;
+        const distDest = Math.hypot(dx, dz);
+        if (distDest < (G.route.r || 12)) {
+          const destName = G.route.n;
+          stopRoute(true);
+          toast(`Đã tới ${destName}!`);
+        } else {
+          const a = Math.atan2(dx, dz);
+          speed = 5.4;
+          vx = Math.sin(a) * speed;
+          vz = Math.cos(a) * speed;
+          cam.yaw = wrap(cam.yaw + wrap(a - cam.yaw) * ease(2.0, dt));
+        }
+      }
       const nx = me.x + vx * dt, nz = me.z + vz * dt;
       if (!W.inWater(nx, nz)) { me.x = nx; me.z = nz; }
       W.resolve(me, 0.5);
+      if (resolveLifeObstacles(me, 0.5)) W.resolve(me, 0.5);
       me.v = Math.hypot(vx, vz);
       if (me.v > 0.1) me.a = Math.atan2(vx, vz);
-      me.y = W.height(me.x, me.z) + (W.nearRoad(me.x, me.z, 0.4) ? 0.32 : 0.02);
+      const gH = W.height(me.x, me.z) + (W.nearRoad(me.x, me.z, 0.4) ? 0.32 : 0.02);
+      if (input.hit?.('Space') && !me.air) { me.vy = 4.6; me.air = true; }
+      if (me.air) {
+        me.vy -= 13 * dt;
+        me.y += me.vy * dt;
+        if (me.y <= gH && me.vy < 0) { me.y = gH; me.air = false; me.vy = 0; }
+      } else {
+        me.y += (gH - me.y) * ease(20, dt);
+      }
       me.doll.root.position.set(me.x, me.y, me.z);
-      me.doll.root.rotation.set(0, me.a, 0);
-      me.doll.update(dt, { v: me.v });
+      me.doll.root.rotation.set(0, G.eye?.on ? cam.yaw : me.a, 0);
+      me.doll.update(dt, { v: me.v, air: me.air });
     }
 
-    // Update camera (Drone override -> Kit camera override -> indoor clamped snap / outdoor smooth chase)
-    if (!G.drone?.view?.(camera) && !G.kit?.view?.(camera)) {
+    // Update camera (Reset Eye -> Drone override -> Kit camera -> First-Person Eye -> Third-Person chase)
+    G.eye?.reset?.();
+    if (!G.drone?.view?.(camera) && !G.kit?.view?.(camera) && !G.eye?.view?.(dt)) {
       if (G.room) {
-        const dist = 2.6, hOff = 1.9;
+        const dist = 2.6 * clamp(cam.zoom || 1, 0.65, 1.4), hOff = 1.9;
         const bx = G.room.box || [-14, 14, -18, 18];
         const maxH = (G.room.high || 3.6) - 0.35;
         const cx = clamp(me.x - Math.sin(cam.yaw) * dist, bx[0] + 0.45, bx[1] - 0.45);
@@ -792,7 +995,7 @@ export async function runLocality(env, plugin) {
         camera.position.set(cx, cy, cz);
         camera.lookAt(me.x, 1.45, me.z);
       } else {
-        const dist = G.ride ? (G.ride.kind === 'car' ? 8.2 : 6.0) : 5.4;
+        const dist = (G.ride ? (G.ride.kind === 'car' ? 8.2 : 6.0) : 5.4) * (cam.zoom || 1);
         const hOff = G.ride ? 3.0 : 2.3;
         const cx = me.x - Math.sin(cam.yaw) * dist;
         const cz = me.z - Math.cos(cam.yaw) * dist;
@@ -848,6 +1051,10 @@ export async function runLocality(env, plugin) {
       promptBtn.hidden = true;
     }
 
+    if ((routeT -= dt) <= 0 && G.route) {
+      routeT = 0.12;
+      syncRouteHud(false);
+    }
     if ((miniT -= dt) <= 0) {
       miniT = 0.25;
       drawMini();
@@ -880,10 +1087,12 @@ export async function runLocality(env, plugin) {
     G, me, mine, cam, input, step, render: () => renderer.render(G.room ? G.room.scene : scene, camera),
     renderer, scene, camera, W, store, A, PLACES, landmarkRes,
     begin, menu, openMap: toggleMap, setLevel, mount, dismount, summonVehicle,
+    setRoute, stopRoute,
     venues, life: evLife, street: streetLife, passport, stars, quests, specials,
-    expr, sky,
+    expr, sky, eye: G.eye,
     setMood: id => expr?.setMood?.(id),
     act: id => expr?.act?.(id),
+    setFirstPerson: on => G.eye?.set?.(on),
     enterVenue: id => venues?.enter(id),
     exitVenue: () => venues?.exit(),
     interact: () => activeOffer?.go?.(),

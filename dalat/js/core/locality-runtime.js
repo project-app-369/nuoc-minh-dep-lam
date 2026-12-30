@@ -804,7 +804,11 @@ export async function runLocality(env, plugin) {
     if (e.code === 'Escape') {
       if (sky?.isOpen) sky.close();
       else if (expr?.isOpen) expr.close();
+      else if (G.feed?.box && !G.feed.box.hidden) G.feed.shut?.();
+      else if (G.muaxe?.box && !G.muaxe.box.hidden) G.muaxe.shut?.();
       else if (passport?.box && !passport.box.hidden) passport.shut?.();
+      else if (stars?.box && !stars.box.hidden) stars.shut?.();
+      else if (quests?.box && !quests.box.hidden) quests.shut?.();
       else if (G.mode === 'menu') menu(false);
       else if (G.mode === 'map') toggleMap(false);
       else if (drawerEl && !drawerEl.hidden) drawerEl.hidden = true;
