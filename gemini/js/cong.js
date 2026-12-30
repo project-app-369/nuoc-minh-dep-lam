@@ -43,6 +43,7 @@ export class Transit {
   }
   get racks() {
     if (this.R) return this.R; const R = []; for (const id of RENT) { const p = this.A.places.find(q => q.id === id); if (!p) continue; const q = p.at ? { x: p.at[6], z: p.at[7] } : p, s = this.spot(q.x, q.z, 4, 1.7); if (!s || R.some(o => D(o, s) < 120)) continue; R.push({ ...s, n: `Thuê xe, ${p.n.replace(/, .*/, '')}`, t: `Xe đạp điện, xe máy điện, xe tay ga, từ ${vnd(HOUR)} một giờ trong game`, kind: 'dap', id: `dap-${id}` }); }
+    if (!R.length) { for (const p of (this.A.places || []).filter(q => !q.at && (q.c === 'canh' || q.c === 'choi' || q.c === 'cho')).slice(0, 8)) { const s = this.spot(p.x, p.z, 3.5, 1.6); if (!s || R.some(o => D(o, s) < 120)) continue; R.push({ ...s, n: `Thuê xe, ${p.n.replace(/, .*/, '')}`, t: `Xe đạp điện, xe máy điện, xe tay ga, từ ${vnd(HOUR)} một giờ trong game`, kind: 'dap', id: `dap-${p.id || R.length}` }); if (R.length >= 6) break; } }
     return this.R = R;
   }
   all(kind) { return kind === 'bus' ? this.stops : kind === 'dap' ? this.racks : [...this.stops, ...this.racks]; }

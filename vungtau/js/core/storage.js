@@ -4,12 +4,48 @@
 
 export const GLOBAL_KEYS = new Set([
   'name', 'named', 'look', 'made', 'mat', 'boquai', 'city',
+  'first_city', 'unlocked_cities',
   'quality', 'sound', 'noflash', 'muot', 'dangmo', 'dev_fps',
   'am_bgm', 'am_voice', 'am_region', 'premium', 'id', 'reports_local',
 ]);
 
+export const CITY_UNLOCK_PRICE = 500000;
 export const isDevMode = store => !!store?.get?.('dev_fps', 0);
 export const hasPremium = store => !!(store?.get?.('premium', 0) === 1 || isDevMode(store));
+
+export function isCityUnlocked(store, cityId) {
+  if (hasPremium(store)) return true;
+  const first = store?.getGlobal?.('first_city', '') || store?.get?.('first_city', '');
+  if (!first) return true; // Chưa vào địa phương đầu tiên -> tự do chọn bất kỳ đâu
+  if (cityId === first) return true;
+  const list = store?.getGlobal?.('unlocked_cities', []) || store?.get?.('unlocked_cities', []) || [];
+  return Array.isArray(list) && list.includes(cityId);
+}
+
+export function recordFirstCity(store, cityId) {
+  if (!store || !cityId) return;
+  const first = store.getGlobal?.('first_city', '') || store.get?.('first_city', '');
+  if (!first) {
+    store.setGlobal?.('first_city', cityId) ?? store.set?.('first_city', cityId);
+    const list = store.getGlobal?.('unlocked_cities', []) || [];
+    if (!list.includes(cityId)) {
+      store.setGlobal?.('unlocked_cities', [...list, cityId]) ?? store.set?.('unlocked_cities', [...list, cityId]);
+    }
+  }
+}
+
+export function unlockCityWithCash(store, cityId, kit) {
+  if (isCityUnlocked(store, cityId)) return { ok: true, free: true };
+  if (!kit || (kit.money || 0) < CITY_UNLOCK_PRICE) {
+    return { ok: false, need: CITY_UNLOCK_PRICE - (kit?.money || 0) };
+  }
+  kit.pay(-CITY_UNLOCK_PRICE, `Mở khóa ${cityId}`);
+  const list = store.getGlobal?.('unlocked_cities', []) || [];
+  if (!list.includes(cityId)) {
+    store.setGlobal?.('unlocked_cities', [...list, cityId]) ?? store.set?.('unlocked_cities', [...list, cityId]);
+  }
+  return { ok: true, paid: CITY_UNLOCK_PRICE };
+}
 
 export function createStore(prefix, cityId = 'vungtau') {
   let activeCity = cityId || 'vungtau';

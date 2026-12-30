@@ -72,6 +72,18 @@ export class Health {
     if (msg) this.A.toast(msg);
   }
 
+  sleepRestore(sleptHours) {
+    const hrs = Math.max(0.2, sleptHours || 0);
+    if (hrs >= 4.5) {
+      this.restore(100, `Ngủ đủ giấc (${hrs.toFixed(1)} tiếng) — hồi 100% thể lực!`);
+      return 100;
+    }
+    const ratio = Math.min(1, hrs / 4.5);
+    const gain = Math.max(12, Math.round(85 * ratio));
+    this.restore(gain, `Ngủ ${hrs.toFixed(1)} tiếng (chưa đủ 4,5 tiếng) — chỉ hồi +${gain}% thể lực!`);
+    return gain;
+  }
+
   pace(wantRun) {
     if (this.hp < 25) return wantRun ? 0.56 : 0.68;
     if (this.hp < 45 && wantRun) return 0.85;
@@ -83,6 +95,7 @@ export class Health {
     if (G.mode !== 'play' || G.busy || G.drone?.on) return;
 
     const hr = A.sky?.h ?? 17;
+    const afterMidnight = hr >= 0 && hr < 4.8;
     const late = hr >= 23 || hr < 5;
     const onFoot = !G.ride && !G.trip && !G.fall;
     const sprinting = onFoot && input.run && me.v > 3.0 && !this.tired;
@@ -94,7 +107,7 @@ export class Health {
         d = -BASE_DRAIN * SPRINT_MULT;
         if (this.runWarn <= 0) {
           this.runWarn = 45;
-          A.toast('Chạy liên tục quá 20 giây — sức khỏe đang giảm nhanh hơn!');
+          A.toast('Chạy liên tục quá 20 giây — thể lực đang giảm nhanh hơn!');
         }
       }
     } else {
@@ -104,9 +117,13 @@ export class Health {
 
     if (late) {
       d = Math.min(d, -BASE_DRAIN * SPRINT_MULT);
-      if ((this.nightWarn -= dt) <= 0 && this.hp < 65) {
-        this.nightWarn = 55;
-        A.toast('Đã khuya rồi, sức khỏe giảm nhanh hơn — về ngủ sớm nhé!');
+      if ((this.nightWarn -= dt) <= 0) {
+        this.nightWarn = afterMidnight ? 38 : 55;
+        if (afterMidnight) {
+          A.toast('Đã qua 12h đêm rồi! Hãy về nhà đi ngủ sớm để hồi đủ thể lực.');
+        } else if (this.hp < 65) {
+          A.toast('Đã khuya rồi, thể lực giảm nhanh hơn — về nhà ngủ sớm nhé!');
+        }
       }
     }
 
@@ -116,12 +133,12 @@ export class Health {
 
     if (this.tired && !wasTired && (this.tiredWarn -= dt) <= 0) {
       this.tiredWarn = 28;
-      A.toast('Bạn đang mệt và xuống sức! Uống nước, ăn uống hoặc về ngủ để hồi sức');
+      A.toast('Năng lượng xuống thấp! Mua đồ ăn/uống ở quán, chợ, siêu thị hoặc về nhà ngủ.');
     } else if (this.tiredWarn > 0) this.tiredWarn -= dt;
 
-    if (this.hp <= 12 && (this.warnT -= dt) <= 0) {
-      this.warnT = 36;
-      A.toast('Sức khỏe quá thấp! Ghé quán nước, tủ nước tự động hoặc về nhà ngủ ngay');
+    if (this.hp <= 15 && (this.warnT -= dt) <= 0) {
+      this.warnT = 32;
+      A.toast('Thể lực quá thấp! Ghé quán ăn, cafe, siêu thị hoặc về nhà đi ngủ ngay.');
     } else if (this.warnT > 0) this.warnT -= dt;
 
     this.draw();

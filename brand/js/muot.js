@@ -146,6 +146,7 @@ export class Smooth {
         const prem = !!(this.showFps || this.A.store.get('premium', 0) === 1);
         document.querySelector('#jump')?.classList.toggle('free', prem);
         this.A.G?.goi?.syncButtons?.();
+        this.A.G?.devPanel?.sync?.();
         if (this.A.G?.muaxe?.box && !this.A.G.muaxe.box.hidden) this.A.G.muaxe.draw();
       };
       anchor.append(lbl);

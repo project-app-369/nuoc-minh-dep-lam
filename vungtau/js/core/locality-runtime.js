@@ -25,7 +25,16 @@ import { VietnameseEverydayLife, VietnameseStreetLife } from './vn-life.js';
 import { VenueManager } from './vn-venues.js';
 import { ExpressionSystem } from './vn-expressions.js';
 import { CoreWeather } from './vn-weather.js';
-import { hasPremium } from './storage.js';
+import { SpecialEventManager } from './vn-events.js';
+import { DevPanel } from './dev-panel.js';
+import { Rides } from '../goi.js';
+import { Transit } from '../cong.js';
+import { Hitch } from '../quagiang.js';
+import { Friends } from '../ban.js';
+import { Night } from '../ngu.js';
+import { ACTS } from '../people.js';
+import { voice, about, want, life as story, opinion, around } from '../souls.js';
+import { hasPremium, recordFirstCity } from './storage.js';
 import { shield, unshield } from '../gan.js';
 import { KINDS } from '../spots.js';
 import { signOf, sign, kindSign, mark } from '../dau.js';
@@ -395,52 +404,183 @@ export async function runLocality(env, plugin) {
     clip: () => ({ open: () => toast('Clip 15 giây đang đồng bộ ở phiên bản tới.') }),
     checkin: () => ({ open: () => passport?.open?.() }),
     ban: () => ({ open: () => toast('Chế độ chơi đơn an toàn trên kênh này.') }),
-    goi: () => ({ open: () => summonVehicle('bike'), syncButtons: () => {} }),
+    goi: () => G.goi,
     sukien: () => ({ open: () => stars?.open?.() }),
     ngam: () => ({ open: () => sky?.open?.() }),
     watch: () => ({ open: () => sky?.open?.() }),
     fest: () => null,
-    night: () => null,
+    ban: () => G.ban,
+    night: () => G.night,
     editLook: editLook || (() => toast('Tính năng đổi nhân vật sẵn sàng ở màn hình chính.')),
     dress: L => { me.doll.setLook({ ...mine.look, ...L }); },
     still: () => {},
     mark: () => {},
     level: () => level(),
-    likes: () => 0,
-    addLike: () => {},
-    role: () => 'Người dân địa phương',
+    likes,
+    addLike,
+    role: w => [w?.vai === 'banhang' ? 'Bán hàng rong' : w?.vai === 'veso' ? 'Bán vé số' : 'Người dân', w?.look?.age === 'be' || w?.say ? '' : about(w)].filter(Boolean).join(', '),
     here: () => G.room ? G.room.name : (W.roadNameAt(me.x, me.z, 22) || nearestPlaceName(me.x, me.z) || cityName),
     shot: () => { renderer.render(G.room ? G.room.scene : scene, camera); return renderer.domElement; },
     mount, dismount, stow, unstow, repaintVeh,
-    setRoute: p => setRoute(p),
+    setRoute: (p, autoStart) => setRoute(p, autoStart),
     stopRoute: () => stopRoute(),
     stopGo: () => {},
     openMap: on => toggleMap(on),
     pickMap: () => toggleMap(true),
-    fade: async fn => { await fn?.(); },
-    goTo: async (x, z, a = 0) => {
+    fade: async (title, fn) => {
+      if (typeof title === 'function') { await title(); return; }
+      await fn?.();
+    },
+    goTo: async (nameOrX, xOrZ, zOrA = 0, aOrFn = 0, maybeFn) => {
+      let x = nameOrX, z = xOrZ, a = zOrA, thenFn = aOrFn;
+      if (typeof nameOrX === 'string') { x = xOrZ; z = zOrA; a = aOrFn; thenFn = maybeFn; }
       if (G.room) venues?.exit();
       if (G.ride) dismount();
       me.x = x; me.z = z; me.a = a; me.v = 0;
       W.resolve(me, 0.5);
       me.y = W.height(me.x, me.z);
       cam.yaw = a;
+      await thenFn?.();
     },
-    summon: () => null,
-    settle: () => {},
-    settleWorld: () => {},
-    addVehicle: () => null,
-    scrap: () => {},
+    summon: f => {
+      const a = Math.random() * Math.PI * 2;
+      const sx = me.x + Math.sin(a) * 14, sz = me.z + Math.cos(a) * 14;
+      const p = new Person(f.l, true);
+      scene.add(p.root);
+      const w = { look: f.l, name: f.n, p, x: sx, y: W.height(sx, sz), z: sz, a: 0, v: 0, state: 'follow', t: 150, like: 4 };
+      p.root.position.set(w.x, w.y, w.z);
+      p.setMood?.('vui');
+      G.crowd?.list?.push(w);
+      G.follow = w;
+      bubble(w, `${mine.name || 'Bạn'} ơi! Tui tới rồi nè!`);
+      return w;
+    },
+    settle: (v) => { if (v?.root) updateVehicleSlope(v, 0); },
+    settleWorld: async () => {},
+    addVehicle: (kind, colour, x, z, a, type) => {
+      const v = buildVehicleObj(kind, colour || '#2c5da8', type || (kind === 'bike' ? 'evo' : 'vf3'));
+      v.x = x; v.z = z; v.a = a; v.v = 0;
+      updateVehicleSlope(v, 0);
+      return v;
+    },
+    scrap: o => {
+      if (!o?.root) return;
+      o.root.removeFromParent();
+      G.vehicles = G.vehicles.filter(v => v !== o);
+    },
     tumble: () => {},
     call: () => {},
-    line: () => {},
-    choices: () => {},
-    openChat: () => {},
-    note: () => {},
+    line,
+    choices,
+    openChat: () => {
+      closeSheets();
+      const ch = document.getElementById('chat');
+      if (ch) ch.hidden = false;
+    },
+    note: (s, who, priv) => {
+      const log = document.getElementById('log');
+      if (!log) return;
+      const p = document.createElement('p');
+      if (who) { const b = document.createElement('b'); b.textContent = who + (priv ? ' (riêng)' : '') + ': '; p.append(b); }
+      else p.className = 'sys';
+      p.append(s);
+      log.append(p);
+      while (log.children.length > 60) log.firstChild.remove();
+      log.scrollTop = 1e6;
+    },
     leaveRoom: () => venues?.exit(),
     startTrip: () => {},
     endTrip: () => {},
   };
+
+  // --- Nói chuyện làm quen với người lạ (#talk) & mua đồ ăn/uống ---
+  const likeKey = w => w?.peer ? 'p:' + w.uid : w?.local ? 'l:' + w.local : w?.name ? 'n:' + w.name : null;
+  function likes(w) { const k = likeKey(w); return k ? (mine.likes?.[k] || 0) : (w?.like || 0); }
+  function addLike(w, n) {
+    const v = clamp(likes(w) + n, -5, 20), k = likeKey(w);
+    if (k) { mine.likes = mine.likes || {}; mine.likes[k] = v; store.set('likes', mine.likes); }
+    else if (w) w.like = v;
+    return v;
+  }
+  function line(s, w) {
+    if (w?.npc && !w.say) s = voice(w, s);
+    const said = document.getElementById('said'); if (said) said.textContent = s;
+    const tf = document.getElementById('talkface'); if (tf && envFace && w?.look) envFace(tf, w.look, w.p?.mood || 'thuong');
+    const v = likes(w);
+    const bondEl = document.getElementById('bond'); if (bondEl) bondEl.textContent = v >= 6 ? 'Thân thiết' : v >= 2 ? 'Quen biết' : 'Người lạ';
+    const bar2 = document.getElementById('bar2'); if (bar2) bar2.style.width = `${clamp(v / 12, 0, 1) * 100}%`;
+  }
+  function choices(w, more) {
+    const chEl = document.getElementById('choices'); if (!chEl || !w) return;
+    const v = likes(w), B = [], buy = w.seller || w.shop || w.vai === 'banhang' || w.vai === 'veso';
+    if (more) {
+      for (const k of ['cuoi', 'khen', 'treu', 'nhay']) { const a = ACTS[k]; if (a) B.push([k, a.n]); }
+      B.push(['lui', 'Quay lại']);
+    } else {
+      if (buy) B.push(['mua', w.vai === 'veso' ? 'Mua vé số' : 'Mua đồ ăn, nước uống']);
+      if (w.shop && (w.shop === 'do' || w.shop === 'toc' || w.shop === 'sieu')) B.push(['tiem', w.shop === 'toc' ? 'Làm tóc' : w.shop === 'do' ? 'Xem quần áo' : 'Vào siêu thị']);
+      B.push(['doi', 'Hỏi thăm'], ['chuyen', 'Làm quen, hỏi chuyện'], ['quanh', 'Quanh đây có gì?'], ['duong', 'Hỏi đường']);
+      if (!G.room && G.hitch) B.push(['giang', 'Xin quá giang']);
+      B.push(['vui', 'Đùa giỡn, động tác']);
+      if (v >= 2 && w.look?.age !== 'be') B.push(['so', 'Xin số điện thoại']);
+      B.push(['bye', 'Tạm biệt']);
+    }
+    chEl.innerHTML = B.map(([k, n]) => `<button type="button" data-k="${k}">${n}</button>`).join('');
+  }
+  function talkTo(w) {
+    if (!w) return;
+    G.talk = w; G.mode = 'talk'; input.on = false; input.release?.(); G.auto = false; me.v = 0;
+    me.a = Math.atan2(w.x - me.x, w.z - me.z);
+    closeSheets();
+    const talkEl = document.getElementById('talk'); if (talkEl) talkEl.hidden = false;
+    document.getElementById('hud')?.classList.add('talking');
+    const h2 = document.querySelector('#talk h2'); if (h2) h2.textContent = w.name || 'Người dân';
+    const roleEl = document.getElementById('role'); if (roleEl) { const r = A.role(w); roleEl.textContent = r; roleEl.hidden = !r; }
+    w.p?.emote?.('noi', w.p.mood || 'thuong');
+    line(w.say ? w.say[0] : ACTS.chao.say(w, null, mine.look), w);
+    choices(w);
+  }
+  function endTalk() {
+    if (!G.talk) return;
+    G.talk = null; G.mode = 'play'; input.on = true; input.release?.();
+    const talkEl = document.getElementById('talk'); if (talkEl) talkEl.hidden = true;
+    document.getElementById('hud')?.classList.remove('talking');
+  }
+  const choicesEl = document.getElementById('choices');
+  if (choicesEl) {
+    choicesEl.onclick = e => {
+      const b = e.target.closest('button'), w = G.talk;
+      if (!b || !w) return;
+      const k = b.dataset.k;
+      if (k === 'bye') { w.p?.emote?.('vay', 'vui'); endTalk(); return; }
+      if (k === 'vui' || k === 'lui') { choices(w, k === 'vui'); return; }
+      if (k === 'tiem') { endTalk(); G.shop?.open(w.shop); return; }
+      if (k === 'mua') { endTalk(); G.kit?.shop(w.vai === 'veso' ? 'veso' : 'an', w); return; }
+      if (k === 'so') { const s = G.kit?.addFriend(w); me.doll.emote('noi'); w.p?.emote?.('noi'); line(s || 'Đây là số của mình nha!', w); return; }
+      if (k === 'giang') {
+        const res = G.hitch?.beg(w);
+        if (res?.[1]) { endTalk(); G.hitch.go(w); }
+        else line(res?.[0] || 'Mình đang bận việc chút xíu!', w);
+        return;
+      }
+      if (k === 'duong') { endTalk(); toggleMap(true); return; }
+      if (k === 'doi' || k === 'chuyen' || k === 'quanh') {
+        me.doll.emote('noi');
+        addLike(w, 1);
+        const s = k === 'doi' ? story(w) : k === 'quanh' ? around(w, G.room ? [] : (G.crowd?.list || []), { low: G.civic?.low, money: G.kit?.money || 0 }) : ACTS.chao.say(w, null, mine.look);
+        w.p?.emote?.('noi', 'vui');
+        line(s, w); choices(w); return;
+      }
+      const actSpec = ACTS[k];
+      if (actSpec) {
+        me.doll.emote('noi');
+        const msg = typeof actSpec.say === 'function' ? actSpec.say(w, null, mine.look) : 'Vui ghê!';
+        addLike(w, 1);
+        w.p?.emote?.('vui');
+        line(msg, w); choices(w);
+      }
+    };
+  }
 
   function nearestPlaceName(x, z) {
     let best = '', bd = 95;
@@ -466,6 +606,12 @@ export async function runLocality(env, plugin) {
   G.eye = new Eye(A);
   G.audio = new AudioPlus(A);
   G.muot = new Smooth({ G, W, renderer, camera, store, coarse, LEVEL, setLevel, level });
+  G.goi = new Rides(A);
+  G.cong = new Transit(A);
+  G.hitch = new Hitch(A);
+  G.ban = new Friends(A);
+  G.night = new Night(A);
+  G.goi?.syncButtons?.();
 
   // Build standardized #drawer
   const drawerTop = document.querySelector('#drawer .t');
@@ -482,6 +628,7 @@ export async function runLocality(env, plugin) {
       ['muaxeb', 'M3 16v-4l3-1 3-4h6l3 4 3 1v4M9 16h6M6.5 16.5a2 2 0 1 0 .01 0M17.5 16.5a2 2 0 1 0 .01 0', 'Cửa hàng xe', () => G.muaxe.open()],
       ['bookb', 'M6 3h12v18H6zM12 7.5a3.2 3.2 0 1 0 .01 0M9.5 17h5', 'Hộ chiếu', () => passport?.open?.()],
       ['homeb', 'M3 11l9-8 9 8M5.5 9.5V21h13V9.5M10 21v-6h4v6', 'Nhà', () => G.nha.open()],
+      ['giangb', 'M4 20l5-5M9 15l3-9a1.6 1.6 0 0 1 3 1l-1.5 5h5.5a1.8 1.8 0 0 1 1.7 2.4l-2 5a2.5 2.5 0 0 1-2.3 1.6H11', 'Quá giang', () => G.hitch.start()],
     ]) {
       if (document.getElementById(id)) continue;
       const b = document.createElement('button');
@@ -503,6 +650,8 @@ export async function runLocality(env, plugin) {
       emoteLabels: plugin.emoteLabels || {},
     });
     G.expr = expr;
+    G.events = new SpecialEventManager(A);
+    G.devPanel = new DevPanel({ store, cityId, cityName, getCtx: () => ({ G, toast }) });
     // Standardize #drawer order across all localities (personal -> gear/home -> explore -> special -> Settings last)
     const order = ['bagb', 'phoneb', 'meb', 'shopb', 'muaxeb', 'homeb', 'bookb', 'dl_quest', 'dl_star', 'dl_cloud'];
     for (const id of order) {
@@ -1010,6 +1159,7 @@ export async function runLocality(env, plugin) {
       G.wantLook = false;
       editLook?.(true, true);
     } else {
+      recordFirstCity(store, cityId);
       toast(`Chào ${mine.name || 'bạn'} đến với ${cityName}!`);
     }
   };
@@ -1051,6 +1201,7 @@ export async function runLocality(env, plugin) {
       else if (passport?.box && !passport.box.hidden) passport.shut?.();
       else if (stars?.box && !stars.box.hidden) stars.shut?.();
       else if (quests?.box && !quests.box.hidden) quests.shut?.();
+      else if (G.mode === 'talk') endTalk();
       else if (G.mode === 'menu') menu(false);
       else if (G.mode === 'map') toggleMap(false);
       else if (drawerEl && !drawerEl.hidden) drawerEl.hidden = true;
@@ -1262,6 +1413,7 @@ export async function runLocality(env, plugin) {
 
     // Walkers idle sway
     for (const wk of walkers) wk.p.update(dt, { v: 0 });
+    G.events?.tick(dt);
 
     // Core modules tick
     G.kit?.tick?.(dt);
@@ -1269,6 +1421,11 @@ export async function runLocality(env, plugin) {
     G.civic?.tick?.(dt);
     G.feed?.tick?.(dt);
     G.audio?.tick?.(dt);
+    G.goi?.tick?.(dt);
+    G.cong?.tick?.(dt);
+    G.hitch?.tick?.(dt);
+    G.ban?.tick?.(dt);
+    G.night?.tick?.(dt);
     venues?.tick(dt, G.t);
     evLife?.tick(dt);
     streetLife?.tick(dt);
@@ -1279,8 +1436,19 @@ export async function runLocality(env, plugin) {
     locAudio?.tick?.(dt, sky);
     W.update(G.t);
 
-    // Evaluate contextual interaction prompt (passport stamp, venues, everyday/street life, specials)
-    activeOffer = venues?.offer() || passport?.offer?.() || evLife?.offer() || streetLife?.offer() || specials?.offer?.() || null;
+    // Evaluate contextual interaction prompt (passport stamp, venues, hitch, transit, street/everyday life, nearby person)
+    let nearPerson = null;
+    if (!G.ride) {
+      let bd = 2.4;
+      const list = G.room ? (G.folk || []) : walkers;
+      for (const wk of list) {
+        if (!wk) continue;
+        const d = Math.hypot((wk.x || 0) - me.x, (wk.z || 0) - me.z);
+        if (d < bd) { bd = d; nearPerson = wk; }
+      }
+    }
+    const personOffer = nearPerson ? { n: (nearPerson.seller || nearPerson.vai === 'banhang') ? `Mua đồ ăn, uống (${nearPerson.name || 'Quán'})` : `Nói chuyện với ${nearPerson.name || 'Người dân'}`, go: () => talkTo(nearPerson) } : null;
+    activeOffer = venues?.offer() || G.hitch?.offer?.() || G.cong?.offer?.() || passport?.offer?.() || evLife?.offer() || streetLife?.offer() || specials?.offer?.() || personOffer || null;
     if (activeOffer) {
       promptBtn.textContent = `${activeOffer.n} [E]`;
       promptBtn.hidden = false;
