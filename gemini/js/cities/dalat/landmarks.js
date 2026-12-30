@@ -151,23 +151,84 @@ export function buildDaLatLandmarks(W, scene, landmarks = []) {
     addShadow(g); root.add(g); W.addPost(cx, cz, 14);
   }
 
-  // 5) Nhà thờ Con Gà (-860, 575)
+  // 5) Nhà thờ Con Gà (-860, 575) — Bệ tam cấp, tháp chuông đa tầng, cửa hoa hồng, trụ đỡ & gà đồng vàng
   {
     const cx = -860, cz = 575, by = heightAt(cx, cz) - 1.5;
     const g = new THREE.Group(); g.position.set(cx, by, cz); g.rotation.y = 0.85;
     const pink = new THREE.MeshStandardMaterial({ map: W.texPlaster, color: '#d47f78', roughness: 0.85 });
-    const slate = new THREE.MeshStandardMaterial({ map: W.texRoofTile, color: '#5b535e', roughness: 0.82 });
-    const nave = new THREE.Mesh(new THREE.BoxGeometry(16, 13.5, 34), pink); nave.position.y = 6.75; g.add(nave);
-    addSideWindows(g, 16, 11.2, 34, 1, 6, 7.2, 0.36, 0.72);
-    const nr = new THREE.Mesh(new THREE.ConeGeometry(12.2, 6.8, 4), slate); nr.rotation.y = Math.PI / 4; nr.scale.set(1, 1, 2.15); nr.position.y = 16.7; g.add(nr);
-    const tower = new THREE.Mesh(new THREE.BoxGeometry(7, 30.5, 7), pink); tower.position.set(0, 15.25, 15.5); g.add(tower);
-    const clock = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 0.25, 16), new THREE.MeshStandardMaterial({ color: '#f7f1de', roughness: 0.45 }));
-    clock.rotation.x = Math.PI / 2; clock.position.set(0, 22.8, 19.05); g.add(clock);
+    const trimPink = new THREE.MeshStandardMaterial({ map: W.texPlaster, color: '#e6b2aa', roughness: 0.8 });
+    const slate = new THREE.MeshStandardMaterial({ map: W.texRoofTile, color: '#534b57', roughness: 0.82 });
+    const stone = new THREE.MeshStandardMaterial({ color: '#8f8983', roughness: 0.9 });
+    const goldMat = new THREE.MeshStandardMaterial({ color: '#f5cb42', metalness: 0.72, roughness: 0.24 });
+    const stainedMat = new THREE.MeshStandardMaterial({ color: '#456b96', emissive: '#e5a44d', emissiveIntensity: 0.28, roughness: 0.35 });
+
+    // Bệ đá & bậc tam cấp
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(20, 1.2, 38), stone); plinth.position.y = 0.6; g.add(plinth);
+    for (let s = 0; s < 3; s++) {
+      const step = new THREE.Mesh(new THREE.BoxGeometry(10 - s * 1.1, 0.36, 2.2), stone);
+      step.position.set(0, 0.18 + s * 0.36, 20.1 - s * 0.65); g.add(step);
+    }
+
+    // Gian chính & hai cánh ngang (transept)
+    const nave = new THREE.Mesh(new THREE.BoxGeometry(16, 13.5, 34), pink); nave.position.y = 7.95; g.add(nave);
+    const transept = new THREE.Mesh(new THREE.BoxGeometry(24, 11.8, 9), pink); transept.position.set(0, 7.1, -6); g.add(transept);
+    const trRoof = new THREE.Mesh(new THREE.ConeGeometry(7.2, 5.2, 4), slate);
+    trRoof.rotation.y = Math.PI / 4; trRoof.scale.set(2.4, 1, 1); trRoof.position.set(0, 15.6, -6); g.add(trRoof);
+    addSideWindows(g, 16, 11.2, 34, 1, 6, 8.2, 0.34, 0.72);
+
+    // Trụ đỡ (buttress) hai bên gian giữa
+    for (let i = -2; i <= 2; i++) {
+      const bz = i * 5.8 + 1;
+      for (const sx of [-1, 1]) {
+        const but = new THREE.Mesh(new THREE.BoxGeometry(1.1, 11.2, 1.2), trimPink);
+        but.position.set(sx * 8.4, 6.8, bz); g.add(but);
+        const cap = new THREE.Mesh(new THREE.ConeGeometry(0.9, 1.6, 4), slate);
+        cap.rotation.y = Math.PI / 4; cap.position.set(sx * 8.4, 13.2, bz); g.add(cap);
+      }
+    }
+
+    const nr = new THREE.Mesh(new THREE.ConeGeometry(12.2, 6.8, 4), slate);
+    nr.rotation.y = Math.PI / 4; nr.scale.set(1, 1, 2.15); nr.position.y = 17.9; g.add(nr);
+
+    // Tháp chuông 3 tầng thu gọn dần
+    const tower1 = new THREE.Mesh(new THREE.BoxGeometry(7.6, 16, 7.6), pink); tower1.position.set(0, 9.2, 15.5); g.add(tower1);
+    const belt1 = new THREE.Mesh(new THREE.BoxGeometry(8.1, 0.65, 8.1), trimPink); belt1.position.set(0, 17.3, 15.5); g.add(belt1);
+    const tower2 = new THREE.Mesh(new THREE.BoxGeometry(6.6, 13.5, 6.6), pink); tower2.position.set(0, 24.3, 15.5); g.add(tower2);
+    const belt2 = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.6, 7.2), trimPink); belt2.position.set(0, 31.2, 15.5); g.add(belt2);
+
+    // Cửa chính & cửa sổ hoa hồng kính màu
+    const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(4.2, 6.2, 0.5), trimPink);
+    doorFrame.position.set(0, 4.3, 19.3); g.add(doorFrame);
     const door = new THREE.Mesh(new THREE.BoxGeometry(3.2, 5.4, 0.35), new THREE.MeshStandardMaterial({ color: '#4d3228', roughness: 0.82 }));
-    door.position.set(0, 2.7, 19.02); g.add(door);
-    const spire = new THREE.Mesh(new THREE.ConeGeometry(4.8, 12.5, 4), slate); spire.rotation.y = Math.PI / 4; spire.position.set(0, 36.5, 15.5); g.add(spire);
-    const rooster = new THREE.Mesh(new THREE.SphereGeometry(0.75, 8, 8), new THREE.MeshStandardMaterial({ color: '#f5cb42', metalness: 0.7, roughness: 0.25 }));
-    rooster.position.set(0, 43.3, 15.5); g.add(rooster);
+    door.position.set(0, 3.9, 19.48); g.add(door);
+    const roseOuter = new THREE.Mesh(new THREE.CylinderGeometry(1.85, 1.85, 0.35, 20), trimPink);
+    roseOuter.rotation.x = Math.PI / 2; roseOuter.position.set(0, 11.8, 19.32); g.add(roseOuter);
+    const roseGlass = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 1.45, 0.42, 18), stainedMat);
+    roseGlass.rotation.x = Math.PI / 2; roseGlass.position.set(0, 11.8, 19.36); g.add(roseGlass);
+
+    // Mặt đồng hồ & ô cửa chuông 4 mặt
+    const clock = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 0.28, 18), new THREE.MeshStandardMaterial({ color: '#f7f1de', roughness: 0.45 }));
+    clock.rotation.x = Math.PI / 2; clock.position.set(0, 21.8, 18.88); g.add(clock);
+    const louverMat = new THREE.MeshStandardMaterial({ color: '#392e33', roughness: 0.85 });
+    for (const [lx, lz, ry] of [[0, 3.35, 0], [0, -3.35, 0], [3.35, 0, Math.PI / 2], [-3.35, 0, Math.PI / 2]]) {
+      const lv = new THREE.Mesh(new THREE.BoxGeometry(2.1, 3.6, 0.22), louverMat);
+      lv.position.set(lx, 26.8, 15.5 + lz); lv.rotation.y = ry; g.add(lv);
+    }
+
+    // Chóp tháp bát giác & tượng Con Gà đồng vàng
+    const spire = new THREE.Mesh(new THREE.ConeGeometry(4.5, 13.5, 8), slate);
+    spire.position.set(0, 38.2, 15.5); g.add(spire);
+    const crossPole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 2.2, 8), goldMat);
+    crossPole.position.set(0, 45.8, 15.5); g.add(crossPole);
+    const roosterGrp = new THREE.Group(); roosterGrp.position.set(0, 47.0, 15.5);
+    const rBody = new THREE.Mesh(new THREE.SphereGeometry(0.55, 10, 8), goldMat); rBody.scale.set(0.7, 0.85, 1.35); roosterGrp.add(rBody);
+    const rNeck = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.75, 8), goldMat); rNeck.position.set(0, 0.48, 0.48); roosterGrp.add(rNeck);
+    const rComb = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.28, 0.35), new THREE.MeshStandardMaterial({ color: '#d9483b', roughness: 0.4 }));
+    rComb.position.set(0, 0.9, 0.55); roosterGrp.add(rComb);
+    const rTail = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.9, 6), goldMat);
+    rTail.rotation.x = -0.85; rTail.position.set(0, 0.45, -0.75); roosterGrp.add(rTail);
+    g.add(roosterGrp);
+
     addShadow(g); root.add(g); W.addPost(cx, cz, 12);
   }
 
@@ -412,29 +473,102 @@ export function buildDaLatLandmarks(W, scene, landmarks = []) {
     W.addPost(cx + 1.2, cz + 9.2, 4.2);
   }
 
-  // 9) Dinh III (-1742, 1305)
+  // 9) Dinh III (-1742, 1305) — Biệt thự Art-Deco trắng kem, ban công bo cong, cánh đối xứng, pergola & tam cấp
   {
     const cx = -1742, cz = 1305, by = heightAt(cx, cz) - 1.8;
     const g = new THREE.Group(); g.position.set(cx, by, cz); g.rotation.y = 0.35;
-    const villaMat = new THREE.MeshStandardMaterial({ map: W.texPlaster, color: '#f2dea8', roughness: 0.84 });
-    const terrace = new THREE.Mesh(new THREE.BoxGeometry(34, 3.2, 18), plasterCream); terrace.position.y = 1.6; g.add(terrace);
-    const main = new THREE.Mesh(new THREE.BoxGeometry(28, 9.2, 14), villaMat); main.position.y = 7.6; g.add(main);
-    addWindows(g, 28, 8.2, 14, 2, 6, 7.6, 0.56, 0.56);
-    const wing = new THREE.Mesh(new THREE.BoxGeometry(10, 4.2, 12), villaMat); wing.position.set(-8, 14.1, 0); g.add(wing);
+    const villaMat = new THREE.MeshStandardMaterial({ map: W.texPlaster, color: '#f3e3b8', roughness: 0.84 });
+    const stone = new THREE.MeshStandardMaterial({ color: '#9c9487', roughness: 0.9 });
+    const darkWood = new THREE.MeshStandardMaterial({ color: '#5b3f2f', roughness: 0.78 });
+
+    // Sân nền & bậc tam cấp mặt tiền
+    const terrace = new THREE.Mesh(new THREE.BoxGeometry(36, 2.8, 20), plasterCream); terrace.position.y = 1.4; g.add(terrace);
+    for (let s = 0; s < 4; s++) {
+      const step = new THREE.Mesh(new THREE.BoxGeometry(9.5 - s * 0.6, 0.42, 1.4), stone);
+      step.position.set(0, 0.21 + s * 0.42, 11.4 - s * 0.45); g.add(step);
+    }
+
+    // Khối chính 2 tầng & 2 cánh đối xứng
+    const main = new THREE.Mesh(new THREE.BoxGeometry(28, 9.0, 14), villaMat); main.position.y = 7.3; g.add(main);
+    addWindows(g, 28, 8.0, 14, 2, 6, 7.3, 0.56, 0.56);
+    for (const sx of [-1, 1]) {
+      const side = new THREE.Mesh(new THREE.BoxGeometry(7.2, 7.4, 11.5), villaMat);
+      side.position.set(sx * 16.5, 6.5, -0.5); g.add(side);
+      const sideParapet = new THREE.Mesh(new THREE.BoxGeometry(7.5, 0.8, 11.8), winTrimMat);
+      sideParapet.position.set(sx * 16.5, 10.6, -0.5); g.add(sideParapet);
+    }
+
+    // Ban công bán nguyệt bo cong & hàng cột sảnh trước
+    const bay = new THREE.Mesh(new THREE.CylinderGeometry(4.4, 4.4, 8.6, 16, 1, false, -Math.PI / 2, Math.PI), villaMat);
+    bay.position.set(0, 7.1, 7.0); g.add(bay);
+    const balcFloor = new THREE.Mesh(new THREE.CylinderGeometry(5.3, 5.3, 0.35, 18, 1, false, -Math.PI / 2, Math.PI), winTrimMat);
+    balcFloor.position.set(0, 7.2, 7.0); g.add(balcFloor);
+    const balcRail = new THREE.Mesh(new THREE.CylinderGeometry(5.25, 5.25, 1.0, 18, 1, true, -Math.PI / 2, Math.PI), winTrimMat);
+    balcRail.position.set(0, 7.85, 7.0); g.add(balcRail);
+    for (let i = -2; i <= 2; i++) {
+      const a = i * 0.42;
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.24, 4.2, 8), winTrimMat);
+      col.position.set(Math.sin(a) * 4.9, 4.9, 7.0 + Math.cos(a) * 4.9); g.add(col);
+    }
+
+    // Khối sân thượng tầng 3 & giàn pergola
+    const penthouse = new THREE.Mesh(new THREE.BoxGeometry(12, 4.2, 11), villaMat); penthouse.position.set(-5.5, 13.9, -0.5); g.add(penthouse);
+    const parapet = new THREE.Mesh(new THREE.BoxGeometry(28.6, 0.85, 14.6), winTrimMat); parapet.position.set(0, 12.2, 0); g.add(parapet);
+    for (let i = 0; i < 6; i++) {
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.28, 6.2), darkWood);
+      beam.position.set(3.0 + i * 1.4, 14.5, 1.5); g.add(beam);
+    }
+    for (const sx of [2.8, 10.2]) for (const sz of [-1.2, 4.2]) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.32, 2.5, 0.32), winTrimMat);
+      post.position.set(sx, 13.3, sz); g.add(post);
+    }
+
     addShadow(g); root.add(g); W.addPost(cx, cz, 14);
   }
 
-  // 10) Nhà thờ Domaine de Marie (-1590, -918)
+  // 10) Nhà thờ Domaine de Marie (-1590, -918) — Cầu thang đôi hai bên, mặt tiền hồng tam giác, hoa hồng & mái nhà rông hai tầng
   {
     const cx = -1590, cz = -918, by = heightAt(cx, cz) - 1.8;
     const g = new THREE.Group(); g.position.set(cx, by, cz); g.rotation.y = 0.5;
     const roseMat = new THREE.MeshStandardMaterial({ map: W.texPlaster, color: '#c86a72', roughness: 0.84 });
-    const nave = new THREE.Mesh(new THREE.BoxGeometry(15, 11.5, 28), roseMat); nave.position.y = 5.75; g.add(nave);
-    addSideWindows(g, 15, 9.6, 28, 1, 5, 6.2, 0.36, 0.68);
-    const crossV = new THREE.Mesh(new THREE.BoxGeometry(0.45, 3.4, 0.45), winTrimMat); crossV.position.set(0, 8.5, 14.2); g.add(crossV);
-    const crossH = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.45, 0.45), winTrimMat); crossH.position.set(0, 9.2, 14.2); g.add(crossH);
-    const roof = new THREE.Mesh(new THREE.ConeGeometry(12.2, 9.5, 4), roofTileMat);
-    roof.rotation.y = Math.PI / 4; roof.scale.set(1.0, 1.0, 1.85); roof.position.y = 16.2; g.add(roof);
+    const darkRoof = new THREE.MeshStandardMaterial({ map: W.texRoofTile, color: '#7a3328', roughness: 0.82 });
+    const stone = new THREE.MeshStandardMaterial({ color: '#9c9288', roughness: 0.9 });
+    const stainedMat = new THREE.MeshStandardMaterial({ color: '#5678a6', emissive: '#ffbe6b', emissiveIntensity: 0.24, roughness: 0.35 });
+
+    // Bệ sảnh cao & cầu thang đôi uốn hai bên
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(19, 2.2, 32), stone); plinth.position.y = 1.1; g.add(plinth);
+    const porch = new THREE.Mesh(new THREE.BoxGeometry(12, 2.2, 5.2), stone); porch.position.set(0, 1.1, 17.5); g.add(porch);
+    for (const sx of [-1, 1]) {
+      for (let s = 0; s < 5; s++) {
+        const st = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.42, 3.2), stone);
+        st.position.set(sx * (6.6 + (4 - s) * 0.72), 0.21 + s * 0.42, 17.5); g.add(st);
+      }
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.75, 0.25), winTrimMat);
+      rail.position.set(sx * 7.8, 1.8, 19.0); rail.rotation.z = -sx * 0.42; g.add(rail);
+    }
+
+    // Chính điện màu hồng đặc trưng
+    const nave = new THREE.Mesh(new THREE.BoxGeometry(15.5, 11.5, 28), roseMat); nave.position.y = 7.95; g.add(nave);
+    addSideWindows(g, 15.5, 9.6, 28, 1, 5, 8.2, 0.34, 0.68);
+
+    // Tam giác đầu hồi mặt tiền, cửa chính, cửa sổ hoa hồng & thánh giá
+    const gable = new THREE.Mesh(new THREE.ConeGeometry(8.6, 6.2, 3), roseMat);
+    gable.rotation.y = Math.PI / 2; gable.scale.set(0.25, 1, 1.15); gable.position.set(0, 16.5, 13.8); g.add(gable);
+    const door = new THREE.Mesh(new THREE.BoxGeometry(3.4, 5.2, 0.35), new THREE.MeshStandardMaterial({ color: '#4d3228', roughness: 0.82 }));
+    door.position.set(0, 4.8, 14.1); g.add(door);
+    const roseTrim = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.75, 0.32, 20), winTrimMat);
+    roseTrim.rotation.x = Math.PI / 2; roseTrim.position.set(0, 11.4, 14.08); g.add(roseTrim);
+    const roseGlass = new THREE.Mesh(new THREE.CylinderGeometry(1.38, 1.38, 0.38, 18), stainedMat);
+    roseGlass.rotation.x = Math.PI / 2; roseGlass.position.set(0, 11.4, 14.12); g.add(roseGlass);
+    const crossV = new THREE.Mesh(new THREE.BoxGeometry(0.42, 3.2, 0.42), winTrimMat); crossV.position.set(0, 20.6, 14.0); g.add(crossV);
+    const crossH = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.42, 0.42), winTrimMat); crossH.position.set(0, 21.3, 14.0); g.add(crossH);
+
+    // Mái nhà rông Tây Nguyên dốc đứng hai tầng
+    const roofLower = new THREE.Mesh(new THREE.ConeGeometry(13.2, 7.2, 4), darkRoof);
+    roofLower.rotation.y = Math.PI / 4; roofLower.scale.set(1.02, 1.0, 1.9); roofLower.position.y = 16.8; g.add(roofLower);
+    const roofUpper = new THREE.Mesh(new THREE.ConeGeometry(9.6, 9.2, 4), darkRoof);
+    roofUpper.rotation.y = Math.PI / 4; roofUpper.scale.set(0.95, 1.0, 1.82); roofUpper.position.y = 21.2; g.add(roofUpper);
+
     addShadow(g); root.add(g); W.addPost(cx, cz, 12);
   }
 

@@ -153,7 +153,7 @@ export function attachColdWear(person, opts = {}) {
   function apply(want) {
     state.want = {
       jacket: !!want?.jacket,
-      neckLayer: !!(want?.neckLayer ?? want?.scarf),
+      neckLayer: !!want?.neckLayer,
       beanie: !!want?.beanie,
     };
     state.jacket.visible = state.want.jacket;
