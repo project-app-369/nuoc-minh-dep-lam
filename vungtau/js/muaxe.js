@@ -5,6 +5,7 @@
 import { Out, esc } from './out.js';
 import { BIKES, CARS } from './models.js';
 import { vnd } from './bag.js';
+import { hasPremium } from './core/storage.js';
 
 export const PRICES = {
   drone: 4500000,
@@ -31,7 +32,7 @@ export class Dealership extends Out {
     };
   }
 
-  get premium() { return !!this.A.goi?.()?.premium; }
+  get premium() { return hasPremium(this.A.store) || !!this.A.goi?.()?.premium; }
   hasDrone() { return this.premium || this.owned.drone; }
   hasBike(id) { return this.premium || this.owned.bike.includes(id) || (PRICES.bike[id] ?? 0) === 0; }
   hasCar(id) { return this.premium || this.owned.car.includes(id); }
@@ -44,7 +45,8 @@ export class Dealership extends Out {
     const A = this.A, K = A.kit();
     const price = kind === 'drone' ? PRICES.drone : (PRICES[kind]?.[id] ?? 0);
     if (this.premium) {
-      A.toast('Tài khoản Premium đã mở sẵn miễn phí!');
+      if (kind !== 'drone') this.equip(kind, id);
+      A.toast('Đã mở sẵn miễn phí (Premium / Dev Mode)!');
       return true;
     }
     if ((kind === 'drone' && this.owned.drone) || (kind !== 'drone' && this.owned[kind].includes(id))) {

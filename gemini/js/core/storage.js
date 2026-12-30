@@ -8,6 +8,9 @@ export const GLOBAL_KEYS = new Set([
   'am_bgm', 'am_voice', 'am_region', 'premium', 'id', 'reports_local',
 ]);
 
+export const isDevMode = store => !!store?.get?.('dev_fps', 0);
+export const hasPremium = store => !!(store?.get?.('premium', 0) === 1 || isDevMode(store));
+
 export function createStore(prefix, cityId = 'vungtau') {
   let activeCity = cityId || 'vungtau';
 

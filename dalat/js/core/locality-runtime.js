@@ -25,6 +25,7 @@ import { VietnameseEverydayLife, VietnameseStreetLife } from './vn-life.js';
 import { VenueManager } from './vn-venues.js';
 import { ExpressionSystem } from './vn-expressions.js';
 import { CoreWeather } from './vn-weather.js';
+import { hasPremium } from './storage.js';
 import { shield, unshield } from '../gan.js';
 import { KINDS } from '../spots.js';
 import { signOf, sign, kindSign, mark } from '../dau.js';
@@ -747,7 +748,7 @@ export async function runLocality(env, plugin) {
         if (desc) { desc.textContent = p.sub || ''; desc.hidden = !p.sub; }
       }
     }
-    if (jumpBtn) jumpBtn.classList.toggle('free', !!store.get('premium', 0));
+    if (jumpBtn) jumpBtn.classList.toggle('free', hasPremium(store));
     drawCityMap();
   }
   function drawCityMap() {
@@ -831,7 +832,7 @@ export async function runLocality(env, plugin) {
     if (!p) return;
     if (W.inWater(p.x, p.z)) { toast('Không thể đến ngay giữa mặt nước!'); return; }
     const dist = Math.hypot(p.x - me.x, p.z - me.z);
-    if (!store.get('premium', 0) && dist >= 120) {
+    if (!hasPremium(store) && dist >= 120) {
       toast('Đến ngay (>120 m) dành cho Premium — bạn dùng Chỉ đường hoặc Tự đi tới nhé!');
       return;
     }

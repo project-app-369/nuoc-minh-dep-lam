@@ -72,13 +72,17 @@ export class Smooth {
       const lbl = document.createElement('label');
       lbl.htmlFor = 'dev_fps';
       lbl.style.cssText = 'display:inline-flex;align-items:center;gap:6px;font-weight:600;cursor:pointer';
-      lbl.innerHTML = `<input type="checkbox" id="dev_fps" ${this.showFps ? 'checked' : ''}> Hiện FPS (Dev)`;
+      lbl.innerHTML = `<input type="checkbox" id="dev_fps" ${this.showFps ? 'checked' : ''}> Chế độ Dev (FPS + Premium)`;
       const cb = lbl.querySelector('input');
       cb.onchange = () => {
         this.showFps = cb.checked;
         this.A.store.set('dev_fps', this.showFps ? 1 : 0);
         hud.hidden = !this.showFps;
         if (this.showFps) this.drawFps();
+        const prem = !!(this.showFps || this.A.store.get('premium', 0) === 1);
+        document.querySelector('#jump')?.classList.toggle('free', prem);
+        this.A.G?.goi?.syncButtons?.();
+        if (this.A.G?.muaxe?.box && !this.A.G.muaxe.box.hidden) this.A.G.muaxe.draw();
       };
       anchor.append(lbl);
     }

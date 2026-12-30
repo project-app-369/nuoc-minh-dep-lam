@@ -4,6 +4,7 @@
 import { tags } from '../nhan.js';
 import { Out, esc, slug, wrap, fit, INK, CREAM, GOLD, HEAD, BODY } from '../out.js';
 import { signOf, sign, path } from '../dau.js';
+import { hasPremium } from './storage.js';
 
 const S = 240;
 const DEFAULT_PAY = 20000;
@@ -188,7 +189,7 @@ export class CorePassport extends Out {
     this.bonus = cfg.bonus ?? DEFAULT_BONUS;
     this.nationalTest = cfg.nationalTest || (() => false);
     this.onStamp = cfg.onStamp || null;
-    this.isPremium = cfg.isPremium || (() => !!A.store?.get('premium', 0));
+    this.isPremium = cfg.isPremium || (() => hasPremium(A.store));
     this.stampShapes = cfg.stampShapes || {
       ditich: 'octagon',
       canh: 'circle',

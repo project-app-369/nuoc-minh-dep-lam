@@ -5,6 +5,7 @@ import { sit } from './people.js';
 import { vnd } from './bag.js';
 import { laneOf, kerbOf } from './ne.js';
 import { team, dressed } from './mau.js';
+import { hasPremium } from './core/storage.js';
 
 const D = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), pick = a => a[Math.random() * a.length | 0], K1 = n => Math.round(n / 1000) * 1000;
 // [first fare, kilometres in it, each kilometre after]
@@ -21,7 +22,7 @@ const CSS = `:root.hired #wheel,:root.hired #pedals,:root.hired #horn,:root.hire
 
 export class Rides {
   constructor(A) { this.A = A; const st = document.createElement('style'); st.textContent = CSS; document.head.append(st); this.gone = []; this.v = null; document.querySelector('#jump').classList.toggle('free', this.premium); }
-  get premium() { return this.A.store.get('premium', 0) === 1; } // no account has it yet: how it is given is still to be decided
+  get premium() { return hasPremium(this.A.store); } // Dev Mode bypasses Premium for testing
   ask(t, s, L) { const c = this.A.life().card; this.A.life().ask(t, s, L); c.classList.toggle('two', L.length > 3); }
   // ---------- somebody else drives ----------
   far(p) { const A = this.A, o = A.G.ride || (A.G.room || A.G.perch ? A.G.back || A.me : A.me), R = A.G.nav.route(o.x, o.z, p.x, p.z, true); return R ? R.len : D(o, p) * 1.3; }

@@ -1,6 +1,7 @@
 // Hộ chiếu Đà Lạt: tái sử dụng hoàn toàn core/vn-passport.js với 4 phân hệ & dấu mực riêng.
 // Lưu tiến độ cô lập theo thành phố (dalat.hochieu & dalat.visited); không đổi voucher hay hiện vật thật.
 import { CorePassport, buildStandardPages } from './core/vn-passport.js';
+import { hasPremium } from './core/storage.js';
 
 export const DALAT_STORIES = {
   'lam-vien': {
@@ -179,7 +180,7 @@ export class DaLatPassport extends CorePassport {
         [places.length, 'Thuộc lòng Đà Lạt'],
       ],
       onStamp: opts.onStamp || null,
-      isPremium: opts.isPremium || (() => !!A.store?.get('premium', 0)),
+      isPremium: opts.isPremium || (() => hasPremium(A.store)),
     });
   }
 }

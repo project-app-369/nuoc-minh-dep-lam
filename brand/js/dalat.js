@@ -3,12 +3,11 @@
 // (Kit phone/wallet/bag/lottery, Shop, Dealership, Health, Civic, Feed, Home, Drone, AudioPlus,
 // Smooth, Weather/#air/coldwear, walk-in Chợ/Cafe/Quán Ăn/Cửa hàng, vé số dạo, hàng rong, xe đẩy, biển báo VN).
 import { runLocality } from './core/locality-runtime.js';
+import { hasPremium } from './core/storage.js';
 import { DALAT_PROFILE, DALAT_CLEAR_ZONES, DALAT_FLORA_ZONES, DALAT_FLOWER_BEDS } from './cities/dalat/config.js';
 import { buildDaLatLandmarks } from './cities/dalat/landmarks.js';
 import { buildDaLatVenues } from './cities/dalat/venues.js';
 import { buildDaLatLife, createDaLatSpecials } from './cities/dalat/life.js';
-import { buildLocalityBrands } from './core/vn-brands.js';
-import { DALAT_BRAND_SPOTS } from './cities/dalat/brands.js';
 import { createDaLatPassport } from './dalat-passport.js';
 import { createDaLatStars } from './dalat-sao.js';
 import { createDaLatQuests } from './dalat-nhiemvu.js';
@@ -36,12 +35,11 @@ export async function startDaLat(env) {
     },
 
     buildLandmarks: (W, scene) => buildDaLatLandmarks(W, scene, DALAT_PROFILE.landmarks || []),
-    buildBrands: (W, scene) => buildLocalityBrands(W, scene, DALAT_BRAND_SPOTS, { name: 'dalat-brands' }),
     buildVenues: W => buildDaLatVenues(W),
     buildLife: W => buildDaLatLife(W),
 
     createPassport: (A, places) => createDaLatPassport(A, places, {
-      isPremium: () => !!A.store.get('premium', 0),
+      isPremium: () => hasPremium(A.store),
       onStamp: p => questsRef?.notify?.('landmark_visit', { id: p.id }),
     }),
 

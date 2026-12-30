@@ -1,6 +1,7 @@
 // Hộ chiếu Đà Lạt: tái sử dụng hoàn toàn core/vn-passport.js với 4 phân hệ & dấu mực riêng.
 // Lưu tiến độ cô lập theo thành phố (dalat.hochieu & dalat.visited); không đổi voucher hay hiện vật thật.
-import { CorePassport } from './core/vn-passport.js';
+import { CorePassport, buildStandardPages } from './core/vn-passport.js';
+import { hasPremium } from './core/storage.js';
 
 export const DALAT_STORIES = {
   'lam-vien': {
@@ -147,16 +148,16 @@ export const DALAT_STORIES = {
   },
 };
 
-const TRUNG_TAM = new Set(['lam-vien', 'ho-xuan-huong', 'thuy-ta', 'cho-da-lat', 'cau-ong-dao', 'pho-di-bo-ntmk', 'doc-nha-bo']);
-const KIEN_TRUC = new Set(['nha-tho-con-ga', 'ga-da-lat', 'su-pham', 'crazy-house', 'dinh-3', 'domaine-de-marie', 'dinh-1', 'thien-vien-truc-lam', 'chua-linh-phuoc']);
-const SAN_MAY = new Set(['doi-da-phu', 'doi-thien-phuc-duc', 'doi-che-cau-dat']);
+const DI_TICH = new Set(['ga-da-lat', 'su-pham', 'dinh-1', 'dinh-3', 'crazy-house', 'cau-ong-dao']);
+const CHUA_NHA_THO = new Set(['nha-tho-con-ga', 'domaine-de-marie', 'thien-vien-truc-lam', 'chua-linh-phuoc']);
+const DIEM_DU_LICH = new Set(['lam-vien', 'thuy-ta', 'cho-da-lat', 'vuon-hoa-tp', 'pho-di-bo-ntmk', 'doc-nha-bo', 'thung-lung-tinh-yeu', 'doi-mong-mo', 'lang-hoa-van-thanh', 'lang-cu-lan']);
 
-export const DALAT_PASSPORT_PAGES = [
-  ['trungtam', 'Trung tâm & Hồ', '#0b6a78', 'bien', p => TRUNG_TAM.has(p.id), 'circle'],
-  ['kientruc', 'Kiến trúc & Tín ngưỡng', '#7a2f7a', 'chua', p => KIEN_TRUC.has(p.id), 'scallop'],
-  ['thiennhien', 'Đèo, Thác & Rừng', '#1f7a4d', 'ditich', p => !TRUNG_TAM.has(p.id) && !KIEN_TRUC.has(p.id) && !SAN_MAY.has(p.id), 'octagon'],
-  ['sanmay', 'Săn mây & Ngoại ô', '#b85a1c', 'sao', p => SAN_MAY.has(p.id), 'roundRect'],
-];
+export const DALAT_PASSPORT_PAGES = buildStandardPages({
+  ditich: p => DI_TICH.has(p.id),
+  chua: p => CHUA_NHA_THO.has(p.id),
+  choi: p => DIEM_DU_LICH.has(p.id),
+  canh: p => !DI_TICH.has(p.id) && !CHUA_NHA_THO.has(p.id) && !DIEM_DU_LICH.has(p.id),
+});
 
 const NATIONAL = new Set(['ho-xuan-huong', 'ga-da-lat', 'su-pham']);
 
@@ -179,7 +180,7 @@ export class DaLatPassport extends CorePassport {
         [places.length, 'Thuộc lòng Đà Lạt'],
       ],
       onStamp: opts.onStamp || null,
-      isPremium: opts.isPremium || (() => !!A.store?.get('premium', 0)),
+      isPremium: opts.isPremium || (() => hasPremium(A.store)),
     });
   }
 }

@@ -3,6 +3,7 @@
 // (Kit phone/wallet/bag/lottery, Shop, Dealership, Health, Civic, Feed, Home, Drone, AudioPlus,
 // Smooth, Weather/#air/coldwear, walk-in Chợ/Cafe/Quán Ăn/Cửa hàng, vé số dạo, hàng rong, xe đẩy, biển báo VN).
 import { runLocality } from './core/locality-runtime.js';
+import { hasPremium } from './core/storage.js';
 import { DALAT_PROFILE, DALAT_CLEAR_ZONES, DALAT_FLORA_ZONES, DALAT_FLOWER_BEDS } from './cities/dalat/config.js';
 import { buildDaLatLandmarks } from './cities/dalat/landmarks.js';
 import { buildDaLatVenues } from './cities/dalat/venues.js';
@@ -38,7 +39,7 @@ export async function startDaLat(env) {
     buildLife: W => buildDaLatLife(W),
 
     createPassport: (A, places) => createDaLatPassport(A, places, {
-      isPremium: () => !!A.store.get('premium', 0),
+      isPremium: () => hasPremium(A.store),
       onStamp: p => questsRef?.notify?.('landmark_visit', { id: p.id }),
     }),
 
