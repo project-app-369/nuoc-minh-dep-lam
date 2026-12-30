@@ -131,6 +131,8 @@ export class LocalityWorld {
     this.texGrass = loadSharedTex('./tex/streets/grass.webp', 40, 40);
     this.texPlaster = loadSharedTex('./tex/buildings/plaster.webp', 2, 2);
     this.texRoofTile = loadSharedTex('./tex/buildings/roof_tile.webp', 3, 2);
+    this.texRoadLine = this._makeRoadTex();
+    this.texFacade = this._makeFacadeTex();
     this.waterMat = new THREE.MeshStandardMaterial({
       color: opts.waterColor || '#2f7c96',
       roughness: 0.16,
@@ -308,6 +310,88 @@ export class LocalityWorld {
     for (const fn of this.anim) fn(t);
   }
 
+  _makeRoadTex() {
+    const c = document.createElement('canvas');
+    c.width = 128; c.height = 128;
+    const g = c.getContext('2d');
+    g.fillStyle = '#5c6369';
+    g.fillRect(0, 0, 128, 128);
+    // Subtle asphalt aggregate grain
+    for (let i = 0; i < 420; i++) {
+      g.fillStyle = i % 2 ? 'rgba(255,255,255,.04)' : 'rgba(0,0,0,.06)';
+      g.fillRect((i * 73) % 128, (i * 37) % 128, 2, 2);
+    }
+    // Pale stone kerbs on left & right edges
+    g.fillStyle = '#b9b4a8';
+    g.fillRect(0, 0, 9, 128);
+    g.fillRect(119, 0, 9, 128);
+    g.fillStyle = 'rgba(0,0,0,.18)';
+    g.fillRect(9, 0, 2, 128);
+    g.fillRect(117, 0, 2, 128);
+    // Center dashed yellow/cream divider
+    g.fillStyle = 'rgba(244,218,128,.75)';
+    g.fillRect(62, 12, 4, 42);
+    g.fillRect(62, 76, 4, 42);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = THREE.ClampToEdgeWrapping;
+    t.wrapT = THREE.RepeatWrapping;
+    t.anisotropy = 4;
+    return t;
+  }
+
+  _makeFacadeTex() {
+    // Procedural Canvas2D facade bay inspired by vt3d/streetfront.js (0 extra draw calls)
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 256;
+    const g = c.getContext('2d');
+    g.fillStyle = '#f2ede2';
+    g.fillRect(0, 0, 256, 256);
+    // Subtle plaster variation & horizontal floor trim bands
+    for (let y = 0; y < 256; y += 64) {
+      g.fillStyle = 'rgba(0,0,0,.05)';
+      g.fillRect(0, y, 256, 4);
+      g.fillStyle = 'rgba(255,255,255,.12)';
+      g.fillRect(0, y + 4, 256, 3);
+    }
+    // 4x2 grid of framed windows with shutters & diagonal glass reflection
+    for (let row = 0; row < 2; row++) {
+      for (let col = 0; col < 4; col++) {
+        const wx = 12 + col * 64, wy = 18 + row * 128, ww = 38, wh = 68;
+        // Shutter/frame
+        g.fillStyle = '#dfd5c3';
+        g.fillRect(wx - 4, wy - 4, ww + 8, wh + 8);
+        // Dark timber/greenish shutters on sides
+        g.fillStyle = (row + col) % 2 ? '#4d6b5a' : '#6c5240';
+        g.fillRect(wx - 6, wy, 7, wh);
+        g.fillRect(wx + ww - 1, wy, 7, wh);
+        // Window glass
+        g.fillStyle = '#3f5a6b';
+        g.fillRect(wx, wy, ww, wh);
+        g.fillStyle = 'rgba(255,244,210,.22)';
+        g.beginPath();
+        g.moveTo(wx, wy + wh); g.lineTo(wx + ww * 0.55, wy);
+        g.lineTo(wx + ww * 0.85, wy); g.lineTo(wx + ww * 0.3, wy + wh);
+        g.fill();
+        // Cross mullions
+        g.fillStyle = '#ece4d4';
+        g.fillRect(wx + ww / 2 - 1.5, wy, 3, wh);
+        g.fillRect(wx, wy + wh * 0.45, ww, 3);
+        // Balcony rail on upper row
+        if (row === 0) {
+          g.fillStyle = '#40484e';
+          g.fillRect(wx - 5, wy + wh - 12, ww + 10, 3);
+          for (let bx = wx - 4; bx <= wx + ww + 4; bx += 6) g.fillRect(bx, wy + wh - 12, 2, 14);
+        }
+      }
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.anisotropy = 4;
+    return t;
+  }
+
   // ---------- 3D Geometry Builders ----------
   _buildTerrain() {
     const { x0, x1, z0, z1, nx, nz } = this.meta;
@@ -322,7 +406,8 @@ export class LocalityWorld {
     for (let i = 0; i < pos.count; i++) {
       const wx = pos.getX(i) + (x0 + x1) / 2;
       const wz = pos.getZ(i) + (z0 + z1) / 2;
-      const hy = this.raw(wx, wz);
+      let hy = this.raw(wx, wz);
+      if (this.inWater(wx, wz)) hy = Math.min(hy, -0.8);
       pos.setXYZ(i, wx, hy, wz);
       const t = clamp((hy + 2) / 55, 0, 1);
       cTmp.copy(cLow).lerp(cMid, Math.min(1, t * 2)).lerp(cHigh, Math.max(0, t * 2 - 1));
@@ -390,7 +475,7 @@ export class LocalityWorld {
       rg.computeVertexNormals();
       const rm = new THREE.Mesh(
         rg,
-        new THREE.MeshStandardMaterial({ map: this.texAsphalt, color: '#6b7278', roughness: 0.86, side: THREE.DoubleSide })
+        new THREE.MeshStandardMaterial({ map: this.texRoadLine, roughness: 0.84, side: THREE.DoubleSide })
       );
       rm.receiveShadow = true;
       rm.userData.noOcclude = true;
@@ -442,7 +527,7 @@ export class LocalityWorld {
         const elen = Math.hypot(bx - ax, bz - az) || 1;
         const k = bPos.length / 3;
         bPos.push(ax, base, az, bx, base, bz, bx, top, bz, ax, top, az);
-        bUv.push(0, 0, elen / 5, 0, elen / 5, wallH / 5, 0, wallH / 5);
+        bUv.push(0, 0, elen / 6, 0, elen / 6, wallH / 6, 0, wallH / 6);
         for (let q = 0; q < 4; q++) bCol.push(wc.r, wc.g, wc.b);
         bIdx.push(k, k + 1, k + 2, k, k + 2, k + 3);
       }
@@ -464,7 +549,7 @@ export class LocalityWorld {
       bg.setAttribute('color', new THREE.Float32BufferAttribute(bCol, 3));
       bg.setIndex(bIdx);
       bg.computeVertexNormals();
-      const bm = new THREE.Mesh(bg, new THREE.MeshStandardMaterial({ map: this.texPlaster, vertexColors: true, roughness: 0.88, side: THREE.DoubleSide }));
+      const bm = new THREE.Mesh(bg, new THREE.MeshStandardMaterial({ map: this.texFacade, vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }));
       bm.receiveShadow = true;
       bm.userData.noOcclude = true;
       this.bldMesh = bm;
@@ -492,6 +577,7 @@ export class LocalityWorld {
     const cherrySpots = [];
     const seed = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
     let idx = 1;
+    // 1) Dense trees inside OSM green polygons (forests, parks, hills)
     for (const gr of this.green) {
       if (!gr.p || gr.p.length < 6) continue;
       let minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9;
@@ -499,7 +585,7 @@ export class LocalityWorld {
         minX = Math.min(minX, gr.p[i]); maxX = Math.max(maxX, gr.p[i]);
         minZ = Math.min(minZ, gr.p[i + 1]); maxZ = Math.max(maxZ, gr.p[i + 1]);
       }
-      const count = clamp(Math.round(((maxX - minX) * (maxZ - minZ)) / 2400), 4, 34);
+      const count = clamp(Math.round(((maxX - minX) * (maxZ - minZ)) / 1450), 6, 72);
       for (let c = 0; c < count; c++) {
         const px = minX + seed(idx++) * (maxX - minX);
         const pz = minZ + seed(idx++) * (maxZ - minZ);
@@ -508,6 +594,32 @@ export class LocalityWorld {
         else pineSpots.push([px, pz, 0.85 + seed(idx++) * 0.65]);
       }
     }
+    // 2) Street-lining pine & cherry blossom trees along primary/secondary/tertiary roads (duancuulong + vt3d rule)
+    const treeRoadKinds = new Set(['primary', 'secondary', 'tertiary']);
+    let roadTreeCount = 0;
+    for (let ri = 0; ri < this.roads.length && roadTreeCount < 520; ri++) {
+      const r = this.roads[ri];
+      if (!treeRoadKinds.has(r.k) || !r.p || r.p.length < 4) continue;
+      const kerb = (r.w || 6) * 0.5 + 2.3;
+      for (let i = 0; i < r.p.length - 2 && roadTreeCount < 520; i += 2) {
+        const ax = r.p[i], az = r.p[i + 1], bx = r.p[i + 2], bz = r.p[i + 3];
+        const dx = bx - ax, dz = bz - az, len = Math.hypot(dx, dz);
+        if (len < 18) continue;
+        const nxv = -dz / len, nzv = dx / len;
+        const steps = Math.min(4, Math.floor(len / 34));
+        for (let s = 0; s < steps && roadTreeCount < 520; s++) {
+          const t = (s + 0.5) / steps;
+          const side = (ri + s) % 2 ? 1 : -1;
+          const px = ax + dx * t + nxv * side * kerb;
+          const pz = az + dz * t + nzv * side * kerb;
+          if (this.inWater(px, pz) || this.inBuilding(px, pz, 1.4) || this.nearRoad(px, pz, 1.2) || this.isCleared(px, pz)) continue;
+          if (seed(idx++) < (this.profile.cherryRatio ?? 0.22) + 0.08) cherrySpots.push([px, pz, 0.85 + seed(idx++) * 0.35]);
+          else pineSpots.push([px, pz, 0.85 + seed(idx++) * 0.45]);
+          roadTreeCount++;
+        }
+      }
+    }
+    // 3) Curated flora zones (Đồi Cù, Dinh III, Vườn hoa, Hồ Tuyền Lâm, Bờ Hồ Xuân Hương)
     for (const z of extraZones) {
       for (let i = 0; i < (z.n || 12); i++) {
         const a = seed(idx++) * Math.PI * 2;
@@ -520,36 +632,52 @@ export class LocalityWorld {
     }
 
     const dummy = new THREE.Object3D();
+    const cTmp = new THREE.Color();
     if (pineSpots.length) {
-      const trunkGeo = new THREE.CylinderGeometry(0.18, 0.3, 5.2, 6);
-      const coneGeo = new THREE.ConeGeometry(2.1, 7.6, 7);
+      const trunkGeo = new THREE.CylinderGeometry(0.18, 0.32, 5.4, 6);
+      const coneGeo = new THREE.ConeGeometry(2.2, 6.2, 7);
       const trunks = new THREE.InstancedMesh(trunkGeo, new THREE.MeshLambertMaterial({ color: '#5d4030' }), pineSpots.length);
-      const crowns = new THREE.InstancedMesh(coneGeo, new THREE.MeshLambertMaterial({ color: '#275940' }), pineSpots.length);
-      const crowns2 = new THREE.InstancedMesh(coneGeo, new THREE.MeshLambertMaterial({ color: '#316a4c' }), pineSpots.length);
+      const crowns = new THREE.InstancedMesh(coneGeo, new THREE.MeshLambertMaterial({ color: '#ffffff' }), pineSpots.length);
+      const crowns2 = new THREE.InstancedMesh(coneGeo, new THREE.MeshLambertMaterial({ color: '#ffffff' }), pineSpots.length);
+      const crowns3 = new THREE.InstancedMesh(coneGeo, new THREE.MeshLambertMaterial({ color: '#ffffff' }), pineSpots.length);
+      const pineCols = ['#24543c', '#2c6246', '#336f4f', '#275940'];
       pineSpots.forEach(([x, z, sc], i) => {
         const y = this.raw(x, z);
-        dummy.position.set(x, y + 2.4 * sc, z); dummy.rotation.set(0, i * 0.7, 0); dummy.scale.set(sc, sc, sc); dummy.updateMatrix();
+        dummy.position.set(x, y + 2.5 * sc, z); dummy.rotation.set(0, i * 0.7, 0); dummy.scale.set(sc, sc, sc); dummy.updateMatrix();
         trunks.setMatrixAt(i, dummy.matrix);
-        dummy.position.set(x, y + 6.4 * sc, z); dummy.scale.set(sc, sc, sc); dummy.updateMatrix();
+        dummy.position.set(x, y + 5.6 * sc, z); dummy.scale.set(sc, sc, sc); dummy.updateMatrix();
         crowns.setMatrixAt(i, dummy.matrix);
-        dummy.position.set(x, y + 8.8 * sc, z); dummy.scale.set(sc * 0.72, sc * 0.75, sc * 0.72); dummy.updateMatrix();
+        dummy.position.set(x, y + 7.9 * sc, z); dummy.scale.set(sc * 0.78, sc * 0.82, sc * 0.78); dummy.updateMatrix();
         crowns2.setMatrixAt(i, dummy.matrix);
+        dummy.position.set(x, y + 9.9 * sc, z); dummy.scale.set(sc * 0.52, sc * 0.65, sc * 0.52); dummy.updateMatrix();
+        crowns3.setMatrixAt(i, dummy.matrix);
+        cTmp.set(pineCols[i % pineCols.length]);
+        crowns.setColorAt(i, cTmp);
+        crowns2.setColorAt(i, cTmp.clone().offsetHSL(0, 0, 0.04));
+        crowns3.setColorAt(i, cTmp.clone().offsetHSL(0, 0, 0.08));
       });
-      this.root.add(trunks, crowns, crowns2);
+      if (crowns.instanceColor) crowns.instanceColor.needsUpdate = true;
+      if (crowns2.instanceColor) crowns2.instanceColor.needsUpdate = true;
+      if (crowns3.instanceColor) crowns3.instanceColor.needsUpdate = true;
+      this.root.add(trunks, crowns, crowns2, crowns3);
     }
 
     if (cherrySpots.length) {
-      const trunkGeo = new THREE.CylinderGeometry(0.14, 0.22, 3.0, 6);
+      const trunkGeo = new THREE.CylinderGeometry(0.14, 0.24, 3.2, 6);
       const blobGeo = new THREE.IcosahedronGeometry(1.9, 1);
       const trunks = new THREE.InstancedMesh(trunkGeo, new THREE.MeshLambertMaterial({ color: '#4d352a' }), cherrySpots.length);
-      const crowns = new THREE.InstancedMesh(blobGeo, new THREE.MeshLambertMaterial({ color: '#f2a4b8' }), cherrySpots.length);
+      const crowns = new THREE.InstancedMesh(blobGeo, new THREE.MeshLambertMaterial({ color: '#ffffff' }), cherrySpots.length);
+      const cherryCols = ['#f4a6bc', '#f8b9cb', '#eb8da9', '#f7c8d6'];
       cherrySpots.forEach(([x, z, sc], i) => {
         const y = this.raw(x, z);
-        dummy.position.set(x, y + 1.4 * sc, z); dummy.rotation.set(0, i, 0); dummy.scale.set(sc, sc, sc); dummy.updateMatrix();
+        dummy.position.set(x, y + 1.5 * sc, z); dummy.rotation.set(0, i, 0); dummy.scale.set(sc, sc, sc); dummy.updateMatrix();
         trunks.setMatrixAt(i, dummy.matrix);
-        dummy.position.set(x, y + 3.8 * sc, z); dummy.scale.set(sc * 1.15, sc * 0.78, sc * 1.15); dummy.updateMatrix();
+        dummy.position.set(x, y + 3.9 * sc, z); dummy.scale.set(sc * 1.18, sc * 0.8, sc * 1.18); dummy.updateMatrix();
         crowns.setMatrixAt(i, dummy.matrix);
+        cTmp.set(cherryCols[i % cherryCols.length]);
+        crowns.setColorAt(i, cTmp);
       });
+      if (crowns.instanceColor) crowns.instanceColor.needsUpdate = true;
       this.root.add(trunks, crowns);
     }
   }
