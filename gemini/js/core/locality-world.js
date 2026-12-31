@@ -82,7 +82,7 @@ export class LocalityWorld {
   constructor(data, opts = {}) {
     this.data = data;
     this.meta = data.meta;
-    this.h = data.h;
+    this.h = new Float32Array(data.h);
     this.water = data.water || [];
     this.roads = data.roads || [];
     this.bld = data.bld || [];
@@ -113,6 +113,7 @@ export class LocalityWorld {
     this.bounds = { x0, x1, z0, z1 };
     this.lakePolys = this.water.filter(w => w.p?.length >= 6 && (!this.mainWaterName || w.n === this.mainWaterName));
     this.allWaterPolys = this.water.filter(w => w.p?.length >= 6);
+    this._applyTerrainPads(opts.terrainPads || this.profile.terrainPads || []);
 
     for (const r of this.roads) {
       if (!this.mainRoadKinds.has(r.k) || !r.p || r.p.length < 4) continue;
@@ -449,6 +450,31 @@ export class LocalityWorld {
     return t;
   }
 
+  _applyTerrainPads(pads) {
+    if (!pads?.length) return;
+    const { x0, z0, step, nx, nz } = this.meta;
+    for (const pad of pads) {
+      const targetH = Number.isFinite(pad.elev) ? pad.elev : this.raw(pad.x, pad.z);
+      const rFlat = pad.rFlat ?? 22, rBlend = Math.max(rFlat + 12, pad.rBlend ?? rFlat * 2);
+      const i0 = Math.max(0, Math.floor((pad.x - rBlend - x0) / step));
+      const i1 = Math.min(nx - 1, Math.ceil((pad.x + rBlend - x0) / step));
+      const j0 = Math.max(0, Math.floor((pad.z - rBlend - z0) / step));
+      const j1 = Math.min(nz - 1, Math.ceil((pad.z + rBlend - z0) / step));
+      for (let j = j0; j <= j1; j++) {
+        for (let i = i0; i <= i1; i++) {
+          const wx = x0 + i * step, wz = z0 + j * step;
+          if (this.inWater(wx, wz)) continue;
+          const d = Math.hypot(wx - pad.x, wz - pad.z);
+          if (d >= rBlend) continue;
+          const t = d <= rFlat ? 0 : (d - rFlat) / (rBlend - rFlat);
+          const s = t * t * (3 - 2 * t);
+          const k = j * nx + i;
+          this.h[k] = targetH + (this.h[k] - targetH) * s;
+        }
+      }
+    }
+  }
+
   // ---------- 3D Geometry Builders ----------
   _buildTerrain() {
     const { x0, x1, z0, z1, nx, nz } = this.meta;
@@ -508,20 +534,27 @@ export class LocalityWorld {
       const half = Math.max(2.2, (r.w || 5.5) * 0.5);
       let dist = 0;
       for (let i = 0; i < r.p.length - 2; i += 2) {
-        const ax = r.p[i], az = r.p[i + 1], bx = r.p[i + 2], bz = r.p[i + 3];
-        const dx = bx - ax, dz = bz - az, len = Math.hypot(dx, dz) || 1;
-        const nxv = -dz / len, nzv = dx / len;
-        const ay = this.raw(ax, az) + 0.32, by = this.raw(bx, bz) + 0.32;
-        const k = rPos.length / 3;
-        rPos.push(
-          ax + nxv * half, ay, az + nzv * half,
-          ax - nxv * half, ay, az - nzv * half,
-          bx + nxv * half, by, bz + nzv * half,
-          bx - nxv * half, by, bz - nzv * half
-        );
-        rUv.push(0, dist / 16, 1, dist / 16, 0, (dist + len) / 16, 1, (dist + len) / 16);
-        rIdx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3);
-        dist += len;
+        const ax0 = r.p[i], az0 = r.p[i + 1], bx0 = r.p[i + 2], bz0 = r.p[i + 3];
+        const dx0 = bx0 - ax0, dz0 = bz0 - az0, len0 = Math.hypot(dx0, dz0) || 1;
+        const nxv = -dz0 / len0, nzv = dx0 / len0;
+        const segs = Math.max(1, Math.ceil(len0 / 8));
+        for (let s = 0; s < segs; s++) {
+          const t0 = s / segs, t1 = (s + 1) / segs;
+          const ax = ax0 + dx0 * t0, az = az0 + dz0 * t0;
+          const bx = ax0 + dx0 * t1, bz = az0 + dz0 * t1;
+          const slen = len0 / segs;
+          const ay = this.raw(ax, az) + 0.08, by = this.raw(bx, bz) + 0.08;
+          const k = rPos.length / 3;
+          rPos.push(
+            ax + nxv * half, ay, az + nzv * half,
+            ax - nxv * half, ay, az - nzv * half,
+            bx + nxv * half, by, bz + nzv * half,
+            bx - nxv * half, by, bz - nzv * half
+          );
+          rUv.push(0, dist / 16, 1, dist / 16, 0, (dist + slen) / 16, 1, (dist + slen) / 16);
+          rIdx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3);
+          dist += slen;
+        }
       }
     }
     if (rIdx.length) {
@@ -532,7 +565,14 @@ export class LocalityWorld {
       rg.computeVertexNormals();
       const rm = new THREE.Mesh(
         rg,
-        new THREE.MeshStandardMaterial({ map: this.texRoadLine, roughness: 0.84, side: THREE.DoubleSide })
+        new THREE.MeshStandardMaterial({
+          map: this.texRoadLine,
+          roughness: 0.84,
+          side: THREE.DoubleSide,
+          polygonOffset: true,
+          polygonOffsetFactor: -2,
+          polygonOffsetUnits: -2,
+        })
       );
       rm.receiveShadow = true;
       rm.userData.noOcclude = true;

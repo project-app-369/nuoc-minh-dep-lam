@@ -21,6 +21,18 @@ export const DALAT_PROFILE = {
   cherryRatio: 0.16,
   wallPalette: ['#f4e4c4', '#ebd0b0', '#e6dac8', '#dcc4af', '#f6eee0', '#ded3d0'],
   roofPalette: ['#c05336', '#a4432f', '#8d533c', '#746760', '#c86643'],
+  terrainPads: [
+    { x: 11, z: 321, rFlat: 46, rBlend: 84, elev: 5.0 },  // Quảng trường Lâm Viên khớp đường ven hồ
+    { x: -839, z: -100, rFlat: 24, rBlend: 48 },           // Chợ Đà Lạt
+    { x: -860, z: 575, rFlat: 22, rBlend: 44 },            // Nhà thờ Con Gà
+    { x: 1056, z: -11, rFlat: 26, rBlend: 52 },            // Ga Đà Lạt
+    { x: 1133, z: -310, rFlat: 34, rBlend: 66 },           // Cao đẳng Sư phạm
+    { x: 359, z: -763, rFlat: 28, rBlend: 56 },            // Vườn hoa TP
+    { x: -1612, z: 796, rFlat: 20, rBlend: 40 },           // Crazy House
+    { x: -1742, z: 1305, rFlat: 24, rBlend: 48 },          // Dinh III (Bảo Đại)
+    { x: -1590, z: -918, rFlat: 20, rBlend: 42 },          // Domaine de Marie
+    { x: -1000, z: 1280, rFlat: 26, rBlend: 52 },          // Thiền viện Trúc Lâm
+  ],
 };
 
 // Cleared of auto-generated Overture buildings where custom landmarks & walk-in venues stand

@@ -68,16 +68,20 @@ export function buildDaLatLandmarks(W, scene, landmarks = []) {
     }
   };
 
-  // 1) Quảng trường Lâm Viên (11, 321) — Atiso & Dã Quỳ
+  // 1) Quảng trường Lâm Viên (11, 321) — Atiso & Dã Quỳ (khớp nền đường ven hồ, giảm bê tông hóa)
   {
     const cx = 11, cz = 321, by = heightAt(cx, cz);
     const g = new THREE.Group(); g.position.set(cx, by, cz);
-    const plaza = new THREE.Mesh(new THREE.CylinderGeometry(52, 54, 1.4, 48), new THREE.MeshStandardMaterial({ color: '#d8d2c6', roughness: 0.92 }));
-    plaza.position.y = -0.45; plaza.receiveShadow = true; g.add(plaza);
+    const grassRing = new THREE.Mesh(new THREE.CylinderGeometry(45, 46, 0.08, 48), new THREE.MeshStandardMaterial({ color: '#618f54', roughness: 0.94 }));
+    grassRing.position.y = 0.01; grassRing.receiveShadow = true; g.add(grassRing);
+    const plaza = new THREE.Mesh(new THREE.CylinderGeometry(33, 34, 0.12, 48), new THREE.MeshStandardMaterial({ color: '#ddd7ca', roughness: 0.9 }));
+    plaza.position.y = 0.04; plaza.receiveShadow = true; g.add(plaza);
+    const innerRing = new THREE.Mesh(new THREE.RingGeometry(15, 16.5, 40), new THREE.MeshStandardMaterial({ color: '#b8aa90', roughness: 0.92, side: THREE.DoubleSide }));
+    innerRing.rotation.x = -Math.PI / 2; innerRing.position.y = 0.11; g.add(innerRing);
     const atiso = new THREE.Mesh(new THREE.IcosahedronGeometry(11, 1), new THREE.MeshStandardMaterial({ color: '#398e62', roughness: 0.22, metalness: 0.25, emissive: '#16452e', emissiveIntensity: 0.28 }));
     atiso.scale.set(0.9, 1.42, 0.9); atiso.position.set(-18, 12.8, 14); g.add(atiso);
-    const atisoBase = new THREE.Mesh(new THREE.CylinderGeometry(6.8, 8.6, 3.4, 10), new THREE.MeshStandardMaterial({ color: '#2b5e42', roughness: 0.6 }));
-    atisoBase.position.set(-18, 1.7, 14); g.add(atisoBase);
+    const atisoBase = new THREE.Mesh(new THREE.CylinderGeometry(6.8, 8.6, 3.0, 10), new THREE.MeshStandardMaterial({ color: '#2b5e42', roughness: 0.6 }));
+    atisoBase.position.set(-18, 1.5, 14); g.add(atisoBase);
     const flowerG = new THREE.Group(); flowerG.position.set(18, 9.2, 16); flowerG.rotation.set(0.32, -0.5, -0.22);
     const petalMat = new THREE.MeshStandardMaterial({ color: '#f3be2b', roughness: 0.28, emissive: '#6e4e08', emissiveIntensity: 0.22 });
     const center = new THREE.Mesh(new THREE.SphereGeometry(5.8, 18, 12), new THREE.MeshStandardMaterial({ color: '#4f3812', roughness: 0.18, metalness: 0.5 }));
@@ -91,7 +95,7 @@ export function buildDaLatLandmarks(W, scene, landmarks = []) {
     g.add(flowerG);
     const stem = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 5.8, 8.2, 12), new THREE.MeshStandardMaterial({ color: '#4d7a47', roughness: 0.75 }));
     stem.position.set(18, 4.1, 16); g.add(stem);
-    addShadow(g); plaza.castShadow = false; root.add(g);
+    addShadow(g); grassRing.castShadow = false; plaza.castShadow = false; root.add(g);
     W.addPost(cx - 18, cz + 14, 8.8);
     W.addPost(cx + 18, cz + 16, 6.4);
   }
@@ -119,26 +123,31 @@ export function buildDaLatLandmarks(W, scene, landmarks = []) {
     }
   });
 
-  // 3) Thủy Tạ (-512, 66)
+  // 3) Thủy Tạ (-512, 66) — đặt sát mặt nước Hồ Xuân Hương trên cọc mảnh
   {
-    const x = -512, z = 66, y = Math.max(0.5, heightAt(x, z));
+    const x = -512, z = 66, y = 0.35;
     const g = new THREE.Group(); g.position.set(x, y, z);
-    const deck = new THREE.Mesh(new THREE.CylinderGeometry(16, 17, 3.2, 20), whiteMat); deck.position.y = 0.5; g.add(deck);
-    const top = new THREE.Mesh(new THREE.CylinderGeometry(12, 12, 6.2, 20), whiteMat); top.position.y = 5.2; g.add(top);
-    const glassBand = new THREE.Mesh(new THREE.CylinderGeometry(12.16, 12.16, 3.1, 20, 1, true), winGlassMat); glassBand.position.y = 5.3; g.add(glassBand);
+    const deck = new THREE.Mesh(new THREE.CylinderGeometry(14.5, 14.5, 0.55, 20), whiteMat); deck.position.y = 0.6; g.add(deck);
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      const pile = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.38, 1.8, 8), winTrimMat);
+      pile.position.set(Math.cos(a) * 11.5, -0.3, Math.sin(a) * 11.5); g.add(pile);
+    }
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(11.5, 11.5, 5.8, 20), whiteMat); top.position.y = 3.7; g.add(top);
+    const glassBand = new THREE.Mesh(new THREE.CylinderGeometry(11.66, 11.66, 3.0, 20, 1, true), winGlassMat); glassBand.position.y = 3.8; g.add(glassBand);
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * Math.PI * 2;
-      const pil = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 6.2, 8), winTrimMat);
-      pil.position.set(Math.cos(a) * 12.2, 5.2, Math.sin(a) * 12.2); g.add(pil);
+      const pil = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.34, 5.8, 8), winTrimMat);
+      pil.position.set(Math.cos(a) * 11.7, 3.7, Math.sin(a) * 11.7); g.add(pil);
     }
-    const roof = new THREE.Mesh(new THREE.CylinderGeometry(14.5, 14.5, 1.0, 20), new THREE.MeshStandardMaterial({ color: '#39705b', roughness: 0.6 }));
-    roof.position.y = 8.6; g.add(roof);
-    addShadow(g); root.add(g); W.addPost(x, z, 13.5);
+    const roof = new THREE.Mesh(new THREE.CylinderGeometry(14.0, 14.0, 0.9, 20), new THREE.MeshStandardMaterial({ color: '#39705b', roughness: 0.6 }));
+    roof.position.y = 6.9; g.add(roof);
+    addShadow(g); root.add(g); W.addPost(x, z, 13.0);
   }
 
   // 4) Chợ Đà Lạt (-839, -100)
   {
-    const cx = -839, cz = -100, by = heightAt(cx, cz) - 1.5;
+    const cx = -839, cz = -100, by = heightAt(cx, cz) - 0.15;
     const g = new THREE.Group(); g.position.set(cx, by, cz);
     const body = new THREE.Mesh(new THREE.BoxGeometry(42, 12.5, 22), plasterCream); body.position.y = 6.25; g.add(body);
     addWindows(g, 42, 11.2, 22, 2, 8, 6.4, 0.56, 0.52);
@@ -153,7 +162,7 @@ export function buildDaLatLandmarks(W, scene, landmarks = []) {
 
   // 5) Nhà thờ Con Gà (-860, 575) — Bệ tam cấp, tháp chuông đa tầng, cửa hoa hồng, trụ đỡ & gà đồng vàng
   {
-    const cx = -860, cz = 575, by = heightAt(cx, cz) - 1.5;
+    const cx = -860, cz = 575, by = heightAt(cx, cz) - 0.15;
     const g = new THREE.Group(); g.position.set(cx, by, cz); g.rotation.y = 0.85;
     const pink = new THREE.MeshStandardMaterial({ map: W.texPlaster, color: '#d47f78', roughness: 0.85 });
     const trimPink = new THREE.MeshStandardMaterial({ map: W.texPlaster, color: '#e6b2aa', roughness: 0.8 });
@@ -162,19 +171,19 @@ export function buildDaLatLandmarks(W, scene, landmarks = []) {
     const goldMat = new THREE.MeshStandardMaterial({ color: '#f5cb42', metalness: 0.72, roughness: 0.24 });
     const stainedMat = new THREE.MeshStandardMaterial({ color: '#456b96', emissive: '#e5a44d', emissiveIntensity: 0.28, roughness: 0.35 });
 
-    // Bệ đá & bậc tam cấp
-    const plinth = new THREE.Mesh(new THREE.BoxGeometry(20, 1.2, 38), stone); plinth.position.y = 0.6; g.add(plinth);
+    // Bệ đá mỏng & bậc tam cấp khớp nền
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(20, 0.7, 38), stone); plinth.position.y = 0.35; g.add(plinth);
     for (let s = 0; s < 3; s++) {
-      const step = new THREE.Mesh(new THREE.BoxGeometry(10 - s * 1.1, 0.36, 2.2), stone);
-      step.position.set(0, 0.18 + s * 0.36, 20.1 - s * 0.65); g.add(step);
+      const step = new THREE.Mesh(new THREE.BoxGeometry(10 - s * 1.1, 0.25, 2.2), stone);
+      step.position.set(0, 0.12 + s * 0.22, 20.1 - s * 0.65); g.add(step);
     }
 
     // Gian chính & hai cánh ngang (transept)
-    const nave = new THREE.Mesh(new THREE.BoxGeometry(16, 13.5, 34), pink); nave.position.y = 7.95; g.add(nave);
-    const transept = new THREE.Mesh(new THREE.BoxGeometry(24, 11.8, 9), pink); transept.position.set(0, 7.1, -6); g.add(transept);
+    const nave = new THREE.Mesh(new THREE.BoxGeometry(16, 13.5, 34), pink); nave.position.y = 7.45; g.add(nave);
+    const transept = new THREE.Mesh(new THREE.BoxGeometry(24, 11.8, 9), pink); transept.position.set(0, 6.6, -6); g.add(transept);
     const trRoof = new THREE.Mesh(new THREE.ConeGeometry(7.2, 5.2, 4), slate);
-    trRoof.rotation.y = Math.PI / 4; trRoof.scale.set(2.4, 1, 1); trRoof.position.set(0, 15.6, -6); g.add(trRoof);
-    addSideWindows(g, 16, 11.2, 34, 1, 6, 8.2, 0.34, 0.72);
+    trRoof.rotation.y = Math.PI / 4; trRoof.scale.set(2.4, 1, 1); trRoof.position.set(0, 15.1, -6); g.add(trRoof);
+    addSideWindows(g, 16, 11.2, 34, 1, 6, 7.7, 0.34, 0.72);
 
     // Trụ đỡ (buttress) hai bên gian giữa
     for (let i = -2; i <= 2; i++) {
@@ -234,7 +243,7 @@ export function buildDaLatLandmarks(W, scene, landmarks = []) {
 
   // 6) Ga Đà Lạt (1056, -11) — Art-Deco 3 LangBiang gables, clock, stained glass, rails & detailed steam locomotive
   {
-    const cx = 1056, cz = -11, by = heightAt(cx, cz) - 1.5;
+    const cx = 1056, cz = -11, by = heightAt(cx, cz) - 0.85;
     const g = new THREE.Group(); g.position.set(cx, by, cz); g.rotation.y = -Math.PI / 2;
     const yellow = new THREE.MeshStandardMaterial({ map: W.texPlaster, color: '#f2cf78', roughness: 0.84 });
     const trim = new THREE.MeshStandardMaterial({ color: '#f7f0df', roughness: 0.72 });
@@ -339,7 +348,7 @@ export function buildDaLatLandmarks(W, scene, landmarks = []) {
 
   // 7) Cao đẳng Sư phạm Đà Lạt (1133, -310) — signature sweeping curved crescent arc & tall bell tower
   {
-    const cx = 1133, cz = -310, by = heightAt(cx, cz) - 1.5;
+    const cx = 1133, cz = -310, by = heightAt(cx, cz) - 0.25;
     const g = new THREE.Group(); g.position.set(cx, by, cz);
     const brick = new THREE.MeshStandardMaterial({ map: W.texPlaster, color: '#b85341', roughness: 0.86 });
     const trim = new THREE.MeshStandardMaterial({ color: '#f3ead9', roughness: 0.78 });
@@ -414,7 +423,7 @@ export function buildDaLatLandmarks(W, scene, landmarks = []) {
 
   // 8) Crazy House (-1612, 796) — organic fairytale tree-trunk towers, root buttresses & sinuous bridges
   {
-    const cx = -1612, cz = 796, by = heightAt(cx, cz) - 1.8;
+    const cx = -1612, cz = 796, by = heightAt(cx, cz) - 0.35;
     const g = new THREE.Group(); g.position.set(cx, by, cz);
     const barkMat = new THREE.MeshStandardMaterial({ map: W.texPlaster, color: '#8a6649', roughness: 0.92 });
     const barkDark = new THREE.MeshStandardMaterial({ map: W.texPlaster, color: '#614632', roughness: 0.94 });
@@ -475,7 +484,7 @@ export function buildDaLatLandmarks(W, scene, landmarks = []) {
 
   // 9) Dinh III (-1742, 1305) — Biệt thự Art-Deco trắng kem, ban công bo cong, cánh đối xứng, pergola & tam cấp
   {
-    const cx = -1742, cz = 1305, by = heightAt(cx, cz) - 1.8;
+    const cx = -1742, cz = 1305, by = heightAt(cx, cz) - 0.45;
     const g = new THREE.Group(); g.position.set(cx, by, cz); g.rotation.y = 0.35;
     const villaMat = new THREE.MeshStandardMaterial({ map: W.texPlaster, color: '#f3e3b8', roughness: 0.84 });
     const stone = new THREE.MeshStandardMaterial({ color: '#9c9487', roughness: 0.9 });
@@ -528,7 +537,7 @@ export function buildDaLatLandmarks(W, scene, landmarks = []) {
 
   // 10) Nhà thờ Domaine de Marie (-1590, -918) — Cầu thang đôi hai bên, mặt tiền hồng tam giác, hoa hồng & mái nhà rông hai tầng
   {
-    const cx = -1590, cz = -918, by = heightAt(cx, cz) - 1.8;
+    const cx = -1590, cz = -918, by = heightAt(cx, cz) - 0.45;
     const g = new THREE.Group(); g.position.set(cx, by, cz); g.rotation.y = 0.5;
     const roseMat = new THREE.MeshStandardMaterial({ map: W.texPlaster, color: '#c86a72', roughness: 0.84 });
     const darkRoof = new THREE.MeshStandardMaterial({ map: W.texRoofTile, color: '#7a3328', roughness: 0.82 });
@@ -574,7 +583,7 @@ export function buildDaLatLandmarks(W, scene, landmarks = []) {
 
   // 11) Thiền viện Trúc Lâm (-1000, 1280) — hilltop curved multi-tier temple, tam quan gate & bell tower
   {
-    const cx = -1000, cz = 1280, by = heightAt(cx, cz) - 2.2;
+    const cx = -1000, cz = 1280, by = heightAt(cx, cz) - 0.6;
     const g = new THREE.Group(); g.position.set(cx, by, cz);
     const stoneMat = new THREE.MeshStandardMaterial({ map: W.texPlaster, color: '#cbc3b4', roughness: 0.92 });
     const templeYellow = new THREE.MeshStandardMaterial({ map: W.texPlaster, color: '#f0cf72', roughness: 0.85 });
@@ -583,9 +592,9 @@ export function buildDaLatLandmarks(W, scene, landmarks = []) {
     const goldMat = new THREE.MeshStandardMaterial({ color: '#dfb13e', metalness: 0.65, roughness: 0.28 });
     const bronzeMat = new THREE.MeshStandardMaterial({ color: '#9c7834', metalness: 0.72, roughness: 0.32 });
 
-    // Stone courtyard plinth seated deep into the hill slope
-    const plinth = new THREE.Mesh(new THREE.BoxGeometry(46, 6.4, 38), stoneMat);
-    plinth.position.set(0, 1.2, 2); plinth.receiveShadow = true; g.add(plinth);
+    // Stone courtyard plinth (compact & flush with leveled hilltop pad)
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(46, 2.6, 38), stoneMat);
+    plinth.position.set(0, 1.3, 2); plinth.receiveShadow = true; g.add(plinth);
     // Front courtyard steps
     for (let s = 0; s < 3; s++) {
       const step = new THREE.Mesh(new THREE.BoxGeometry(11, 0.55, 2.2 - s * 0.55), stoneMat);
