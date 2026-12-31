@@ -33,7 +33,7 @@ const FILES = {
   'icons/180.png': '7f2727da9ec2ac9f',
   'icons/192.png': '6956d92348f8e1ba',
   'icons/512.png': 'ac7e78b8194ae792',
-  'index.html': '9ac450a9d1b40719',
+  'index.html': 'a92fed68c4cf4e99',
   'js/air.js': 'db0f22af20315341',
   'js/avatar.js': 'e249272bdbeb1a13',
   'js/bacthem.js': '2bade6a4c0e92edd',
@@ -64,8 +64,8 @@ const FILES = {
   'js/congdan.js': 'b0dbdaa270ae469c',
   'js/congvien.js': 'ff3d56524a50aa47',
   'js/contact.js': 'ce84f41b7771d2cf',
-  'js/core/locality-runtime.js': 'c79d745889f5a8cc',
-  'js/core/locality-world.js': '330f2466d5ebc777',
+  'js/core/locality-runtime.js': 'b1076ce35189ac48',
+  'js/core/locality-world.js': 'ec73fad77b9938aa',
   'js/core/storage.js': '6f589465b1d792da',
   'js/core/vn-brands.js': 'd8e5ee01eb45c824',
   'js/core/vn-expressions.js': 'd2b2509637e8bedf',
@@ -133,7 +133,7 @@ const FILES = {
   'js/models.js': '9598d1a1eb48b107',
   'js/mouse.js': '5e054df799f10932',
   'js/muaxe.js': 'd03ab5eaa3d036b3',
-  'js/muot.js': '1bad969916cef7ed',
+  'js/muot.js': '08b2ea6c5eb69ec2',
   'js/nav.js': '4dab8fbf8684e41c',
   'js/ne.js': 'cbfbc3bfd47febec',
   'js/nen.js': '6f69d3c68fcc6124',
@@ -148,7 +148,7 @@ const FILES = {
   'js/online.js': 'c9114620f73b205c',
   'js/osm.js': 'fa51b6ca2862ff68',
   'js/out.js': '0b9d0b370a454ea2',
-  'js/people.js': '8b3c72f1bbe1a1f3',
+  'js/people.js': 'e38a27930e6f73df',
   'js/person.js': 'd56f1a5de8c1fe9b',
   'js/phaohoa.js': '00682d1101d2e6f5',
   'js/phovt.js': '550358f4593d786a',
@@ -621,7 +621,7 @@ const FILES = {
   'vendor/firebase.js': 'e7ceebb07b50b1d7',
   'version.json': '5ac378b9c2c618bd',
   'js/core/vn-events.js': '5ac15556cdc234ee',
-  'js/core/dev-panel.js': '7edbf65f7fbcb38d'
+  'js/core/dev-panel.js': 'f6685b2d5b543ba2'
 };
 const CORE_SHELL = new Set(["index.html","manifest.webmanifest","pwa.css","pwa.js","version.json","js/cities.js","js/city-profile.js","js/air.js","js/gio.js","js/input.js","js/sound.js","js/core/storage.js"]);
 const later = p => !(CORE_SHELL.has(p) || p.startsWith('icons/') || p.startsWith('fonts/'));

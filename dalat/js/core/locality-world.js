@@ -110,26 +110,60 @@ export class LocalityWorld {
     this.mainRoadKinds = new Set(['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'residential', 'unclassified', 'living_street', 'pedestrian']);
 
     const { x0, x1, z0, z1 } = this.meta;
+    this.x0 = x0; this.z0 = z0; this.x1 = x1; this.z1 = z1;
     this.bounds = { x0, x1, z0, z1 };
     this.lakePolys = this.water.filter(w => w.p?.length >= 6 && (!this.mainWaterName || w.n === this.mainWaterName));
     this.allWaterPolys = this.water.filter(w => w.p?.length >= 6);
     this._applyTerrainPads(opts.terrainPads || this.profile.terrainPads || []);
 
-    for (const r of this.roads) {
+    this.roadAt = new Map();
+    this.cross = new Map();
+    const deg = new Map();
+    for (let ri = 0; ri < this.roads.length; ri++) {
+      const r = this.roads[ri];
+      r.id = ri;
+      r.w = r.w || 5.5;
+      r.n = r.n || '';
+      r.o = r.o ? 1 : 0;
+      if (!r.pts && r.p?.length >= 4) {
+        r.pts = [];
+        for (let i = 0; i < r.p.length; i += 2) r.pts.push([r.p[i], r.p[i + 1]]);
+      }
+      r.fine = r.pts || [];
+      r.vert = r.fine.map(() => 1);
       if (!this.mainRoadKinds.has(r.k) || !r.p || r.p.length < 4) continue;
-      const half = Math.max(2.2, (r.w || 5.5) * 0.5);
+      const half = Math.max(2.2, r.w * 0.5);
       for (let i = 0; i < r.p.length - 2; i += 2) {
         const ax = r.p[i], az = r.p[i + 1], bx = r.p[i + 2], bz = r.p[i + 3];
         this._insertBox(this.roadGrid, {
-          ax, az, bx, bz, half, name: r.n || '', k: r.k, w: r.w || 5.5,
+          ax, az, bx, bz, half, name: r.n, k: r.k, w: r.w,
           x0: Math.min(ax, bx) - half - 2, x1: Math.max(ax, bx) + half + 2,
           z0: Math.min(az, bz) - half - 2, z1: Math.max(az, bz) + half + 2,
         });
+        const si = i >> 1;
+        const ci0 = Math.floor((Math.min(ax, bx) - x0) / 220), ci1 = Math.floor((Math.max(ax, bx) - x0) / 220);
+        const cj0 = Math.floor((Math.min(az, bz) - z0) / 220), cj1 = Math.floor((Math.max(az, bz) - z0) / 220);
+        for (let ci = ci0; ci <= ci1; ci++) for (let cj = cj0; cj <= cj1; cj++) {
+          const rk = ci * 1000 + cj;
+          let arr = this.roadAt.get(rk);
+          if (!arr) { arr = []; this.roadAt.set(rk, arr); }
+          arr.push([r, si]);
+        }
+        for (const [px, pz] of [[ax, az], [bx, bz]]) {
+          const dk = `${Math.round(px)},${Math.round(pz)}`;
+          deg.set(dk, (deg.get(dk) || 0) + 1);
+          if (deg.get(dk) === 3) {
+            const ck = `${Math.floor(px / 30)},${Math.floor(pz / 30)}`;
+            let carr = this.cross.get(ck);
+            if (!carr) { carr = []; this.cross.set(ck, carr); }
+            carr.push([px, pz]);
+          }
+        }
       }
     }
 
     this.texAsphalt = loadSharedTex('./tex/streets/asphalt.webp', 1, 1);
-    this.texGrass = loadSharedTex('./tex/streets/grass.webp', 40, 40);
+    this.texGrass = loadSharedTex('./tex/streets/grass.webp', 24, 24);
     this.texPlaster = loadSharedTex('./tex/buildings/plaster.webp', 2, 2);
     this.texRoofTile = loadSharedTex('./tex/buildings/roof_tile.webp', 3, 2);
     this.texRoadLine = this._makeRoadTex();
@@ -216,6 +250,21 @@ export class LocalityWorld {
   }
   lane(x, z, m = 0) {
     return this.nearRoad(x, z, m);
+  }
+  has(x, z) {
+    return x >= this.bounds.x0 && x <= this.bounds.x1 && z >= this.bounds.z0 && z <= this.bounds.z1;
+  }
+  roadKey(x, z) {
+    return Math.floor((x - this.x0) / 220) * 1000 + Math.floor((z - this.z0) / 220);
+  }
+  nearCross(x, z, r = 3) {
+    const i = Math.floor(x / 30), j = Math.floor(z / 30);
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
+      for (const c of this.cross.get(`${i + a},${j + b}`) || []) {
+        if (Math.hypot(c[0] - x, c[1] - z) < r) return true;
+      }
+    }
+    return false;
   }
   roadNameAt(x, z, maxDist = 20) {
     const arr = this.roadGrid.get(this.ck(x, z));
@@ -529,9 +578,11 @@ export class LocalityWorld {
 
   _buildRoads() {
     const rPos = [], rUv = [], rIdx = [];
+    const swPos = [], swIdx = [];
     for (const r of this.roads) {
       if (!this.mainRoadKinds.has(r.k) || !r.p || r.p.length < 4) continue;
       const half = Math.max(2.2, (r.w || 5.5) * 0.5);
+      const swHalf = half + (r.w >= 6 ? 1.45 : 0.95);
       let dist = 0;
       for (let i = 0; i < r.p.length - 2; i += 2) {
         const ax0 = r.p[i], az0 = r.p[i + 1], bx0 = r.p[i + 2], bz0 = r.p[i + 3];
@@ -543,7 +594,8 @@ export class LocalityWorld {
           const ax = ax0 + dx0 * t0, az = az0 + dz0 * t0;
           const bx = ax0 + dx0 * t1, bz = az0 + dz0 * t1;
           const slen = len0 / segs;
-          const ay = this.raw(ax, az) + 0.08, by = this.raw(bx, bz) + 0.08;
+          const gyA = this.raw(ax, az), gyB = this.raw(bx, bz);
+          const ay = gyA + 0.08, by = gyB + 0.08;
           const k = rPos.length / 3;
           rPos.push(
             ax + nxv * half, ay, az + nzv * half,
@@ -553,9 +605,38 @@ export class LocalityWorld {
           );
           rUv.push(0, dist / 16, 1, dist / 16, 0, (dist + slen) / 16, 1, (dist + slen) / 16);
           rIdx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3);
+
+          const sk = swPos.length / 3;
+          swPos.push(
+            ax + nxv * swHalf, gyA + 0.04, az + nzv * swHalf,
+            ax - nxv * swHalf, gyA + 0.04, az - nzv * swHalf,
+            bx + nxv * swHalf, gyB + 0.04, bz + nzv * swHalf,
+            bx - nxv * swHalf, gyB + 0.04, bz - nzv * swHalf
+          );
+          swIdx.push(sk, sk + 2, sk + 1, sk + 1, sk + 2, sk + 3);
           dist += slen;
         }
       }
+    }
+    if (swIdx.length) {
+      const swg = new THREE.BufferGeometry();
+      swg.setAttribute('position', new THREE.Float32BufferAttribute(swPos, 3));
+      swg.setIndex(swIdx);
+      swg.computeVertexNormals();
+      const swm = new THREE.Mesh(
+        swg,
+        new THREE.MeshStandardMaterial({
+          color: '#cbc3b4',
+          roughness: 0.92,
+          side: THREE.DoubleSide,
+          polygonOffset: true,
+          polygonOffsetFactor: -1,
+          polygonOffsetUnits: -1,
+        })
+      );
+      swm.receiveShadow = true;
+      swm.userData.noOcclude = true;
+      this.root.add(swm);
     }
     if (rIdx.length) {
       const rg = new THREE.BufferGeometry();

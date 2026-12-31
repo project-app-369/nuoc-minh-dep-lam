@@ -40,21 +40,8 @@ export class DevPanel {
     st.textContent = CSS;
     document.head.append(st);
 
-    // 1) Công tắc Dev Mode ngay trên màn hình chính (#ready)
-    const ready = document.getElementById('ready');
-    if (ready && !document.getElementById('dev-switch-wrap')) {
-      const wrap = document.createElement('div');
-      wrap.id = 'dev-switch-wrap';
-      wrap.innerHTML = `
-        <button type="button" id="dev-home-toggle" class="dev-pill" aria-pressed="false">Dev Mode: Tắt</button>
-        <button type="button" id="dev-home-open" class="dev-ctrl-btn" hidden>Bảng Control Dev</button>
-      `;
-      ready.append(wrap);
-      this.homeToggle = wrap.querySelector('#dev-home-toggle');
-      this.homeOpen = wrap.querySelector('#dev-home-open');
-      this.homeToggle.onclick = () => this.toggle();
-      this.homeOpen.onclick = () => this.open(true);
-    }
+    // Dev mode tắt mặc định, chỉ bật/tắt trong Cài đặt (#dev_fps)
+    document.getElementById('dev-switch-wrap')?.remove();
 
     // 2) Nút mở Bảng Control Dev ở góc HUD khi đang chơi
     const hudBtn = this.hudBtn = document.createElement('button');
@@ -105,13 +92,13 @@ export class DevPanel {
 
   sync() {
     const on = this.isOn();
-    if (this.homeToggle) {
-      this.homeToggle.setAttribute('aria-pressed', String(on));
-      this.homeToggle.textContent = on ? 'Dev Mode: BẬT' : 'Dev Mode: Tắt';
-    }
-    if (this.homeOpen) this.homeOpen.hidden = !on;
+    const cb = document.getElementById('dev_fps');
+    if (cb) cb.checked = on;
     if (this.hudBtn) this.hudBtn.hidden = !on;
-    if (this.box && !this.box.hidden) this.render();
+    if (this.box && !this.box.hidden) {
+      if (!on) this.box.hidden = true;
+      else this.render();
+    }
   }
 
   open(show = true) {

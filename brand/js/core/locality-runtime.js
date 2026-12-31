@@ -27,6 +27,11 @@ import { ExpressionSystem } from './vn-expressions.js';
 import { CoreWeather } from './vn-weather.js';
 import { SpecialEventManager } from './vn-events.js';
 import { DevPanel } from './dev-panel.js';
+import { Nav } from '../nav.js';
+import { Crowd } from '../people.js';
+import { SPEC } from '../drive.js';
+import { Band } from '../nhac.js';
+import { Bumps } from '../vacham.js';
 import { Rides } from '../goi.js';
 import { Transit } from '../cong.js';
 import { Hitch } from '../quagiang.js';
@@ -128,10 +133,42 @@ export async function runLocality(env, plugin) {
   // Helper state for driving / crowd / UI
   G.vehicles = [];
   G.ride = null;
+  document.documentElement.dataset.ride = '';
   G.room = null;
   G.route = null;
   G.trip = null;
   G.perch = null;
+  G.nav = new Nav(W);
+  if (!W.lights) {
+    const jList = [];
+    for (const [k, pts] of W.cross || []) {
+      for (const [jx, jz] of pts) {
+        if (jList.some(q => Math.hypot(q.x - jx, q.z - jz) < 55)) continue;
+        jList.push({ id: jList.length, x: jx, z: jz, off: Math.abs(Math.round(jx * 7 + jz * 3)) % 24, arms: [] });
+        if (jList.length >= 24) break;
+      }
+      if (jList.length >= 24) break;
+    }
+    const ROUND = 24, T0 = 10, YEL = 2;
+    W.lights = {
+      list: jList,
+      near: jList,
+      asleep: false,
+      show(J, ph, t = G.t) {
+        const s = (t + (J?.off || 0)) % ROUND;
+        const g = ph ? T0 : T0;
+        const u = ph ? (s + T0 + YEL) % ROUND : s;
+        return u < g ? ['g', g - u] : u < g + YEL ? ['y', g + YEL - u] : ['r', ROUND - u];
+      },
+      ahead: () => null,
+      limit: () => 99,
+      foot: () => true,
+      crossing: () => null,
+      tick(dt, px, pz) {
+        this.near = this.list.filter(J => Math.abs(J.x - px) < 260 && Math.abs(J.z - pz) < 260);
+      },
+    };
+  }
   G.crowd = { list: [], locals: new Set(), obstacles: [], n: 18, rush: false, busy: 1 };
   let curSheet = null;
   let sky = null, expr = null;
@@ -198,9 +235,9 @@ export async function runLocality(env, plugin) {
     root.rotation.order = 'YXZ';
     scene.add(root);
     const v = {
-      kind, type, color, root, mesh: built,
-      x: me.x, y: me.y, z: me.z, a: me.a, v: 0, steer: 0, lean: 0, wheelAngle: 0,
-      spec: { quiet: type === 'evo' || type === 'dapdien' || type === 'vf3', max: kind === 'car' ? 19 : 16, accel: kind === 'car' ? 9 : 10 },
+      kind, type, color, root, mesh: built, lean: built.lean || root,
+      x: me.x, y: me.y, z: me.z, a: me.a, v: 0, steer: 0, tilt: 0, wheelAngle: 0,
+      spec: { ...SPEC[kind], quiet: type === 'evo' || type === 'dapdien' || type === 'vf3', max: kind === 'car' ? 19 : 16, accel: kind === 'car' ? 9 : 10 },
       open: kind === 'bike',
       pose: kind === 'bike' ? 'bike' : 'seat',
     };
@@ -235,13 +272,15 @@ export async function runLocality(env, plugin) {
     const pitch = -Math.atan2(hF - hB, 2.3);
     v.y = W.height(v.x, v.z) + (W.nearRoad(v.x, v.z, 0.5) ? 0.32 : 0.06);
     v.root.position.set(v.x, v.y, v.z);
-    v.root.rotation.set(clamp(pitch, -0.35, 0.35), v.a, v.lean || 0);
-    if (v.mesh?.wheels?.length) {
-      v.wheelAngle += (v.v * dt) / 0.32;
-      for (const w of v.mesh.wheels) w.rotation.x = v.wheelAngle;
+    v.root.rotation.order = 'YXZ';
+    v.root.rotation.set(clamp(pitch, -0.35, 0.35), v.a, v.tilt || 0);
+    const wheels = v.mesh?.wheels || v.wheels;
+    if (wheels?.length) {
+      v.wheelAngle = (v.wheelAngle || 0) + ((v.v || 0) * dt) / 0.32;
+      for (const w of wheels) w.rotation.x = v.wheelAngle;
     }
-    if (v.mesh?.fork) v.mesh.fork.rotation.y = v.steer * 0.45;
-    if (v.mesh?.lean) v.mesh.lean.rotation.z = v.lean || 0;
+    if (v.mesh?.fork) v.mesh.fork.rotation.y = (v.steer || 0) * 0.45;
+    if (v.mesh?.lean) v.mesh.lean.rotation.z = v.tilt || 0;
   }
 
   function resolveLifeObstacles(obj, pad = 0.5) {
@@ -717,28 +756,21 @@ export async function runLocality(env, plugin) {
   locAudio = plugin.createAudio ? plugin.createAudio(A) : null;
   specials = plugin.createSpecials ? plugin.createSpecials(A, W, scene) : null;
 
-  // Ambient NPC walkers around city center
-  const walkers = [];
-  const walkerLooks = [
-    { m: 'nu1', age: 'lon', f: 1, build: 'vua', ao: 'aolen', topC: '#c96f5f', botC: '#2a3340', scale: .95 },
-    { m: 'nam2', age: 'lon', f: 0, build: 'vua', ao: 'mangto', topC: '#4a5568', botC: '#232830', scale: .98 },
-    { m: 'nu4', age: 'lon', f: 1, build: 'gay', ao: 'colo', topC: '#e2d5bf', botC: '#3c4554', scale: .94 },
-    { m: 'nam5', age: 'lon', f: 0, build: 'vua', ao: 'phao', topC: '#2f6a5c', botC: '#262d36', scale: .99 },
-  ];
-  for (let i = 0; i < (coarse ? 6 : 12); i++) {
-    const lm = PLACES[i % Math.max(1, PLACES.length)] || { x: sp.x, z: sp.z };
-    const r0 = W.nearestRoad(lm.x, lm.z);
-    const look = walkerLooks[i % walkerLooks.length];
-    const doll = new Person(look, true);
-    const wx = r0.x + Math.cos(r0.a) * (r0.r.w * 0.5 + 1.0);
-    const wz = r0.z - Math.sin(r0.a) * (r0.r.w * 0.5 + 1.0);
-    if (!W.inWater(wx, wz) && Math.hypot(wx - me.x, wz - me.z) >= 16) {
-      doll.root.position.set(wx, W.height(wx, wz), wz);
-      scene.add(doll.root);
-      walkers.push({ p: doll, look, x: wx, z: wz, a: r0.a, sp: 1.0 + (i % 3) * 0.2, t: i * 1.3 });
-    }
-  }
-  G.crowd.list = walkers;
+  // Real traffic + pedestrians (Crowd), traffic bumps (Bumps), and background music (Band)
+  G.crowd = new Crowd(scene, W, G.nav, coarse ? 10 : 18, coarse ? 6 : 12, coarse, updateVehicleSlope, SPEC);
+  G.crowd.sky = sky;
+  G.bumps = new Bumps(A);
+  G.band = new Band(sound);
+  G.hooks = {
+    parked: G.vehicles,
+    board: mount,
+    lost: w => { if (G.follow === w) G.follow = null; },
+    scare: w => bubble(w, voice(w, 'Trời ơi, cẩn thận chút nha!')),
+    say: (w, s) => { if (G.mode === 'play') bubble(w, voice(w, s)); },
+    rev: () => {},
+    horn: v => { if (G.mode === 'play') sound.horn?.(v.kind); },
+  };
+  let prevJump = false, lawCooldown = 0;
 
   // Interactive proximity prompt button
   const promptBtn = document.createElement('button');
@@ -1369,7 +1401,7 @@ export async function runLocality(env, plugin) {
         v.v *= Math.pow(0.25, dt);
       }
       if (Math.abs(v.v) > 0.25) v.a -= steer * clamp(v.v / 5, -1, 1) * 1.9 * dt;
-      v.lean = v.kind === 'bike' ? clamp(-steer * Math.abs(v.v) * 0.032, -0.35, 0.35) : 0;
+      v.tilt = v.kind === 'bike' ? clamp(-steer * Math.abs(v.v) * 0.032, -0.35, 0.35) : 0;
       const nx = v.x + Math.sin(v.a) * v.v * dt;
       const nz = v.z + Math.cos(v.a) * v.v * dt;
       if (!W.inWater(nx, nz)) { v.x = nx; v.z = nz; }
@@ -1419,7 +1451,9 @@ export async function runLocality(env, plugin) {
       me.v = Math.hypot(vx, vz);
       if (me.v > 0.1) me.a = Math.atan2(vx, vz);
       const gH = W.height(me.x, me.z) + (W.nearRoad(me.x, me.z, 0.4) ? 0.32 : 0.02);
-      if (input.hit?.('Space') && !me.air) { me.vy = 4.6; me.air = true; }
+      const jumpHit = input.hit?.('Space') || (input.brake && !prevJump);
+      prevJump = !!input.brake;
+      if (jumpHit && !me.air) { me.vy = 4.6; me.air = true; }
       if (me.air) {
         me.vy -= 13 * dt;
         me.y += me.vy * dt;
@@ -1470,8 +1504,24 @@ export async function runLocality(env, plugin) {
       attr.needsUpdate = true;
     }
 
-    // Walkers idle sway
-    for (const wk of walkers) wk.p.update(dt, { v: 0 });
+    // Traffic, pedestrians, traffic lights & traffic law enforcement
+    W.lights?.tick?.(dt, me.x, me.z);
+    if (!G.room) {
+      G.crowd?.update?.(dt, me, cam, G.ride, G.hooks);
+      G.bumps?.tick?.(dt);
+    }
+    if ((lawCooldown = Math.max(0, lawCooldown - dt)) <= 0 && G.ride && G.mode === 'play') {
+      const kmh = Math.abs(G.ride.v || 0) * 3.6;
+      if (kmh > 54) {
+        lawCooldown = 14;
+        G.civic?.change?.(-2, 'Quá tốc độ đô thị (>50 km/h)');
+        toast('Quá tốc độ đô thị (>50 km/h)! (-2 điểm công dân)');
+      } else if (kmh > 22 && !W.nearRoad(G.ride.x, G.ride.z, 0.35)) {
+        lawCooldown = 14;
+        G.civic?.change?.(-2, 'Chạy xe lên vỉa hè/công viên');
+        toast('Không chạy xe lên vỉa hè! (-2 điểm công dân)');
+      }
+    }
     G.events?.tick(dt);
 
     // Core modules tick
@@ -1493,13 +1543,25 @@ export async function runLocality(env, plugin) {
     stars?.tick?.(dt, me);
     quests?.tick?.(dt, me);
     locAudio?.tick?.(dt, sky);
+    if (G.band) {
+      if (!G.band.song && G.mode === 'play') { G.band.play('ghe', 0); G.band.calm(true); }
+      G.band.tick(G.t, 12, !!G.room);
+    }
+    sound.skid?.(G.mode === 'play' && G.ride ? clamp((Math.abs(G.ride.steer || 0) - 0.5) * 1.2, 0, 1) * Math.min(1, Math.abs(G.ride.v || 0) / 8) : 0);
+    sound.update?.(
+      G.mode === 'play' && G.ride ? (G.ride.spec?.quiet ? 'dien' : G.ride.kind) : null,
+      Math.abs(G.ride?.v || 0),
+      Math.abs(input.gas || (input.boost ? 1 : Math.max(0, input.my || 0))),
+      G.room ? 0 : (G.mode === 'title' ? 0.35 : 0.25),
+      G.t
+    );
     W.update(G.t);
 
     // Evaluate contextual interaction prompt (passport stamp, venues, hitch, transit, street/everyday life, nearby person)
     let nearPerson = null;
     if (!G.ride) {
       let bd = 2.4;
-      const list = G.room ? (G.folk || []) : walkers;
+      const list = G.room ? (G.folk || []) : (G.crowd?.list || []);
       for (const wk of list) {
         if (!wk) continue;
         const d = Math.hypot((wk.x || 0) - me.x, (wk.z || 0) - me.z);
