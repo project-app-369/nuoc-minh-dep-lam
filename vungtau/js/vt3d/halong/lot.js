@@ -9,11 +9,13 @@ export function lot(name, station, offset, masses, clear, look) {
 
 // The 10 m grid otherwise pulls a triangle of hillside through each shop door.
 // Carry the road grade under the first bay only, keeping the sea and the hill behind it.
+const DEEP = [-12,-16,-20,-23];
 export function levelFronts({ x0, z0, nx, nz, step }, h, land) {
   const edits = new Map();
-  for (const [start,end] of [[994,1060],[1287,1399],[1681,1771],[2141,2159]]) {
-    for (let s=start;s<=end;s+=2) {
-      const f=frame(s), [x,z]=f.at(-16);
+  // The last two rows stand further back: forecourts level with the pavement in the photos of 19/5/2025.
+  for (const [start,end,offsets=[-16]] of [[994,1060],[1287,1399],[1681,1771],[2141,2159],[780,912,DEEP],[1985,2133,DEEP]]) {
+    for (let s=start;s<=end;s+=2) for (const o of offsets) {
+      const f=frame(s), [x,z]=f.at(o);
       const i=Math.round((x-x0)/step), j=Math.round((z-z0)/step);
       for (let a=i-1;a<=i+1;a++) for (let b=j-1;b<=j+1;b++) {
         if(a<0 || a>=nx || b<0 || b>=nz) continue;

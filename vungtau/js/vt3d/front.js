@@ -1,4 +1,4 @@
-import { tools } from './nhathovungtau/build.js';
+import { tools } from './tools.js';
 
 export const white = '#f5f4ef', ink = '#282931';
 export function front(kit) {

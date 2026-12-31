@@ -2,7 +2,7 @@
 // photos: stone base, eight curved window bands, recessed fan, pale cap.
 // Mapillary 664322786583837 only catches the side. Estimated floor heights,
 // side returns, bronze title reading and rear. Small tenant signs illegible.
-import { tools } from '../nhathovungtau/build.js';
+import { tools } from '../tools.js';
 
 export default (kit) => {
   const T = tools(kit, kit.site.turn),

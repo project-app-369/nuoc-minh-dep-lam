@@ -3,7 +3,7 @@
 // inpatient wings, gridded centre, pink ends, red letters, four low
 // pavilions, blue walk and round booth. Guessed rear, heights and gates.
 // Left out small notices and the date-dependent health authority line.
-import { tools } from '../nhathovungtau/build.js';
+import { tools } from '../tools.js';
 
 export default (kit) => {
   const T = tools(kit, kit.site.turn),

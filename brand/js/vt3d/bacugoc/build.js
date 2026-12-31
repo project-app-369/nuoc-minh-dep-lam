@@ -1,5 +1,5 @@
 // Mapillary 745648371452563. Ban công sắt, bạt sọc, kính xanh đối diện. Ước lượng chiều sâu và số ô cửa.
-import { tools } from '../nhathovungtau/build.js';
+import { tools } from '../tools.js';
 import plan, { glass } from './plan.js';
 export default kit => {
   const T = tools(kit, plan.turn), { box, panel, quad, at } = T;

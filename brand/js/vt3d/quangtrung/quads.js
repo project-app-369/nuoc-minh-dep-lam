@@ -1,5 +1,5 @@
 // Flat pieces: boxes with only the sides that can be seen, and pictures hung in the air.
-import { tools } from '../commercial.js';
+import { tools } from '../solids.js';
 import { soft } from './brush.js';
 export function quads(kit) {
   const { T, face } = tools(kit);

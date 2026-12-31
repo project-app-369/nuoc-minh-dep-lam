@@ -1,4 +1,4 @@
-import { tools } from './nhathovungtau/build.js';
+import { tools } from './tools.js';
 import { towers } from './towers.js';
 // What the plain apartment towers share: a picture made of rectangles, and faces chosen by their middle.
 export function block(kit) {

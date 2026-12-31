@@ -5,7 +5,7 @@
 // Estimated corner setbacks, floors, billboard sizes, barrier count and backs.
 // Small print, changing promotions and phone numbers omitted.
 import { logoCell } from '../logo.js';
-import { tools } from '../nhathovungtau/build.js';
+import { tools } from '../tools.js';
 
 export const logos = ['viettel-word-w', 'tgdd-full-w', 'bidv-full-w'];
 export default kit => {

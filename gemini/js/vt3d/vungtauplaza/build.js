@@ -4,7 +4,7 @@
 // round white columns, black lattice of TPBank; white grid block with open frames on the roof behind the red brick shop; unfinished white block with bare bars on the roof; post office.
 // Guessed: sizes of windows and bays, all backs, how far each shop sign runs, the wings of the post office.
 import { logoBoard } from '../logo.js';
-import { tools } from '../nhathovungtau/build.js';
+import { tools } from '../tools.js';
 import { towers } from '../towers.js';
 import { RINGS } from './plan.js';
 

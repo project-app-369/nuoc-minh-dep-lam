@@ -1,6 +1,6 @@
 // Mapillary 681000628099960. Bảng đá đen bên trái lối vào, nhà kem mái đỏ,
 // trụ có chụp sẫm. Ước lượng chiều cao và đoạn tường khuất sau góc đường.
-import { tools } from '../nhathovungtau/build.js';
+import { tools } from '../tools.js';
 
 export default kit => {
   const T = tools(kit,kit.site.turn), {box, panel, at, land} = T;

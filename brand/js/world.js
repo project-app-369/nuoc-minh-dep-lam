@@ -25,7 +25,6 @@ import { dressWard, oldTown } from './phuong.js';
 import { hang } from './co.js';
 import { vt3dPlants, VT_PALMS, VT_TREES } from './vt3d-plants.js';
 import { vt3dVehicles } from './vt3d-vehicles.js';
-import { vtClearedPoly, vtClearedBox } from './vt3d-bridge.js';
 import { paveYards } from './nen.js';
 import { apron, begin } from './bacthem.js';
 import { inGate, aside } from './truong.js';
@@ -46,7 +45,7 @@ const AREA = { beach: '#e6c78e', sand: '#e6c78e', park: '#7f9d4c', garden: '#7f9
 
 const TRADE = [['Thời trang', 'Nhà thuốc', 'Hoa tươi', 'Sửa xe', 'Giặt ủi', 'Điện thoại', 'Văn phòng phẩm', 'May đo', 'Quà lưu niệm', 'Mắt kính', 'Điện máy', 'Tiệm vàng'], ['Cà phê', 'Cơm gia đình', 'Hải sản tươi', 'Bún, phở', 'Trà sữa', 'Ốc đêm', 'Bánh mì', 'Kem, chè', 'Lẩu, nướng', 'Nước mía', 'Quán nhậu', 'Cơm tấm'], ['Dịch vụ'], ['Nhà nghỉ', 'Khách sạn', 'Phòng cho thuê', 'Homestay', 'Nhà nghỉ gia đình']];
 export class World {
-  constructor(base, roads) {
+  constructor(base, roads, vt3dManifest = []) {
     const g = this.g = base[0]; this.x0 = g.x; this.z0 = g.z; this.x1 = g.x + g.nrx * g.r; this.z1 = g.z + g.nrz * g.r;
     this.H = new Float32Array(g.nx * g.nz); for (let j = 0; j < g.nz; j++) { const r = base[1 + j].h; for (let i = 0; i < g.nx; i++) this.H[j * g.nx + i] = r[i] / 10; }
     fillHoMay(this); stationPads(this); parkPads(this);
@@ -58,6 +57,33 @@ export class World {
     const { names, kinds } = roads[0]; this.roads = roads.slice(1).map((r, id) => { let x = r[5], z = r[6]; const pts = [[x / 10, z / 10]]; for (let i = 7; i < r.length; i += 2) { x += r[i]; z += r[i + 1]; pts.push([x / 10, z / 10]); } return { id, k: kinds[r[0]], w: r[1] / 10, o: r[2] & 1, br: r[2] >> 1, sw: r[3] / 10, n: names[r[4]], pts }; });
     this.roads.push({ id: this.roads.length, k: 'path', w: 2.2, o: 0, br: 0, sw: 0, n: 'Lối đá ra Hòn Bà', pts: REEF }); layShore(this);
     this.indexRoads(); evenStreets(this, FOOT); coastWalls(this);
+    this.vt3dManifest = Array.isArray(vt3dManifest) ? vt3dManifest : [];
+    this._vtGrid = new Map();
+    for (const s of this.vt3dManifest) {
+      const rings = s.rings || [], boxes = s.boxes || [];
+      for (let i = 0; i < rings.length; i++) {
+        const ring = rings[i], box = boxes[i];
+        if (!ring || !box) continue;
+        const entry = { box, ring };
+        const gx0 = Math.floor(box[0] / 64), gx1 = Math.floor(box[1] / 64);
+        const gz0 = Math.floor(box[2] / 64), gz1 = Math.floor(box[3] / 64);
+        for (let gx = gx0; gx <= gx1; gx++) for (let gz = gz0; gz <= gz1; gz++) {
+          const k = gx * 100003 + gz;
+          let arr = this._vtGrid.get(k);
+          if (!arr) { arr = []; this._vtGrid.set(k, arr); }
+          arr.push(entry);
+        }
+      }
+    }
+  }
+  vt3dTaken(x, z) {
+    if (!this._vtGrid.size) return false;
+    const arr = this._vtGrid.get(Math.floor(x / 64) * 100003 + Math.floor(z / 64));
+    if (!arr) return false;
+    for (const { box, ring } of arr) {
+      if (x >= box[0] && x <= box[1] && z >= box[2] && z <= box[3] && inside(ring, x, z)) return true;
+    }
+    return false;
   }
 
   // Same triangles as the drawn ground, so wheels and feet touch what you see.
@@ -210,6 +236,7 @@ export class World {
 
   // ---------- houses ----------
   house(ch, x, z, w, d, a, code, full, part) { // a real footprint; wide ones in the dense streets are rows of narrow town houses
+    if (!part && this.vt3dTaken(x, z)) return;
     let n = code & 15; if (this.cable && z < -770) n = this.cable.under(n, x, z, this.height(x, z), Math.max(w, d) / 2); const roofC = code >> 4, R = rng((x * 73 | 0) ^ (z * 179 | 0)), pick = q => q[R() * q.length | 0], fx = Math.sin(a), fz = Math.cos(a), rx = fz, rz = -fx, P = (u, y, v) => [x + rx * u + fx * v, y, z + rz * u + fz * v], W = w / 2, D = d / 2;
     if (full && !part && w > 7.6 && d > 6 && n < 7 && this.coverAt(x, z)[0] === 0) { const k = Math.min(9, Math.round(w / (4.3 + R() * 1.4))), u = w / k; for (let i = 0; i < k; i++) { const o = -W + u * (i + .5), m = n + (R() < .16 ? 1 : 0); this.house(ch, x + rx * o, z + rz * o, u - .02, d, a, m + (roofC << 4), true, true); } return; }
     const q0 = P(-W, 0, D), q1 = P(W, 0, -D), gd = (u, v) => { const q = P(u, 0, v); return this.height(q[0], q[2]); }, hs = [-1, -.5, 0, .5, 1].map(e => { const q = P(e * W, 0, D + .5); return Math.max(gd(e * W, D + .1), gd(e * W, D + 1.3), gd(e * W, D + .5) + this.up(q[0], q[2])); }), h0 = Math.max(...hs), h1 = Math.max(gd(-W, -D), gd(W, -D)), up = this.hill(x + fx * D, z + fz * D), hi = Math.max(h0, up ? Math.min(h1, h0 + .9) : h0, h1 - n * 3.4 + 2.6) + (up ? .34 : this.sill(x + fx * (D + .4), z + fz * (D + .4))), y0 = Math.min(...hs, gd(-W, -D), gd(W, -D)) - .5, fh = 3.4, /* the floor lies above the street all along the front, so on a hill the house stands on a plinth and the door is never buried */ top = hi + n * fh, col = pick(WALL), bare = pick(FLAT).map(v => Math.min(1, v * 1.2)), side = R() < .55 ? col : bare, bays = Math.max(1, Math.round(w / 3.1)), front = pick(['door', 'window', 'iron', 'door', 'glass', 'shutter']), T = R(), S = full ? ch.far : ch.lod, V = k => new View(S, LAYER[k]), G = V('plain'), deep = Math.max(1, Math.round(d / 4.5));
@@ -240,6 +267,7 @@ export class World {
     if (b.sc) return schoolHouse(this, ch, b, full);
     const Q = pairs(b, 4); if (Q.length < 3) return; let hi = -1e9, lo = 1e9, cx = 0, cz = 0, area = 0;
     for (let i = 0; i < Q.length; i++) { const p = Q[i], q = Q[(i + 1) % Q.length], h = this.height(p[0], p[1]); hi = Math.max(hi, h); lo = Math.min(lo, h); cx += p[0] / Q.length; cz += p[1] / Q.length; area += (p[0] * q[1] - q[0] * p[1]) / 2; }
+    if (this.vt3dTaken(cx, cz)) return;
     for (let i = 0; i < Q.length; i++) { const p = Q[i], q = Q[(i + 1) % Q.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]), m = Math.floor(l / 4); for (let k = 1; k < m; k++) hi = Math.max(hi, this.height(p[0] + (q[0] - p[0]) * k / m, p[1] + (q[1] - p[1]) * k / m)); } if (this.hill(cx, cz)) hi += .34; else { let bd = 1e9, e = null; for (let i = 0; i < Q.length; i++) { const p = Q[i], q = Q[(i + 1) % Q.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (l < 3) continue; const r = this.nearestRoad((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, true), d = r ? r.d - r.r.w / 2 - Math.min(l, 12) * .1 : 1e8; if (d < bd) { bd = d; e = [p, q, l]; } } if (e) { const [p, q, l] = e, s = area > 0 ? 1 : -1, ox = (q[1] - p[1]) / l * s, oz = (p[0] - q[0]) / l * s; let f = -1e9; for (let k = 0; k <= 8; k++) { const x = p[0] + (q[0] - p[0]) * k / 8 + ox * .6, z = p[1] + (q[1] - p[1]) * k / 8 + oz * .6; f = Math.max(f, this.height(x, z) + this.up(x, z)); } hi = Math.max(f, hi - 2.2) + this.sill((p[0] + q[0]) / 2, (p[1] + q[1]) / 2); } else hi += .15; } const LK = lookAt(cx, cz, b[1]), R = rng((cx * 73 | 0) ^ (cz * 179 | 0)), pick = q => q[R() * q.length | 0], fh = 3.4, f = Math.max(1, b[0]), top = hi + f * fh, big = area > 700 || f >= 8, col = LK?.col ? rgb(LK.col) : big ? pick([WALL[2], WALL[8], WALL[10], WALL[5], WALL[0]]) : pick(WALL), ty = b[3], RC = LK?.roof ?? b[2], shed = ty === 2, st = LK?.st ? LK.st : shed ? 'side' : f >= 9 ? pick(['tower', 'tower', 'glass']) : big ? pick(['glass', 'window', 'window']) : pick(['window', 'shutter', 'door', 'window']), sh = shed ? 'side' : area < 420 && hi < 60 && this.nearShop(Q[0][0], Q[0][1]) ? pick(['shop', 'open']) : pick(['door', 'window']), n = this.cable && cz < -770 ? this.cable.under(Math.max(1, Math.round(f)), cx, cz, hi, Math.sqrt(Math.abs(area)) * .6) : Math.max(1, Math.round(f)), tiled = ty > 2 || RC === 1 || (!RC && !shed && n < 3 && area < 500 && R() < .4), sheet = !tiled && (shed || RC > 1 || (area < 600 && n < 4 && R() < .6)), roof = RC === 2 ? rgb('#4f7fb0') : RC === 3 ? rgb('#5b8a72') : RC === 4 ? rgb('#6e6a66') : tiled ? pick(TILE) : sheet ? pick(SHEET) : pick(FLAT), S = full ? ch.far : ch.lod, V = k => new View(S, LAYER[k]), G = V('plain'), F = V(st), D = V(sh), homes = !ty && !b[1] && !LK && f < 7 && area < 2600;
     let long = -1; if (full && !homes) { let bd = 1e9; for (let i = 0; i < Q.length; i++) { const p = Q[i], q = Q[(i + 1) % Q.length]; if (Math.hypot(q[0] - p[0], q[1] - p[1]) < 6) continue; const r = this.nearestRoad((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, true); if (r && r.d < bd) { bd = r.d; long = i; } } } // the side towards the street carries the flag
     const flat = !(Q.length === 4 && n < 4 && (tiled || sheet));
@@ -449,7 +477,7 @@ export class World {
   }
   chunk(k) {
     const i = Math.floor(k / 1000), j = k % 1000, x0 = this.x0 + i * CHUNK, z0 = this.z0 + j * CHUNK, rk = Math.floor(i * CHUNK / this.g.r) + '_' + Math.floor(j * CHUNK / this.g.r), region = this.regions.get(rk); if (region?.state !== 'ready') return null;
-    const d0 = region.by.get(k) || { b: [], h: [] }, d = { b: d0.b.filter(b => { let x = 0, z = 0, n = 0; for (let i = 4; i < b.length - 1; i += 2) { x += b[i]; z += b[i + 1]; n++; } x /= n * 10; z /= n * 10; return !drawn(x, z) && !inRing(x, z) && !inSchool(x, z) && !cleared(x, z) && !gone(x, z) && !vtClearedPoly(b); }), h: [] }; for (let i = 0; i < d0.h.length; i += 6) if (!inRing(d0.h[i] / 10, d0.h[i + 1] / 10) && !drawn(d0.h[i] / 10, d0.h[i + 1] / 10) && !inSchool(d0.h[i] / 10, d0.h[i + 1] / 10) && !cleared(d0.h[i] / 10, d0.h[i + 1] / 10) && !vtClearedBox(d0.h[i] / 10, d0.h[i + 1] / 10, d0.h[i + 2] / 10, d0.h[i + 3] / 10, d0.h[i + 4] / 100)) d.h.push(...d0.h.slice(i, i + 6)); { const t = tidy(this, k, d); d.b = t.b; d.h = t.h; } d.b.push(...schoolsOf(this, k)?.b || []); const ch = { k, x0, z0, x: x0 + CHUNK / 2, z: z0 + CHUNK / 2, region, b: d.b, h: d.h, keys: new Set(), inst: [], names: [], stage: 0 }; this.chunks.set(k, ch); return ch;
+    const d0 = region.by.get(k) || { b: [], h: [] }, d = { b: d0.b.filter(b => { let x = 0, z = 0, n = 0; for (let i = 4; i < b.length - 1; i += 2) { x += b[i]; z += b[i + 1]; n++; } x /= n * 10; z /= n * 10; return !drawn(x, z) && !inRing(x, z) && !inSchool(x, z) && !cleared(x, z) && !gone(x, z); }), h: [] }; for (let i = 0; i < d0.h.length; i += 6) if (!inRing(d0.h[i] / 10, d0.h[i + 1] / 10) && !drawn(d0.h[i] / 10, d0.h[i + 1] / 10) && !inSchool(d0.h[i] / 10, d0.h[i + 1] / 10) && !cleared(d0.h[i] / 10, d0.h[i + 1] / 10)) d.h.push(...d0.h.slice(i, i + 6)); { const t = tidy(this, k, d); d.b = t.b; d.h = t.h; } d.b.push(...schoolsOf(this, k)?.b || []); const ch = { k, x0, z0, x: x0 + CHUNK / 2, z: z0 + CHUNK / 2, region, b: d.b, h: d.h, keys: new Set(), inst: [], names: [], stage: 0 }; this.chunks.set(k, ch); return ch;
   }
   mesh(ch, g, mat, cast) { if (g.empty) return null; const m = new THREE.Mesh(g.build(), mat); m.castShadow = cast; m.receiveShadow = true; m.matrixAutoUpdate = false; this.root.add(m); return m; }
   stage1(ch) { ch.lod = new Geo(); ch.road = new Geo(); for (let i = 0, h = ch.h; i < h.length; i += 6) this.house(ch, h[i] / 10, h[i + 1] / 10, h[i + 2] / 10, h[i + 3] / 10, h[i + 4] / 100, h[i + 5], false); for (const b of ch.b) this.building(ch, b, false); this.streets(ch); ch.mLod = this.mesh(ch, ch.lod, this.mat, false); ch.mRoad = this.mesh(ch, ch.road, this.roadMat, false); ch.lod = ch.road = null; this.forest(ch); ch.stage = 1; }

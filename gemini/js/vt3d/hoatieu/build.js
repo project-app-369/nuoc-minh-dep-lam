@@ -1,6 +1,6 @@
 // 543086518586166: biển tròn, cổng mở. 1497225964293973: mái ngói và đài kính.
 // Chiều cao và chiều sâu ước theo ảnh, phần chân tháp khuất sau mái.
-import { tools } from '../nhathovungtau/build.js';
+import { tools } from '../tools.js';
 
 export default kit => {
   const { root, box, cyl, loft, panel, stop } = tools(kit, kit.site.turn);

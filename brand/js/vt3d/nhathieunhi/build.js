@@ -3,7 +3,7 @@
 // name in letters on the roof and a small green spire; the three-storey block with a wavy roof; blue shed beside the pool; boards TAEKWONDO, NÓI KHÔNG VỚI
 // RÁC THẢI NHỰA (Mobifone) and the big blue board at the corner of Nguyễn Du. Hall and board measured from two photographs each; they meet the map's outline.
 // Guessed: sides and backs, storey heights to about a metre. Phone numbers and the portrait on the balcony are left out.
-import { tools } from '../commercial.js';
+import { tools } from '../solids.js';
 import { painter } from '../quangtrung/brush.js';
 import { quads } from '../quangtrung/quads.js';
 import { spot } from '../quangtrung/fronts-plan.js';

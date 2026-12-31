@@ -7,9 +7,11 @@ export const logos = ['scb-full-c','scb-full-w'];
 import { F } from './plan.js';
 
 export default kit => {
-  const T = front(kit), { root, box, panel, at, beam, rail } = T, small = kit.small, fine = { fine: true }, [X,Z] = kit.site.at, navy = '#1e2a54', deep = '#1b2a70';
-  const face = ([[a,b],[c,d]],f) => { const L = Math.hypot(c-a,d-b); at((a+c)/2-X,0,(b+d)/2-Z,Math.atan2(b-d,c-a),() => f(-L/2,L/2)); };
-  for (const { ring, h, wall, roof } of kit.site.houses) { const p = []; for (let i=0;i<ring.length;i+=2) p.push([ring[i]-X,ring[i+1]-Z]); T.plan(p,-.6,h-.2,wall); T.plan(p,h-.2,h,roof); }
+  const T = front(kit);
+  const { root, box, panel, face, at, beam, rail } = T;
+  const small = kit.small, fine = { fine: true }, [X,Z] = kit.site.at;
+  const navy = '#1e2a54', deep = '#1b2a70';
+  T.buildHouses();
   const put = (l,r,b,t,z,cell,glow = .7,more) => panel(l,r,b,t,z,'#ffffff',{ cell, glow, ...more });
   // 576346718851932, biển trắng xanh nhìn từ phía bắc.
   const logo = (g,x,y,r,col) => {
