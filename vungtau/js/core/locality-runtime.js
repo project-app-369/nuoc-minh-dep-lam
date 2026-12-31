@@ -118,7 +118,8 @@ export async function runLocality(env, plugin) {
     me.z = spawnRoad.z + Math.cos(spawnRoad.a + Math.PI / 2) * (spawnRoad.r.w * 0.5 + 1.2);
     if (W.inWater(me.x, me.z)) { me.x = sp.x; me.z = sp.z; }
   }
-  W.resolve(me, 0.5);
+  const safeSp = W.findSafeSpot(me.x, me.z, 0.75);
+  me.x = safeSp.x; me.z = safeSp.z;
   me.y = W.height(me.x, me.z);
   me.a = sp.a ?? 0;
   cam.yaw = me.a;
@@ -426,7 +427,7 @@ export async function runLocality(env, plugin) {
     stopRoute: () => stopRoute(),
     stopGo: () => {},
     openMap: on => toggleMap(on),
-    pickMap: () => toggleMap(true),
+    pickMap: o => openPickMap(o),
     fade: async (title, fn) => {
       if (typeof title === 'function') { await title(); return; }
       await fn?.();
@@ -964,6 +965,15 @@ export async function runLocality(env, plugin) {
   function toggleMap(open) {
     if (!mapEl) return;
     closeSheets();
+    if (!open && M.ask) {
+      const q = M.ask;
+      M.ask = null;
+      mapEl.classList.remove('asking');
+      const askTop = document.getElementById('asktop');
+      if (askTop) askTop.hidden = true;
+      if (!M.said) q.no?.();
+      M.said = 0;
+    }
     mapEl.hidden = !open;
     if (open && promptBtn) promptBtn.hidden = true;
     G.mode = open ? 'map' : 'play';
@@ -977,19 +987,58 @@ export async function runLocality(env, plugin) {
       drawCityMap();
     }
   }
+  function openPickMap(o) {
+    if (!o) { toggleMap(true); return; }
+    toggleMap(true);
+    if (G.mode !== 'map') { o.no?.(); return; }
+    M.ask = o; M.said = 0; M.kind = null;
+    mapEl.classList.add('asking');
+    const askTop = document.getElementById('asktop');
+    if (askTop) {
+      askTop.hidden = false;
+      const b = askTop.querySelector('b'); if (b) b.textContent = o.title || 'Chọn điểm';
+      const spEl = askTop.querySelector('span'); if (spEl) spEl.textContent = o.sub || '';
+    }
+    const goAsk = document.getElementById('goask');
+    if (goAsk) {
+      goAsk.textContent = o.btn || 'Chọn điểm này';
+      goAsk.onclick = () => {
+        const q = M.ask, p = M.pick;
+        if (!q || !p) { toast('Hãy chạm chọn một điểm trên bản đồ trước nhé'); return; }
+        M.said = 1;
+        toggleMap(false);
+        q.ok?.(p);
+      };
+    }
+    if (o.now) {
+      M.x = o.now.x; M.z = o.now.z; M.k = 0.35;
+      M.pick = o.now;
+      if (destEl) destEl.hidden = false;
+    }
+    drawCityMap();
+  }
   function teleportTo(p) {
     if (!p) return;
-    if (W.inWater(p.x, p.z)) { toast('Không thể đến ngay giữa mặt nước!'); return; }
     const dist = Math.hypot(p.x - me.x, p.z - me.z);
     if (!hasPremium(store) && dist >= 120) {
       toast('Đến ngay (>120 m) dành cho Premium — bạn dùng Chỉ đường hoặc Tự đi tới nhé!');
       return;
     }
-    me.x = p.x; me.z = p.z;
-    me.y = W.height(p.x, p.z) + (W.nearRoad(p.x, p.z, 0.4) ? 0.32 : 0.02);
-    if (G.ride) { G.ride.x = p.x; G.ride.z = p.z; G.ride.y = me.y; G.ride.v = 0; }
+    const pad = G.ride ? (G.ride.kind === 'car' ? 1.25 : 0.85) : 0.75;
+    const safe = W.findSafeSpot(p.x, p.z, pad);
+    me.x = safe.x; me.z = safe.z;
+    me.y = W.height(safe.x, safe.z) + (W.nearRoad(safe.x, safe.z, 0.4) ? 0.32 : 0.02);
+    me.v = 0; me.vy = 0; me.air = false;
+    const dx = p.x - safe.x, dz = p.z - safe.z;
+    if (Math.hypot(dx, dz) > 0.5) {
+      me.a = cam.yaw = Math.atan2(dx, dz);
+    }
+    if (G.ride) {
+      G.ride.x = safe.x; G.ride.z = safe.z; G.ride.y = me.y; G.ride.a = me.a; G.ride.v = 0;
+      updateVehicleSlope(G.ride, 0);
+    }
     toggleMap(false);
-    toast(`Đã tới ${p.n}!`);
+    toast(safe.clipped ? `Khu vực ${p.n} đang ở vùng mở rộng — đã đưa bạn tới điểm gần nhất!` : `Đã tới ${p.n}!`);
   }
 
   if (mapX) mapX.onclick = () => toggleMap(false);
@@ -1070,6 +1119,16 @@ export async function runLocality(env, plugin) {
         const sx = e.clientX - r.left, sy = e.clientY - r.top;
         const wx = M.x + (sx - mapC.clientWidth / 2) / M.k;
         const wz = M.z + (sy - mapC.clientHeight / 2) / M.k;
+        if (M.ask) {
+          if (W.inWater(wx, wz)) { toast('Chỗ này là mặt nước, hãy chọn điểm trên đất liền nhé'); return; }
+          const snapped = M.ask.snap ? M.ask.snap({ x: wx, z: wz }) : { x: wx, z: wz, n: W.roadNameAt(wx, wz, 28) || 'Điểm đã chọn' };
+          if (snapped) {
+            M.pick = snapped;
+            if (destEl) { destEl.hidden = false; const b = destEl.querySelector('b'); if (b) b.textContent = snapped.n || 'Nhà của bạn'; }
+            drawCityMap();
+          }
+          return;
+        }
         let best = null, bd = 26 / M.k;
         for (const p of getAllMapItems()) {
           if (M.kind && p.c !== M.kind) continue;

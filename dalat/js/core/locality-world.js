@@ -213,6 +213,9 @@ export class LocalityWorld {
     }
     return false;
   }
+  lane(x, z, m = 0) {
+    return this.nearRoad(x, z, m);
+  }
   roadNameAt(x, z, maxDist = 20) {
     const arr = this.roadGrid.get(this.ck(x, z));
     if (!arr) return '';
@@ -257,7 +260,12 @@ export class LocalityWorld {
     this.posts.push(id);
     return id;
   }
-  unpost(postOrId) {
+  unpost(postOrId, z) {
+    if (typeof postOrId === 'number' && typeof z === 'number') {
+      const i = this.posts.findIndex(p => Math.abs(p.x - postOrId) < 0.05 && Math.abs(p.z - z) < 0.05);
+      if (i >= 0) this.posts.splice(i, 1);
+      return;
+    }
     const i = this.posts.indexOf(postOrId);
     if (i >= 0) this.posts.splice(i, 1);
   }
@@ -292,8 +300,57 @@ export class LocalityWorld {
     }
     for (const po of this.posts) {
       const dx = p.x - po.x, dz = p.z - po.z, d = Math.hypot(dx, dz), lim = po.r + rad;
-      if (d < lim && d > 0.001) { p.x = po.x + dx / d * lim; p.z = po.z + dz / d * lim; }
+      if (d < lim) {
+        if (d > 0.001) { p.x = po.x + dx / d * lim; p.z = po.z + dz / d * lim; }
+        else { p.z = po.z + lim; }
+      }
     }
+  }
+  inPost(x, z, rad = 0.7) {
+    for (const po of this.posts) {
+      if (Math.hypot(x - po.x, z - po.z) < po.r + rad) return true;
+    }
+    return false;
+  }
+  findSafeSpot(tx, tz, rad = 0.75) {
+    const cx = clamp(tx, this.bounds.x0 + 40, this.bounds.x1 - 40);
+    const cz = clamp(tz, this.bounds.z0 + 40, this.bounds.z1 - 40);
+    const clipped = Math.hypot(cx - tx, cz - tz) > 5;
+    const isOk = (x, z) => !this.inWater(x, z) && !this.inBuilding(x, z, rad) && !this.inPost(x, z, rad);
+
+    // 1) Nếu điểm đích (đã clamp) an toàn và không phải ngoài biên, kiểm tra đường gần đó hoặc đứng trực tiếp
+    if (!clipped && isOk(cx, cz)) {
+      return { x: cx, z: cz, clipped: false };
+    }
+    // 2) Quét theo vòng tròn để tìm mặt đường hoặc mặt đất an toàn gần điểm đích nhất
+    const radii = [6, 12, 18, 26, 36, 48, 64, 84, 110];
+    let best = null, bestScore = 1e9;
+    for (const R of radii) {
+      for (let i = 0; i < 16; i++) {
+        const a = (i / 16) * Math.PI * 2;
+        const qx = clamp(cx + Math.sin(a) * R, this.bounds.x0 + 40, this.bounds.x1 - 40);
+        const qz = clamp(cz + Math.cos(a) * R, this.bounds.z0 + 40, this.bounds.z1 - 40);
+        if (isOk(qx, qz)) {
+          const d = Math.hypot(qx - cx, qz - cz);
+          const onRoad = this.nearRoad(qx, qz, 1.5) ? 0 : 12;
+          const sc = d + onRoad;
+          if (sc < bestScore) { bestScore = sc; best = { x: qx, z: qz, clipped }; }
+        }
+      }
+      if (best) break;
+    }
+    // 3) Fallback sang đoạn đường gần nhất trong world
+    if (!best) {
+      const rd = this.nearestRoad(cx, cz);
+      if (rd) {
+        const pt = { x: rd.x, z: rd.z };
+        this.resolve(pt, rad);
+        if (!this.inWater(pt.x, pt.z)) best = { x: pt.x, z: pt.z, clipped };
+      }
+    }
+    if (!best) best = { x: cx, z: cz, clipped };
+    this.resolve(best, rad);
+    return best;
   }
   spot(x, z, r = 1.6, fn = () => {}) {
     this.sites.push({ x, z, r, fn });

@@ -34,7 +34,7 @@ export class Transit {
     return { x: r.x - uz * q * e, z: r.z + ux * q * e, a: e > 0 ? r.a : r.a + Math.PI, r: r.r, rx: r.x, rz: r.z, n: r.r.n };
   }
   cross(s) { // the nearest street with another name
-    let b = '', bd = 140; for (const r of this.A.G.world.roads) if (r.n && r.n !== s.r.n && !/^\d/.test(r.n)) for (const [x, z] of r.pts) { const d = Math.abs(x - s.rx) + Math.abs(z - s.rz); if (d < bd) { bd = d; b = r.n; } } return b;
+    let b = '', bd = 140; for (const r of this.A.G.world.roads) if (r.n && r.n !== s.r.n && !/^\d/.test(r.n)) { if (r.pts) { for (const [x, z] of r.pts) { const d = Math.abs(x - s.rx) + Math.abs(z - s.rz); if (d < bd) { bd = d; b = r.n; } } } else if (r.p) { for (let i = 0; i < r.p.length - 1; i += 2) { const d = Math.abs(r.p[i] - s.rx) + Math.abs(r.p[i + 1] - s.rz); if (d < bd) { bd = d; b = r.n; } } } } return b;
   }
   get stops() {
     if (this.S) return this.S; const S = [], near = s => { let b = null, bd = 170; for (const p of this.A.places) { if (p.c === 'truong' || p.c === 'mua' || p.c === 'an') continue; const q = p.at ? { x: p.at[6], z: p.at[7] } : p, d = D(q, s); if (d < bd) { bd = d; b = p; } } return b; };
