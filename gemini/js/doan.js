@@ -12,12 +12,12 @@ const [TEAL, GREEN, DARK, YELLOW] = TEAMS, ORANGE = { top: '#ee5a2c', hat: '#ee5
 export const RIDE = .17, SHIP = .15; // of a hundred motorbikes: 17 carry passengers for an app, 15 deliver (our own choice)
 export const SHIPPERS = [[ORANGE, 42], [GREEN, 40], [TEAL, 9], [YELLOW, 6], [DARK, 3]]; // two big ones share the food deliveries of the country, the others are small
 // how often each kind comes by, out of about a hundred; the last ones are the kinds the game had before
-const TWO = [['so1', 13], ['so2', 8], ['so3', 6], ['so4', 5], ['so5', 3], ['con1', 6], ['con2', 4], ['ga1', 11], ['ga2', 7], ['ga3', 4], ['ga4', 4], ['ga5', 3], ['ga6', 4], ['ga7', 4], ['ga8', 2], ['ga9', 1.5], ['dien1', 6], ['mui', .8], ['thap', .7], ['tai', 1.5], ['evo', 7], ['dapdien', 4], ['cub', 2], ['so', 3], ['ga', 2], ['con', 1]];
-const FOUR = [['sedan', 13], ['sang', 5], ['hat', 10], ['lai', 11], ['bay', 6], ['gam', 11], ['bayg', 7], ['tai2', 8], ['gd', 5], ['cho', 6], ['taxi', 5], ['vf3', 7], ['vf8', 6], ['taxidien', 7], ['nho', 2], ['suv', 2], ['xedien', 4], ['xichlo', 5], ['bagac', 3]];
+const TWO = [['so1', 13], ['so2', 8], ['so3', 6], ['so4', 5], ['so5', 3], ['con1', 6], ['con2', 4], ['rai', 2], ['ga1', 11], ['ga2', 7], ['ga3', 4], ['ga4', 4], ['ga5', 3], ['ga6', 4], ['ga7', 4], ['ga8', 2], ['ga9', 1.5], ['dien1', 5], ['kla', 3], ['lib', 2], ['mui', .8], ['thap', .7], ['gn', 1], ['tai', 1.5], ['evo', 7], ['dapdien', 4], ['cub', 2], ['so', 3], ['ga', 2], ['con', 1]];
+const FOUR = [['sedan', 13], ['sang', 5], ['hat', 10], ['lai', 11], ['bay', 6], ['gam', 11], ['bayg', 7], ['tai2', 8], ['gd', 5], ['cho', 5], ['xl', 5], ['vf5', 8], ['xanh', 6], ['taxi', 5], ['vf3', 7], ['vf8', 6], ['taxidien', 7], ['nho', 2], ['suv', 2], ['xedien', 4], ['xichlo', 5], ['bagac', 3]];
 const OLD = ['#c8232c', '#2c5da8', '#e9e6de', '#1f9d63', '#3f7f6b', '#f0a31f', '#16a3b3'], MAY = new Set(['so1', 'so2', 'so4', 'tai', 'so', 'cub']);
 export function choose(bike, wide) { // { kind, c, T: whose colours, job: 'khach' | 'giao' | '', load }
   if (bike) {
-    const q = Math.random(), job = q < RIDE ? 'khach' : q < RIDE + SHIP ? 'giao' : ''; if (job) { const T = job === 'khach' ? team() : draw(SHIPPERS), kind = T === TEAL ? pick(['evo', 'evo', 'dien1']) : pick(['so1', 'so1', 'so2', 'so2', 'so3', 'ga1', 'ga1', 'ga2', 'ga6', 'con2']); return { kind, c: T === ORANGE ? pick(PAINT2) : T.bike, T, job }; }
+    const q = Math.random(), job = q < RIDE ? 'khach' : q < RIDE + SHIP ? 'giao' : ''; if (job) { const T = job === 'khach' ? team() : draw(SHIPPERS), kind = T === TEAL ? pick(['evo', 'evo', 'dien1', 'kla']) : pick(['so1', 'so1', 'so2', 'so2', 'so3', 'ga1', 'ga1', 'ga2', 'ga6', 'con2']); return { kind, c: T === ORANGE ? pick(PAINT2) : T.bike, T, job }; }
     const kind = draw(TWO); return { kind, c: OLD_K.has(kind) ? pick(OLD) : pick(PAINT2), T: null, job: '', load: MAY.has(kind) && Math.random() < .28 ? pick(LOAD) : '' };
   }
   if (wide >= 7 && Math.random() < (wide >= 9 ? .3 : .17)) { const kind = pick(wide >= 9 ? ['tai', 'tai', 'khach', 'khach', 'ben', 'bus'] : ['tai', 'khach']); return { kind, c: pick(HUES[kind]), T: null, big: 1 }; }

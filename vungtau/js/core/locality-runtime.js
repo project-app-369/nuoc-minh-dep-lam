@@ -19,6 +19,7 @@ import { Drone } from '../drone.js';
 import { Eye } from '../fp.js';
 import { AudioPlus } from '../voice.js';
 import { Smooth } from '../muot.js';
+import { reach } from '../chat.js';
 import { attachColdWear } from '../coldwear.js';
 import { LocalityWorld } from './locality-world.js';
 import { VietnameseEverydayLife, VietnameseStreetLife } from './vn-life.js';
@@ -2020,7 +2021,7 @@ export async function runLocality(env, plugin) {
     if (document.hidden) { last = now; return; }
     const dt = Math.min(0.08, (now - last) / 1000 || 0.016);
     last = now;
-    G.muot?.frame?.(now);
+    G.muot?.frame?.(now); reach(G.scale ?? 1, coarse);
     if (G.mode !== 'menu') step(dt);
     renderFrame();
     G.muot?.done?.();

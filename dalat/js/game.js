@@ -72,6 +72,7 @@ import { Input } from './input.js';
 import { Sound } from './sound.js';
 import { spot, pickItem, path } from './mouse.js';
 import { Smooth } from './muot.js';
+import { reach } from './chat.js';
 import { Push } from './xoday.js';
 import { Quests } from './nhiemvu.js';
 import { SPEC, TUNE, drive as roll, ride, shove } from './drive.js';
@@ -641,7 +642,7 @@ const render = () => { alone(); if (G.mode === 'map') return; const S = G.set ? 
 let last = 0;
 function loop(now) {
   if (!window.__manual) requestAnimationFrame(loop); if (document.hidden) { last = now; return; } const dt = Math.min(.1, (now - last) / 1000 || .016); last = now;
-  G.muot?.frame(now); // js/muot.js: picks what this device can hold
+  G.muot?.frame(now); reach(G.scale ?? 1, coarse); // js/muot.js: picks what this device can hold
   if (G.mode !== 'menu') step(dt); render(); G.clip?.grab(canvas, now / 1000); G.muot?.done(); // after any size change: resizing empties the canvas
 }
 

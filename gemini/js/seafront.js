@@ -1,6 +1,7 @@
 // The seafront from Bãi Trước round Hạ Long to Bãi Sau: promenade, parapets, rocks, foam, the new service stations, the red footbridge,
 // underpasses, playgrounds and what stands on the sand. Which things exist comes from news reports of 2025 and 2026;
 // outlines of the squares come from OpenStreetMap. The exact spot of the bridge, of four stations and of the small things is our own guess.
+import { newTrees } from './khumoi.js';
 import * as THREE from 'three';
 import { Geo, View, rgb, at, rng, shape, DRY } from './geo.js';
 import { LINE } from './seafront-at.js';
@@ -95,7 +96,7 @@ export function shoreThings(W, ch) {
     for (let q = 0; q < 7; q++) { const o = d - 7 + R() * 11, t = (R() - .5) * 13, X = x + (a * o) * s - b * t, Z = z + (b * o) * s + a * t, h = W.land(X, Z); if (h < -1.2 || h > 2.6 || W.lane(X, Z, 2) || beach.some(P => has(P, X, Z)) || W.sites.some(q => q.clear && Math.hypot(q.x - X, q.z - Z) < q.clear + 5)) continue; const f = W.nearestRoad(X, Z, true); if (f.d < f.r.w / 2 + 2) continue; const e = .45 + R() ** 2 * 1.5; put('rock', [X, Math.max(h, -.5) + e * .1, Z, R() * 6.28, e, ['#8d8378', '#a39685', '#776f68', '#9a8d7c'][R() * 4 | 0]]); if (h > 0 && e > .8) W.addPost(X, Z, e); } }
   (ch.shades ||= []).push(...[...Q.umb || [], ...Q.net || [], ...Q.hut || [], ...Q.thung || []].map(q => [q[0], q[2]]));
   for (const [k, g, d, m] of [['light', G.light, 260], ['bench', K.bench, 150], ['bin', G.bin, 110], ['palm', K.palm, 520, 1], ['umb', K.umb, 260], ['hut', G.hut, 420], ['net', G.net, 220], ['thung', G.thung, 240], ['rock', G.rock, 460], ['shower', G.shower, 180]]) if (Q[k]) W.instance(ch, g, Q[k], d, k !== 'light', m ? W.leaf : undefined);
-  parkThings(W, ch); foam(W, ch);
+  parkThings(W, ch); newTrees(W, ch); foam(W, ch);
 }
 
 // ---------- foam where the sea meets the land: follows the zero line of the ground ----------
