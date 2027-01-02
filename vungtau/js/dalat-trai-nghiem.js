@@ -3,6 +3,7 @@
 // 2. Vintage steam train coach seating at Ga Da Lat (1056, -11) with whistle trigger.
 // 3. 3D 05:00 Cloud-Hunting Scenic Mode (Đồi Đa Phú / Đồi Thiên Phúc Đức / Đồi chè Cầu Đất)
 //    with drifting cloud sea, sunrise tint, photo scoring (+25.000 đ) & quest hook.
+import { carried } from './core/camera.js';
 import * as THREE from 'three';
 import { Geo, at, rgb } from './geo.js';
 import { sharedMaterial } from './models.js';
@@ -259,7 +260,7 @@ export function createDaLatExperiences({ root, heightAt, realMap, profile, store
     me.doll.root.visible = true;
     me.doll.root.position.set(...SEAT);
     me.doll.root.rotation.set(0, 0, 0);
-    if (cam) cam.yaw = c.a;
+    if (cam) { cam.yaw = c.a; cam.veh = null; } // a new ride starts from behind
     sound?.chime?.();
     onEvent?.('carriage_ride', { action: 'start' });
     toast('Đã lên xe ngựa dạo quanh Hồ Xuân Hương (-25.000 đ)');
@@ -329,7 +330,7 @@ export function createDaLatExperiences({ root, heightAt, realMap, profile, store
       return true;
     }
     if (riding && cam) { // behind the carriage, and the player may still look around
-      if ((cam.manual ?? 9) > 2.5) { let d = riding.a - cam.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); cam.yaw += d * 0.03; }
+      carried(cam, riding, 1 / 60, cam.manual === 0, 9);
       const dist = 7.6 * (cam.zoom || 1), h = Math.max(1.2, 2.6 + Math.sin(cam.pitch || 0) * dist * 0.5);
       const x = riding.x - Math.sin(cam.yaw) * dist, z = riding.z - Math.cos(cam.yaw) * dist;
       camera.position.set(x, Math.max(heightAt(x, z) + 1, riding.y + h), z);

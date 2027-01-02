@@ -5,6 +5,7 @@
 // - Đêm nhạc Acoustic Lâm Viên tại (28, 336) (+10% sức khỏe).
 // - Easter Eggs: hơi thở khói trắng (< 12°C), cầu vồng sau mưa phùn, Săn 20 quả thông vàng (dalat.pinecones).
 // Không dùng emoji, tối ưu tam giác/InstancedMesh, không cấp phát rác trong update(dt).
+import { carried } from './core/camera.js';
 import * as THREE from 'three';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -228,7 +229,7 @@ export function createDaLatSliceOfLife({ root, heightAt, realMap, store, sound, 
       me.x = boatState.x; me.y = 0.65; me.z = boatState.z; me.a = boatState.a; me.v = 0;
       if (me.doll?.root) me.doll.root.visible = false;
     }
-    if (cam) cam.yaw = boatState.a;
+    if (cam) { cam.yaw = boatState.a; cam.veh = null; }
     sound?.chime?.();
     onEvent?.('boat_ride', { action: 'start' });
     toast?.('Đang đạp vịt trên Hồ Xuân Hương! Dùng WASD để lái, bấm E để trả thuyền lên bờ.');
@@ -291,7 +292,7 @@ export function createDaLatSliceOfLife({ root, heightAt, realMap, store, sound, 
       me.z = boatState.z;
       me.a = boatState.a;
     }
-    if (cam) cam.yaw += wrap(boatState.a - cam.yaw) * ease(2.8, dt);
+    if (cam) carried(cam, boatState, dt, cam.manual === 0, 9);
   }
 
   // ============================================================================

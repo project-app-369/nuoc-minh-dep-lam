@@ -1,4 +1,5 @@
 // Game loop: walking, riding, driving, camera, people, map and on-screen text.
+import { carried } from './core/camera.js';
 import { onArc, keepOn } from './thangtam.js';
 import * as THREE from 'three';
 import { World, SUN, HAZE } from './world.js';
@@ -304,9 +305,7 @@ function backInside() { const id = G.perch?.room || 'christ'; return fade(ROOMS[
 function camera3(dt) {
   G.eye?.reset(); if (G.muot?.adminView?.(camera, dt)) { aimCam(); return; } if (G.drone?.view(camera, dt)) { aimCam(); return; } if (G.kit?.view(camera) || G.watch?.view(camera) || G.night?.view(camera) || G.fest?.view(camera, dt)) return; const v = G.ride, W = place(), k = input.touch ? .0062 : .0046; if (input.lookX || input.lookY) cam.manual = 0; else cam.manual += dt;
   if (G.eye?.view(dt)) { aimCam(); return; } cam.yaw = wrap(cam.yaw - input.lookX * k); cam.pitch = clamp(cam.pitch + input.lookY * k, -.35, 1.25); cam.zoom = clamp(cam.zoom + input.zoom * .16, .55, 2.6);
-  if (v && cam.manual > 1.1 && Math.abs(v.v) > 1.5) { const want = v.v < -1.5 ? v.a + Math.PI : v.a; cam.yaw = wrap(cam.yaw + wrap(want - cam.yaw) * ease(2.6, dt)); cam.pitch += (.19 - cam.pitch) * ease(1.2, dt); }
-  else if (!v && G.auto && cam.manual > 1.1) cam.yaw = wrap(cam.yaw + wrap(me.a - cam.yaw) * ease(1.8, dt)); else if (!v && G.go && !G.room?.tight && cam.manual > 1.6 && me.v > 1.5) cam.yaw = wrap(cam.yaw + wrap(me.a - cam.yaw) * ease(.8, dt)); else if (!v && G.room?.tight && me.v > .6 && cam.manual > .7 && input.my > .2) cam.yaw = wrap(cam.yaw + wrap(me.a - cam.yaw) * ease(2.4, dt));
-  if (!v && input.touch && cam.manual > 1 && me.v > 1 && input.my > -.3 && !G.auto) cam.yaw = wrap(cam.yaw - input.mx * dt * 1.1);
+  carried(cam, v, dt, input.lookX || input.lookY); // on foot nothing turns the view but the player
   const o = v || me; let yaw = cam.yaw, pitch = cam.pitch, d = (v ? v.spec.cam[0] + Math.abs(v.v) * .06 : G.trip ? G.trip.far : G.room?.tight ? 2 : G.room ? 3.6 : 4.3) * cam.zoom, up = v ? v.spec.cam[1] * .62 : 1.55 + (G.room ? 0 : G.sea?.up || 0); const T = G.talk; if (T) { yaw = cam.yaw = wrap(cam.yaw + wrap(Math.atan2(T.x - me.x, T.z - me.z) + .75 - cam.yaw) * ease(4, dt)); pitch = .06; d = 2.5; }
   const LK = G.mode === 'look', sv = LK && G.show && !G.room && !G.perch ? G.mine[G.show] : null; if (LK) { // whoever or whatever is being changed fills the space the panel leaves free
     const w = innerWidth, h = innerHeight, p = $('#lpanel').getBoundingClientRect(), t = $('#ltop').getBoundingClientRect(), side = p.left > w * .3, x1 = side ? p.left : w, y1 = side ? h : p.top, y0 = Math.min(t.bottom, y1 - 60), H = me.doll.h, shop = G.shop?.on, close = shop ? G.shop.close : tab === 2 || tab === 0 && part === 2, car = G.show === 'car', [sh, sw, mid] = sv ? (car ? [2.1, 4.9, .72] : [1.45, 2.1, .6]) : close ? shop ? [.74, .62, H - .1] : [.56, .5, H - .13] : [H * 1.16, .9, H * .53];

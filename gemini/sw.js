@@ -1,4 +1,4 @@
-// gemini 02/01 12:11
+// gemini 02/01 12:27
 const FILES = {
   "data/vt3d-manifest.json": "7dce4ca86b9eb194",
   "data/base.json": "0735464518361288",
@@ -62,7 +62,7 @@ const FILES = {
   "js/congdan.js": "b0dbdaa270ae469c",
   "js/congvien.js": "ff3d56524a50aa47",
   "js/contact.js": "ce84f41b7771d2cf",
-  "js/core/locality-runtime.js": "24c899b8c86d29af",
+  "js/core/locality-runtime.js": "6e034490e0cc29b0",
   "js/core/locality-world.js": "533d517cb4c97bd8",
   "js/core/storage.js": "6f589465b1d792da",
   "js/core/vn-expressions.js": "d2b2509637e8bedf",
@@ -73,12 +73,12 @@ const FILES = {
   "js/core/vn-raingear.js": "310c03842a4a4823",
   "js/core/vn-weather.js": "d8c399cde425025b",
   "js/dalat-audio.js": "81b78338c0b5bb29",
-  "js/dalat-doithuong.js": "06e67dd0ef20bcba",
+  "js/dalat-doithuong.js": "c063ffc533fe3776",
   "js/dalat-nhiemvu.js": "c0efde15be64d8a6",
   "js/dalat-passport.js": "3a2cdf1dc3da8483",
   "js/dalat-realmap.js": "8c63c871517bd063",
   "js/dalat-sao.js": "45048856010a2947",
-  "js/dalat-trai-nghiem.js": "7fdd0ef24ead3576",
+  "js/dalat-trai-nghiem.js": "20643ffbbe147467",
   "js/dalat.js": "491141d5a3f9eb45",
   "js/dau.js": "ea44a9520797b682",
   "js/den-at.js": "843e80ce0d19246c",
@@ -96,8 +96,8 @@ const FILES = {
   "js/even.js": "b97587fd2cddbd22",
   "js/facefit.js": "54a24c8caf2086f9",
   "js/feed.js": "1b43cb25d5543957",
-  "js/fp.js": "a72046aad37b5000",
-  "js/game.js": "ee088d47ff11a12e",
+  "js/fp.js": "d607524bc6dcc39d",
+  "js/game.js": "7bf0ce3fc782ab21",
   "js/gan.js": "7fa534b364281a49",
   "js/gear.js": "becb78808e30b451",
   "js/geo.js": "ddb0f152b80f7a1d",
@@ -115,7 +115,7 @@ const FILES = {
   "js/hunt.js": "d4c9198f1a687074",
   "js/huytgio.js": "4bfb0f8448a47ee7",
   "js/icons.js": "28c133e683dfb2a1",
-  "js/input.js": "314425940a6d2730",
+  "js/input.js": "b74c59196062cef5",
   "js/joints.js": "610fc146750ab25f",
   "js/ke.js": "8adc2a2688e2461f",
   "js/ket.js": "a8387a17be05f082",
@@ -409,7 +409,7 @@ const FILES = {
   "vendor/face-api.js": "45c24e4982d31d1f",
   "vendor/face.json": "fa5e7fc81773d993",
   "vendor/firebase.js": "e7ceebb07b50b1d7",
-  "version.json": "8b5df439983aaf50",
+  "version.json": "c6989605cf886235",
   "js/core/vn-events.js": "5ac15556cdc234ee",
   "js/core/dev-panel.js": "f6685b2d5b543ba2",
   "js/core/vn-vault.js": "7ee1f0089ca0784a",
@@ -422,7 +422,8 @@ const FILES = {
   "js/dong.js": "102e50b5ac2567db",
   "js/dodem.js": "80d5ac1517f001a5",
   "js/khuonvien.js": "d4e8f8c496e28e3c",
-  "js/tuongkito.js": "6f3a8af5a118f2da"
+  "js/tuongkito.js": "6f3a8af5a118f2da",
+  "js/core/camera.js": "83cb8e609a25c86b"
 };
 const CORE_SHELL = new Set(["index.html","manifest.webmanifest","pwa.css","pwa.js","version.json","js/cities.js","js/city-profile.js","js/air.js","js/gio.js","js/input.js","js/sound.js","js/core/storage.js"]);
 const later = p => !(CORE_SHELL.has(p) || p.startsWith('icons/') || p.startsWith('fonts/'));

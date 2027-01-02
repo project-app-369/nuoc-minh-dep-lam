@@ -5,6 +5,7 @@
 // Smooth (muot.js), Weather/gio.js/tempAt/#air chip/coldwear.js, VietnameseEverydayLife,
 // VietnameseStreetLife, VenueManager (walk-in Chợ/Cafe/Quán Ăn/Cửa hàng), slope-aware YXZ driving,
 // NPC pedestrians, traffic, Pause Menu, Map (M), #drawer, and Name-Once onboarding.
+import { carried } from './camera.js';
 import * as THREE from 'three';
 import { Person } from '../person.js';
 import { makeBike, makeCar, vehicleMaterial } from '../vehicles.js';
@@ -365,7 +366,7 @@ export async function runLocality(env, plugin) {
   function dismount() {
     if (!G.ride) return;
     const v = G.ride;
-    G.ride = null;
+    G.ride = null; cam.veh = null;
     G.auto = false;
     v.v = 0;
     me.doll.riding = false;
@@ -1821,8 +1822,8 @@ export async function runLocality(env, plugin) {
       const P = G.auto && G.route ? pilot(dt) : null;
       let gas = P ? P.gas : (input.gas || my);
       let steer = P ? clamp(-P.turn, -1, 1) : clamp(mx, -1, 1);
-      if (P) cam.yaw = wrap(cam.yaw + wrap(v.a - cam.yaw) * ease(2.2, dt));
-      else if (Math.abs(mx) > 0.15 || Math.abs(gas) > 0.15) {
+      if (!G.eye?.on) carried(cam, v, dt, input.lookX || input.lookY);
+      if (!P && (Math.abs(mx) > 0.15 || Math.abs(gas) > 0.15)) {
         if (G.auto) { G.auto = false; syncRouteHud(true); toast('Đã tắt tự lái (bạn đang tự điều khiển)'); }
       }
       v.steer = steer;
@@ -1873,7 +1874,6 @@ export async function runLocality(env, plugin) {
           const pSpeed = P.pace * P.go * (G.kit?.pep > 0 ? 1.2 : 1) * (G.health?.pace ? G.health.pace(P.pace > 4.5) : 1);
           vx = Math.sin(P.a) * pSpeed;
           vz = Math.cos(P.a) * pSpeed;
-          if (G.auto) cam.yaw = wrap(cam.yaw + wrap(P.a - cam.yaw) * ease(2.0, dt));
         }
       }
       if (G.vault?.on) {
