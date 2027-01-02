@@ -118,9 +118,10 @@ export class Drone {
     this.A.toast('Drone VR đã quay về phía trên nhân vật');
   }
 
-  set(on) {
+  set(on, now = false) {
     const { A } = this, { G } = A;
-    if (this.on === on) return;
+    if (this.on === on || this.leaving) return;
+    if (!on && !now && G.cao?.away(A.me) && A.fade && A.settleWorld && !G.busy && G.mode === 'play') { this.leaving = true; A.fade('Về chỗ nhân vật', async () => { this.leaving = false; this.set(false, true); await A.settleWorld(A.me.x, A.me.z); }).finally(() => { this.leaving = false; }); return; }
     if (on && (G.room || G.perch || G.mode !== 'play' || G.busy)) {
       A.toast('Ra ngoài đường rồi mới bay Drone VR được nhé');
       return;
@@ -154,7 +155,7 @@ export class Drone {
   view(c, dt) {
     if (!this.on) return false;
     const { A } = this, { G, input: I } = A, W = G.world;
-    if (G.mode !== 'play' || G.room || G.busy) { this.set(false); return false; }
+    if (!this.leaving && (G.mode !== 'play' || G.room || G.busy)) { this.set(false, true); return false; }
     dt = Number.isFinite(dt) && dt > 0 ? Math.min(0.1, dt) : 0.016;
 
     this.t += dt;
@@ -201,14 +202,13 @@ export class Drone {
     const cp = Math.cos(this.pitch);
     c.lookAt(this.x + Math.sin(this.yaw) * cp, this.y + Math.sin(this.pitch), this.z + Math.cos(this.yaw) * cp);
     if (Math.abs(this.roll) > 0.001) c.rotateZ(this.roll);
-    if (Math.abs(c.fov - this.fov) > 0.05 || c.near !== 0.8) {
+    if (Math.abs(c.fov - this.fov) > 0.05 || c.near !== 0.8) { // .8: the height moves it further, see core/trencao.js
       c.fov = this.fov;
       c.near = 0.8;
       c.updateProjectionMatrix();
     }
 
-    // Stream world chunks around drone position so aerial panorama stays detailed
-    if (W && !G.busy) W.stream?.(this.x, this.z, G.view, 4);
+    // What is loaded follows the drone: see core/trencao.js
 
     // Update VR telemetry HUD
     const spd = Math.hypot(this.vx, this.vz, this.vy) * 3.6;

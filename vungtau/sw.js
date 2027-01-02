@@ -1,4 +1,4 @@
-// vungtau 02/01 14:00
+// vungtau 02/01 14:01
 const FILES = {
   "data/vt3d-manifest.json": "7dce4ca86b9eb194",
   "data/base.json": "0735464518361288",
@@ -61,7 +61,7 @@ const FILES = {
   "js/congdan.js": "b0dbdaa270ae469c",
   "js/congvien.js": "ff3d56524a50aa47",
   "js/contact.js": "ce84f41b7771d2cf",
-  "js/core/locality-runtime.js": "6749fbb99f91f2bc",
+  "js/core/locality-runtime.js": "999dc782002628e1",
   "js/core/locality-world.js": "6c1efedf097c03ed",
   "js/core/storage.js": "6f589465b1d792da",
   "js/core/vn-expressions.js": "d2b2509637e8bedf",
@@ -88,7 +88,7 @@ const FILES = {
   "js/doan.js": "17be5c7bb9c533c3",
   "js/doithuong.js": "b08eaba08a7555ca",
   "js/drive.js": "d81c1479366668b7",
-  "js/drone.js": "79da98bc61335cb9",
+  "js/drone.js": "32691e1bb4c18605",
   "js/duo.js": "e7f5839e62c6c1b6",
   "js/eats-at.js": "254ad9eacc09bbfc",
   "js/eats.js": "dd5280b3a2988378",
@@ -96,7 +96,7 @@ const FILES = {
   "js/facefit.js": "54a24c8caf2086f9",
   "js/feed.js": "1b43cb25d5543957",
   "js/fp.js": "d607524bc6dcc39d",
-  "js/game.js": "5b395661a6785362",
+  "js/game.js": "68c992c84f951f2b",
   "js/gan.js": "7fa534b364281a49",
   "js/gear.js": "028d74db77091d67",
   "js/geo.js": "ddb0f152b80f7a1d",
@@ -130,7 +130,7 @@ const FILES = {
   "js/models.js": "9598d1a1eb48b107",
   "js/mouse.js": "5e054df799f10932",
   "js/muaxe.js": "d03ab5eaa3d036b3",
-  "js/muot.js": "96b159482b12b932",
+  "js/muot.js": "4b7335183c859f66",
   "js/nav.js": "84919cd3adc0db87",
   "js/ne.js": "ec59dbe4dd4d72a5",
   "js/nen.js": "6f69d3c68fcc6124",
@@ -190,7 +190,7 @@ const FILES = {
   "js/vacham.js": "5de164f1dcd165c7",
   "js/vehicles.js": "08dc4ac96e5430a1",
   "js/voice.js": "34ad88ad07e601c9",
-  "js/vt3d-bridge.js": "69d923bde3fe05a5",
+  "js/vt3d-bridge.js": "31ce772062f8923a",
   "js/vt3d-plants.js": "b2c98ea13bb1daf1",
   "js/vt3d-vehicles.js": "38f97feae967e9f9",
   "js/vt3d/acbhht/build.js": "9349415580564ad7",
@@ -328,7 +328,7 @@ const FILES = {
   "js/vt3d/yardwall.js": "302752bc46ef2bb9",
   "js/vuot.js": "ec9bf12539521c9c",
   "js/weather.js": "66a421b14cd89f6d",
-  "js/world.js": "d7a95fa753d8c168",
+  "js/world.js": "1edc0c0a1b1ce399",
   "js/xelon.js": "28a1198cab825332",
   "js/xepho.js": "b56192c436bcd551",
   "js/xeviet.js": "1b45da76cb6b5d90",
@@ -408,7 +408,7 @@ const FILES = {
   "vendor/face-api.js": "45c24e4982d31d1f",
   "vendor/face.json": "fa5e7fc81773d993",
   "vendor/firebase.js": "e7ceebb07b50b1d7",
-  "version.json": "61a9e1f95b2a29db",
+  "version.json": "ead9e37c3a261eda",
   "js/core/vn-events.js": "4c14abf4c198ff7a",
   "js/core/dev-panel.js": "73b4c44bd9f74b49",
   "js/core/vn-vault.js": "7ee1f0089ca0784a",
@@ -432,7 +432,8 @@ const FILES = {
   "js/diemden.js": "1e92fbf44cb58e84",
   "js/luisau.js": "ac89d3f92f93d7ad",
   "js/core/matdung.js": "6068766ace5b3631",
-  "js/core/lai.js": "3228f9a08f25b91f"
+  "js/core/lai.js": "3228f9a08f25b91f",
+  "js/core/trencao.js": "461d4dbfbaaf145a"
 };
 const CORE_SHELL = new Set(["index.html","manifest.webmanifest","pwa.css","pwa.js","version.json","js/cities.js","js/city-profile.js","js/air.js","js/gio.js","js/input.js","js/sound.js","js/core/storage.js"]);
 const later = p => !(CORE_SHELL.has(p) || p.startsWith('icons/') || p.startsWith('fonts/'));

@@ -173,7 +173,20 @@ async function buildSiteMesh(W, state, site, build, small) {
 
   root.traverse(o => { if (o.isMesh) bake(o); });
 
-  const tex = new THREE.CanvasTexture(cv);
+  // Most sheets are painted only part of the way down: the empty rest is cut off, on the canvas and on the graphics card alike.
+  let sheet = cv;
+  const used = Math.min(size, Math.ceil((Math.min(2048, py + row + 8) * k) / 16) * 16);
+  if (used < size * .9) {
+    sheet = document.createElement('canvas');
+    sheet.width = size;
+    sheet.height = used;
+    sheet.getContext('2d').drawImage(cv, 0, 0);
+    cv.width = cv.height = 0;
+    const f = size / used;
+    for (const b of Object.values(bags)) for (let i = 1; i < b.U.length; i += 2) b.U[i] = Math.max(0, 1 - (1 - b.U[i]) * f);
+  }
+  state.mb = size * sheet.height * 4 * 2.33 / 1048576;
+  const tex = new THREE.CanvasTexture(sheet);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = small ? 2 : (hi ? 6 : 4);
   tex.flipY = true;
@@ -258,6 +271,9 @@ export async function initVt3dLandmarks(W) {
   }));
 
   const maxActive = small ? 48 : 96;
+  // Pictures are what fills the memory: each is held twice, as canvas and on the graphics card (with smaller copies). A budget in megabytes keeps the nearest.
+  const cost = s => { if (s.mb) return s.mb; const q = small ? (s.hi ? 1024 : s.r < 32 ? 256 : 512) : (s.hi ? 2048 : s.r < 32 ? 512 : 1024); return q * q * 4 * 2.33 / 1048576 * .5; }; // half: what a sheet needs on average before it is known
+  const maxMB = small ? 110 : coarse ? 260 : 480;
   const hiR = small ? 1050 : 1850;
   const stdR = small ? 520 : 880;
   let lastX = 1e9, lastZ = 1e9;
@@ -289,44 +305,34 @@ export async function initVt3dLandmarks(W) {
     }
   };
 
+  let rest = false; // everything that fits is there already
   const tick = (px, pz, maxPerTick = 2) => {
-    if (Math.hypot(px - lastX, pz - lastZ) < 12 && inflight === 0 && maxPerTick <= 2) return;
+    if (rest && Math.hypot(px - lastX, pz - lastZ) < 12 && inflight === 0 && maxPerTick <= 2) return;
     lastX = px;
     lastZ = pz;
 
-    const active = [];
-    const needed = [];
-
+    // Nearest first, as many as the budget holds. What stands already counts as 120 m nearer, so two places at the edge never take turns.
+    const list = [];
     for (const s of states) {
       if (s.failed) continue;
       const d = Math.hypot(s.x - px, s.z - pz);
       const R = s.hi ? hiR : Math.min(stdR, s.dist);
       s.want = d <= R;
-      if (s.built) {
-        if (d > R + 260) {
-          disposeSite(s);
-        } else {
-          active.push({ s, d });
-        }
-      } else if (s.want && !s.loading) {
-        needed.push({ s, d });
-      }
+      if (s.want || s.built && d <= R + 260) list.push({ s, d: d - (s.built || s.loading ? 120 : 0) });
+      else if (s.built) disposeSite(s);
     }
-
-    // Evict farthest sites if exceeding mobile/desktop active cap
-    if (active.length + needed.length > maxActive) {
-      active.sort((a, b) => b.d - a.d);
-      while (active.length > maxActive - Math.min(needed.length, maxPerTick)) {
-        const far = active.shift();
-        if (far) disposeSite(far.s);
-      }
+    list.sort((a, b) => a.d - b.d);
+    let mb = 0, n = 0, todo = 0;
+    for (const { s } of list) {
+      const c = cost(s), fits = n < maxActive && mb + c <= maxMB;
+      if (fits) { n++; mb += c; }
+      else { s.want = false; if (s.built) disposeSite(s); continue; }
+      if (s.built || s.loading || !s.want) continue;
+      todo++;
+      if (inflight < 4 && maxPerTick-- > 0) loadAndBuild(s);
     }
-
-    if (needed.length && inflight < 4) {
-      needed.sort((a, b) => a.d - b.d);
-      const batch = needed.slice(0, maxPerTick);
-      for (const { s } of batch) loadAndBuild(s);
-    }
+    rest = !todo;
+    W.vtMB = Math.round(mb);
   };
 
   W.vt3dTick = tick;

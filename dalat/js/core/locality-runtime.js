@@ -21,6 +21,7 @@ import { Drone } from '../drone.js';
 import { Eye } from '../fp.js';
 import { AudioPlus } from '../voice.js';
 import { Smooth } from '../muot.js';
+import { Above } from './trencao.js';
 import { reach } from '../chat.js';
 import { attachColdWear } from '../coldwear.js';
 import { LocalityWorld } from './locality-world.js';
@@ -733,6 +734,7 @@ export async function runLocality(env, plugin) {
   G.drone = new Drone(A);
   G.eye = new Eye(A);
   G.audio = new AudioPlus(A);
+  G.cao = new Above({ G, W, camera, scene, device, level });
   G.muot = new Smooth({ G, W, renderer, camera, store, coarse, LEVEL, setLevel, level });
   G.goi = new Rides(A);
   G.cong = new Transit(A);
@@ -1866,6 +1868,8 @@ export async function runLocality(env, plugin) {
         camera.lookAt(me.x, me.y + (G.ride ? 1.2 : 1.45), me.z);
       }
     }
+
+    if (!G.room && !G.set) G.cao.tick(dt); // seen from the air: near plane and haze
 
     // Rain follow
     if (rainLines.visible) {

@@ -150,10 +150,11 @@ export class Smooth {
       anchor.append(lbl);
     }
   }
-  toggleAdmin(on = !this.adm.on) {
+  toggleAdmin(on = !this.adm.on, now = false) {
     const a = this.adm, { G, camera } = this.A;
     if (on && !this.showFps) return;
-    if (a.on === on) return;
+    if (a.on === on || a.leaving) return;
+    if (!on && !now && G.cao?.away(G.me || this.A.me) && this.A.fade && this.A.settleWorld && !G.busy) { const m = G.me || this.A.me; a.leaving = true; this.A.fade('Về chỗ nhân vật', async () => { a.leaving = false; this.toggleAdmin(false, true); await this.A.settleWorld(m.x, m.z); }).finally(() => { a.leaving = false; }); return; }
     if (on && G.drone?.on) G.drone.set(false);
     a.on = on;
     this.admBar.hidden = !on;
@@ -171,7 +172,7 @@ export class Smooth {
       camera.fov = a.prevFov || 62; camera.near = a.prevNear || 0.55; camera.far = Math.max(6000, a.prevFar || 6000);
       camera.updateProjectionMatrix();
       const fog = this.A.scene?.fog || G.fog;
-      if (fog?.isFogExp2) fog.density = a.prevFog;
+      if (!G.cao && fog?.isFogExp2) fog.density = a.prevFog;
       this.A.toast?.('Đã thoát chế độ Admin Toàn cảnh');
     }
   }
@@ -201,9 +202,8 @@ export class Smooth {
     c.lookAt(a.x, gY, a.z);
     // Reduce haze dynamically so the whole city stays crisp from high altitude
     const fog = this.A.scene?.fog || G.fog;
-    if (fog?.isFogExp2) fog.density = Math.min(a.prevFog, 0.00028);
+    if (!G.cao && fog?.isFogExp2) fog.density = Math.min(a.prevFog, 0.00028); // core/trencao.js thins the haze with the height
     if (this.admLbl) this.admLbl.textContent = `ADMIN · ${Math.round(a.alt)} m · (${Math.round(a.x)}, ${Math.round(a.z)})`;
-    W?.stream?.(a.x, a.z, G.view, 4);
     return true;
   }
   drawFps() {
