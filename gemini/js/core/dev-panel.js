@@ -8,7 +8,10 @@ const CSS = `
 .dev-pill{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 12px;border-radius:999px;border:2px solid #103a4a;background:#fff6df;color:#103a4a;font:700 13px/1 "Be Vietnam Pro",system-ui,sans-serif;cursor:pointer}
 .dev-pill[aria-pressed="true"]{background:#103a4a;color:#ffe08a;border-color:#ffe08a}
 .dev-ctrl-btn{min-height:38px;padding:0 12px;border-radius:999px;border:2px solid #ffe08a;background:#1a4b5c;color:#fff6df;font:700 13px/1 "Be Vietnam Pro",system-ui,sans-serif;cursor:pointer}
-#dev-hud-btn{position:fixed;z-index:56;left:10px;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 4px);min-height:34px;padding:0 11px;border-radius:8px;border:1px solid rgba(255,214,102,.85);background:rgba(14,38,52,.9);color:#ffe69b;font:700 12px/1 "Be Vietnam Pro",system-ui,sans-serif;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+#devb{justify-content:flex-end;margin-top:8px}#devb:not(:has(button:not([hidden]))){display:none}
+#devb button{width:44px;height:44px;border-radius:12px;border:0;background:var(--glass);color:var(--cream);box-shadow:inset 0 0 0 1.5px rgba(255,216,102,.85);cursor:pointer}#devb button[hidden]{display:none}
+#devb svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 2px rgba(16,58,74,.75))}
+#devb button:hover,#devb button[aria-pressed=true]{background:rgba(255,246,223,.9);color:var(--ink)}
 #dev-panel{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:14px;background:rgba(8,26,36,.72);font-family:"Be Vietnam Pro",system-ui,sans-serif}
 #dev-panel[hidden]{display:none}
 #dev-panel>div{width:min(520px,100%);max-height:86vh;overflow-y:auto;padding:16px;border-radius:18px;background:#fff6df;color:#103a4a;box-shadow:0 12px 36px rgba(0,0,0,.45);display:grid;gap:12px}
@@ -22,6 +25,12 @@ const CSS = `
 #dev-panel .foot{display:flex;gap:8px;justify-content:flex-end}
 @media(max-width:460px){#dev-panel .grid{grid-template-columns:1fr}}
 `;
+
+// The developer's buttons: pictures only, under the icons of the play screen, so they are never on the opening screen.
+export function devButton(id, name, paths, act) {
+  let row = document.getElementById('devb'); if (!row) { row = document.createElement('div'); row.id = 'devb'; row.className = 'icons'; document.querySelector('#top .right .icons').after(row); }
+  const b = document.createElement('button'); b.type = 'button'; b.id = id; b.title = name; b.setAttribute('aria-label', name); b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`; b.hidden = true; b.onclick = act; row.append(b); return b;
+}
 
 export class DevPanel {
   constructor(opts = {}) {
@@ -44,13 +53,7 @@ export class DevPanel {
     document.getElementById('dev-switch-wrap')?.remove();
 
     // 2) Nút mở Bảng Control Dev ở góc HUD khi đang chơi
-    const hudBtn = this.hudBtn = document.createElement('button');
-    hudBtn.id = 'dev-hud-btn';
-    hudBtn.type = 'button';
-    hudBtn.textContent = 'Dev Control';
-    hudBtn.hidden = true;
-    hudBtn.onclick = () => this.open(true);
-    document.body.append(hudBtn);
+    this.hudBtn = devButton('dev-hud-btn', 'Bảng điều khiển admin', '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>', () => this.open(true));
 
     // 3) Bảng Control riêng
     const box = this.box = document.createElement('div');

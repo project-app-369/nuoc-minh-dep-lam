@@ -2,6 +2,7 @@
 import { setThin } from './hoa.js';
 import { carried } from './core/camera.js';
 import { onArc, keepOn } from './thangtam.js';
+import { MatDung, feet, STEP } from './core/matdung.js';
 import * as THREE from 'three';
 import { World, SUN, HAZE } from './world.js';
 import { LIT } from './air.js';
@@ -171,7 +172,7 @@ function addVehicle(kind, colour, x, z, a, type) {
   scene.add(m.root); G.vehicles.push(v); settle(v, 0, true); return v;
 }
 function settle(v, dt, now) { // put wheels on the ground, follow the slope
-  const W = G.world, s = Math.sin(v.a), c = Math.cos(v.a), h = v.spec.half, g = (f, r) => W.top(v.x + s * f - c * r, v.z + c * f + s * r), F = g(h, 0), B = g(-h, 0), y = (F + B) / 2 ;
+  const W = G.world, s = Math.sin(v.a), c = Math.cos(v.a), h = v.spec.half, g = (f, r) => matAt(v.x + s * f - c * r, v.z + c * f + s * r, now ? W.top(v.x, v.z) : v.y, .35), F = g(h, 0), B = g(-h, 0), y = (F + B) / 2 ;
   const pitch = -Math.atan2(F - B, h * 2), roll = v.kind === 'car' ? Math.atan2(g(0, -.8) - g(0, .8), 1.6) : 0, k = now ? 1 : ease(14, dt);
   v.y += (y - v.y) * (now ? 1 : ease(22, dt)); v.root.position.set(v.x, v.y, v.z); v.root.rotation.order = 'YXZ'; v.root.rotation.y = v.a; v.root.rotation.x += (pitch - v.root.rotation.x) * k; v.root.rotation.z += (roll - v.root.rotation.z) * k;
 }
@@ -206,7 +207,8 @@ function falling(dt) { // rolls over, lies for a moment, scrambles up on hands a
   D.position.set(me.x, me.y, me.z); D.rotation.set(0, me.a, 0); if (F.t > 1.7 && !F.sad) { F.sad = 1; me.doll.setMood('buon'); } if (F.t > TUMBLE_T) { G.fall = null; me.doll.upright(F.dir); me.doll.setMood(mood); me.doll.fg = { id: 'phui', t: 0 }; } }
 // ---------- on foot ----------
 const place = () => G.room || G.world;
-function ground(x, z) { if (G.room) return G.room.height(x, z, me.y); if (G.perch) return G.perch.y; const b = onArc(G.world, { x, z, y: me.y }); return b ? b.y : G.world.top(x, z); }
+function ground(x, z) { if (G.room) return G.room.height(x, z, me.y); if (G.perch) return G.perch.y; const b = onArc(G.world, { x, z, y: me.y }); if (b) return b.y; const t = G.world.top(x, z); return G.world.dung ? G.world.dung.stand(x, z, me.y, t, me.air ? .15 : STEP) : t; }
+const matAt = (x, z, y, up) => { const t = G.world.top(x, z); return G.world.dung ? G.world.dung.stand(x, z, y, t, up) : t; };
 function walk(dt, bot) {
   const W = place(); let mx = input.mx, my = input.my, l = Math.hypot(mx, my), want = null; if (l > 1) { mx /= l; my /= l; l = 1; } if (bot) { want = bot.a; l = bot.go; }
   const wantRun = input.run && !G.health?.tired;
@@ -219,9 +221,10 @@ function walk(dt, bot) {
     if (!G.room) for (const o of solid()) { const s = Math.sin(o.a), c = Math.cos(o.a), ex = me.x - o.x, ez = me.z - o.z, f = clamp(ex * s + ez * c, -o.spec.half, o.spec.half), qx = ex - s * f, qz = ez - c * f, d = Math.hypot(qx, qz), R = .3 + (o.kind === 'car' ? .85 : .3); if (d < R && d > .01) { me.x += qx / d * (R - d); me.z += qz / d * (R - d); } }
     for (const o of G.room ? G.folk : G.crowd.list) { const d = Math.hypot(me.x - o.x, me.z - o.z); if (d < .5 && d > .01 && Math.abs((o.y || 0) - me.y) < 2) { me.x += (me.x - o.x) / d * (.5 - d); me.z += (me.z - o.z) / d * (.5 - d); } }
     if (!W.within(me.x, me.z) || (!G.room && !G.sea.may(me.x, me.z))) { me.x = ox; me.z = oz; me.v *= .5; }
+    if (!G.room && !G.perch && G.world.dung && feet(G.world.dung, me, { x: ox, z: oz }, W.top(me.x, me.z), me.v > .5)) { if (!me.air) me.v *= .5; break; }
   }
   let g = ground(me.x, me.z); if (!G.room && !G.perch) g = G.sea.level(g); const jumpHit = input.hit('Space'); const vh = !G.room && !G.perch && (jumpHit || me.v > 1.6) ? G.vault?.find() : null; if (vh && G.vault.start(vh)) return; if (jumpHit) { if (G.sea.on) G.sea.dive(); else if (!me.air) { me.vy = 4.6; me.air = true; } }
-  if (me.air) { me.vy -= 13 * dt; me.y += me.vy * dt; if (me.y <= g && me.vy < 0) { me.y = g; me.air = false; me.vy = 0; } } else me.y += (g - me.y) * ease(G.room?.tight ? 11 : 20, dt);
+  if (me.air) { me.vy -= 13 * dt; me.y += me.vy * dt; if (me.y <= g && me.vy < 0) { me.y = g; me.air = false; me.vy = 0; } } else if (!G.room && !G.perch && G.world.dung && me.y - g > .6) { me.air = true; me.vy = 0; } else me.y += (g - me.y) * ease(G.room?.tight ? 11 : g > me.y && !G.room ? 30 : 20, dt);
   me.doll.root.position.set(me.x, me.y, me.z); me.doll.root.rotation.set(0, me.a, 0);
 }
 // ---------- point and click ----------
@@ -317,7 +320,7 @@ function camera3(dt) {
   const oo = sv || o; const a = new THREE.Vector3(oo.x + (T ? (T.x - me.x) * .5 : 0), oo.y + up - (T ? clamp(1.7 - (T.p?.h || 1.7), 0, .8) * .45 : 0), oo.z + (T ? (T.z - me.z) * .5 : 0));
   const cp = Math.cos(pitch), b = new THREE.Vector3(a.x - Math.sin(yaw) * cp * d, a.y + Math.sin(pitch) * d + (G.mode === 'look' ? 0 : .25), a.z - Math.cos(yaw) * cp * d);
   const q = Math.max(.12, G.perch && !G.trip ? 1 : W.clear(a, b) - .05); if (q < cam.clear - .01) { cam.clear += (q - cam.clear) * ease(22, dt); cam.held = .45; } else if ((cam.held = (cam.held || 0) - dt) < 0) cam.clear += (q - cam.clear) * ease(3, dt); b.lerpVectors(a, b, cam.clear);
-  if (G.room) b.y = clamp(b.y, me.y + .35, me.y + G.room.high); else if (G.trip) b.y = Math.max(b.y, W.height(b.x, b.z) + .5); else if (G.perch) b.y = Math.max(b.y, me.y + .5); else b.y = Math.max(b.y, G.world.height(b.x, b.z) + .45, .5); if (G.shake > .01) { const k = G.shake * .22; b.x += Math.sin(G.t * 61) * k; b.y += Math.sin(G.t * 73) * k; b.z += Math.cos(G.t * 67) * k; G.shake *= Math.exp(-7 * dt); } const eye = (!!G.perch?.r0 || G.trip && cam.zoom < .6) && !LK; me.doll.root.visible = !eye && !(v && v.kind === 'car' && !v.open); // too narrow up there for a camera behind the back
+  if (G.room) b.y = clamp(b.y, me.y + .35, me.y + G.room.high); else if (G.trip) b.y = Math.max(b.y, W.height(b.x, b.z) + .5); else if (G.perch) b.y = Math.max(b.y, me.y + .5); else b.y = Math.max(b.y, G.world.height(b.x, b.z) + .45, G.world.dung ? G.world.dung.stand(b.x, b.z, me.y, 0) + .35 : 0, .5); if (G.shake > .01) { const k = G.shake * .22; b.x += Math.sin(G.t * 61) * k; b.y += Math.sin(G.t * 73) * k; b.z += Math.cos(G.t * 67) * k; G.shake *= Math.exp(-7 * dt); } const eye = (!!G.perch?.r0 || G.trip && cam.zoom < .6) && !LK; me.doll.root.visible = !eye && !(v && v.kind === 'car' && !v.open); // too narrow up there for a camera behind the back
   if (eye) { b.set(me.x, me.y + (G.trip ? 1.42 : 1.6), me.z); a.set(b.x + Math.sin(yaw) * cp * 5, b.y - .15 - Math.sin(pitch) * 5, b.z + Math.cos(yaw) * cp * 5); } camera.position.copy(b); camera.lookAt(a.x, a.y + (T ? -.42 : .15), a.z); aimCam();
   const f = (innerWidth < innerHeight ? 74 : 62) + (v ? Math.abs(v.v) * .35 : 0); if (Math.abs(camera.fov - f) > .05) { camera.fov += (f - camera.fov) * ease(4, dt); camera.updateProjectionMatrix(); }
 }
@@ -635,7 +638,7 @@ function step(dt) {
     if (G.room) { folk(S); G.room.follow?.(me); for (const f of G.room.anim) f(G.t); } else { G.den.tick(S, me.x, me.z); const r = G.ride; if (r) { const q = G.den.ahead(r, 12), k = q && q.d > -.9 && G.den.show(q.a.J, q.a.ph)[0]; r.red = Math.abs(r.v) < 3 && (k === 'r' || k === 'y') ? 1 : 0; } G.crowd.update(S, me, cam, G.ride, G.hooks); G.bumps?.tick(S); } peers(S); contacts(); drawBubbles(S); const v = G.ride; G.net?.T.at?.(me.x, me.z, G.room?.id); G.net?.state({ x: me.x, y: me.y, z: me.z, a: me.a, v: v ? v.v : me.v, m: v ? (v.kind === 'bike' ? 1 : 2) : 0, mood, room: G.room?.id }, G.t * 1000);
   }
   if (G.mode !== 'map' && !G.room) { const o = G.mode === 'title' ? { x: -20, y: 3, z: 60 } : me, f = G.mode === 'play' || G.mode === 'talk' ? SH * .42 : 0, p = snapSun({ x: o.x + cam.dx * f, y: o.y, z: o.z + cam.dz * f }); // more of the shadow map ahead than behind
-    sun.target.position.copy(p); sun.position.copy(p).addScaledVector(LIT, 200); (G.reach ??= new Reach(coarse)).tick(S, G, level, LEVEL[level], o, scene); if (!G.busy) { W.stream(G.view.ax, G.view.az, G.view, G.mode === 'title' ? 10 : coarse ? 3 : 4); W.vt3dTick?.(G.view.ax, G.view.az); } W.update(G.t, camera.position, G.mode === 'look' ? { ...G.view, labels: false } : G.view); }
+    sun.target.position.copy(p); sun.position.copy(p).addScaledVector(LIT, 200); (G.reach ??= new Reach(coarse)).tick(S, G, level, LEVEL[level], o, scene); if (!G.busy) { W.dung?.update(me.x, me.z, dt); W.stream(G.view.ax, G.view.az, G.view, G.mode === 'title' ? 10 : coarse ? 3 : 4); W.vt3dTick?.(G.view.ax, G.view.az); } W.update(G.t, camera.position, G.mode === 'look' ? { ...G.view, labels: false } : G.view); }
   if (G.sky) { G.sky.tick(S, camera); W.wet = G.sky.wet; }
   sound.skid(G.mode === 'play' && G.ride ? clamp((G.ride.slide - .13) * 3, 0, 1) * Math.min(1, Math.abs(G.ride.v) / 6) : 0); sound.update(G.mode === 'play' && G.ride && (G.ride.spec.quiet ? (/xichlo/.test(G.ride.type) ? null : 'dien') : G.ride.kind), Math.abs(G.ride?.v || 0), Math.abs(input.gas || (input.boost ? 1 : Math.max(0, input.my))), G.room ? 0 : G.mode === 'title' ? .4 : G.shore || 0, G.t); input.clearFrame();
 }
@@ -700,7 +703,7 @@ async function start(saved) {
     }
     show('Tải bản đồ Vũng Tàu', .03); const get = async (f) => { const r = await fetch('data/' + f); if (!r.ok) throw new Error(f + ' ' + r.status); return r.json(); }, early = saved?.x || (store.get('home', null)?.c && store.get('made', 0)) ? null : get('r11.json'), files = Promise.all([get('base.json'), get('roads.json'), get('vt3d-manifest.json').catch(() => [])]), light = fetch('data/low.json').then(r => r.ok ? r.json() : null).then(s => s && Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer).catch(() => null); early?.catch(() => { }); files.catch(() => { }); await Promise.race([document.fonts?.load('700 44px "Be Vietnam Pro"', 'Bãi Trước ợ'), wait(2500)]).catch(() => { });
     const [base, roads, vt3dManifest] = await files; show('Trải đường phố', .25); await wait(0);
-    const W = G.world = new World(base, roads, vt3dManifest); G.nav = new Nav(W); G.den = new Lights(W, G.nav); G.den.build(scene); await wait(0); show('Dựng núi, biển và tượng đài', .4); await wait(0); if (early) W.rows = new Map([['11', early]]); W.begin(coarse); if (W.readyVt3d) await W.readyVt3d; { const q = await light; if (q) try { W.lod.load(q); } catch (e) { console.warn('low', e); } } show('Vẽ bản đồ', .55); await wait(0); G.map = new CityMap(W); scene.add(W.root); setLevel(G.quality === 'auto' ? autoLevel() : G.quality);
+    const W = G.world = new World(base, roads, vt3dManifest); W.dung = new MatDung(() => [W.root], o => o === W.sea || o === W.dome); G.nav = new Nav(W); G.den = new Lights(W, G.nav); G.den.build(scene); await wait(0); show('Dựng núi, biển và tượng đài', .4); await wait(0); if (early) W.rows = new Map([['11', early]]); W.begin(coarse); if (W.readyVt3d) await W.readyVt3d; { const q = await light; if (q) try { W.lod.load(q); } catch (e) { console.warn('low', e); } } show('Vẽ bản đồ', .55); await wait(0); G.map = new CityMap(W); scene.add(W.root); setLevel(G.quality === 'auto' ? autoLevel() : G.quality);
     const s = saved?.x ? saved : null, hm = (h => h?.c && Number.isFinite(h.x) && Number.isFinite(h.z) && W.within(h.x, h.z) && store.get('made', 0) ? h : null)(store.get('home', null)), X = s ? s.x : hm ? hm.x : 8, Z = s ? s.z : hm ? hm.z : 60; /* who has a home starts at its door */ let n = 0; show('Dựng nhà cửa', .62); const t0 = performance.now(); const first = { ...G.view, far: Math.min(G.view.far, 420), near: 110 }; while (!W.stream(X, Z, first, 40) && performance.now() - t0 < 25000) { show('Dựng nhà cửa', .62 + Math.min(.33, ++n * .006)); await wait(0); }
     const r = W.nearestRoad(8, 60), w = r.r.w / 2, sea = Math.cos(r.a) > 0 ? -1 : 1, off = d => [r.x - Math.cos(r.a) * d * sea, r.z + Math.sin(r.a) * d * sea]; [me.x, me.z] = off(w + 1.2); G.crowd = new Crowd(scene, W, G.nav, LEVEL[level].npc, LEVEL[level].cars, coarse, settle, SPEC); G.hooks = { parked: G.vehicles, board, lost: w => { if (G.follow === w) G.follow = null; }, scare: (w, near) => { bubble(w, voice(w, pick(T.SCARE))); G.life.scared(near); }, say: (w, s) => { if (G.mode === 'play') bubble(w, voice(w, s)); }, rev: v => { if (G.mode !== 'play' || v.spec.quiet || Math.hypot(v.x - me.x, v.z - me.z) > 32) return; [95, 130, 175].forEach((f, i) => sound.blip(f, i * .12, .2, 'sawtooth', .035)); }, horn: v => { if (G.mode !== 'play') return; sound.horn(v.kind); if (v.rider) bubble(v, pick(T.HORN)); } };
     if (Online.enabled) { const d = (Math.random() - .5) * 14; me.x += Math.sin(r.a) * d; me.z += Math.cos(r.a) * d; /* players who arrive together do not stand inside each other */ } W.resolve(me, .6); me.y = ground(me.x, me.z); cam.yaw = me.a = r.a; scene.add(me.doll.root);

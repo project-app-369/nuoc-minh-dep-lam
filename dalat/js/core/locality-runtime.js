@@ -6,6 +6,7 @@
 // VietnameseStreetLife, VenueManager (walk-in Chợ/Cafe/Quán Ăn/Cửa hàng), slope-aware YXZ driving,
 // NPC pedestrians, traffic, Pause Menu, Map (M), #drawer, and Name-Once onboarding.
 import { carried } from './camera.js';
+import { MatDung, feet, STEP } from './matdung.js';
 import * as THREE from 'three';
 import { Person } from '../person.js';
 import { makeBike, makeCar, vehicleMaterial } from '../vehicles.js';
@@ -106,6 +107,8 @@ export async function runLocality(env, plugin) {
     parkedCount: plugin.parkedCount ?? 26,
   });
   scene.add(W.root);
+  const doll = new Set(); W.dung = new MatDung(() => { doll.clear(); doll.add(me.doll?.root); for (const v of G.vehicles || []) doll.add(v.root); for (const w of G.crowd?.list || []) doll.add(w.p?.root); return scene.children; }, o => doll.has(o) || o === W.skyDome.mesh); W.dung.exact = true;
+  const landAt = (x, z, near = .4) => W.height(x, z) + (W.nearRoad(x, z, near) ? W.roadLift ?? .32 : .02), standAt = (x, z, y, up) => { const g = landAt(x, z); return W.dung.stand(x, z, y, g, up); };
   scene.add(W.skyDome.mesh);
   G.fog = scene.fog = new THREE.FogExp2('#c7dce8', 0.0014);
 
@@ -290,7 +293,8 @@ export async function runLocality(env, plugin) {
     const hF = W.height(v.x + fwdX * 1.15, v.z + fwdZ * 1.15);
     const hB = W.height(v.x - fwdX * 1.15, v.z - fwdZ * 1.15);
     const pitch = -Math.atan2(hF - hB, 2.3);
-    v.y = W.height(v.x, v.z) + (W.nearRoad(v.x, v.z, 0.5) ? (W.roadLift ?? 0.32) : 0.06);
+    const land = W.height(v.x, v.z) + (W.nearRoad(v.x, v.z, 0.5) ? (W.roadLift ?? 0.32) : 0.06); const near = Math.hypot(v.x - (v.lx ?? 1e9), v.z - (v.lz ?? 1e9)) < 4; v.lx = v.x; v.lz = v.z; // brought here from elsewhere: the old height says nothing
+    v.y = near ? W.dung.stand(v.x, v.z, v.y, land, .35) : W.dung.lid(v.x, v.z, land, land, .35) ?? W.dung.stand(v.x, v.z, land, land, .35);
     v.root.position.set(v.x, v.y, v.z);
     v.root.rotation.order = 'YXZ';
     v.root.rotation.set(clamp(pitch, -0.35, 0.35), v.a, v.tilt || 0);
@@ -1845,7 +1849,9 @@ export async function runLocality(env, plugin) {
       v.tilt = v.kind === 'bike' ? clamp(-steer * Math.abs(v.v) * 0.032, -0.35, 0.35) : 0;
       const nx = v.x + Math.sin(v.a) * v.v * dt;
       const nz = v.z + Math.cos(v.a) * v.v * dt;
-      if (!W.inWater(nx, nz)) { v.x = nx; v.z = nz; }
+      // a platform higher than a kerb stops a vehicle, unless it already stands in it
+      const high = (x, z) => W.dung.lid(x, z, v.y, v.y, .4, 1.3) !== null;
+      if (high(nx, nz) && !high(v.x, v.z)) v.v *= -.2; else if (!W.inWater(nx, nz)) { v.x = nx; v.z = nz; }
       else if (G.auto) { v.a = wrap(v.a + 0.55 * dt); v.v *= 0.6; }
       const vPad = v.kind === 'car' ? 1.25 : 0.72;
       W.resolve(v, vPad);
@@ -1885,13 +1891,14 @@ export async function runLocality(env, plugin) {
         G.vault.step(dt);
         me.doll.update(dt, { v: me.v, mode: 'vault', q: G.vault.q });
       } else {
-        const nx = me.x + vx * dt, nz = me.z + vz * dt;
+        const from = { x: me.x, z: me.z }, nx = me.x + vx * dt, nz = me.z + vz * dt;
         if (!W.inWater(nx, nz)) { me.x = nx; me.z = nz; }
         W.resolve(me, 0.5);
         if (resolveLifeObstacles(me, 0.5)) W.resolve(me, 0.5);
         me.v = Math.hypot(vx, vz);
         if (me.v > 0.1) me.a = Math.atan2(vx, vz);
-        const gH = W.height(me.x, me.z) + (W.nearRoad(me.x, me.z, 0.4) ? (W.roadLift ?? 0.32) : 0.02);
+        feet(W.dung, me, from, landAt(me.x, me.z), me.v > .5);
+        const gH = standAt(me.x, me.z, me.y, me.air ? .15 : STEP);
         const jumpHit = input.hit?.('Space') || (input.brake && !prevJump);
         prevJump = !!input.brake;
         const lowFence = (jumpHit || me.v > 1.6) ? G.vault?.find() : null;
@@ -1903,8 +1910,8 @@ export async function runLocality(env, plugin) {
             me.vy -= 13 * dt;
             me.y += me.vy * dt;
             if (me.y <= gH && me.vy < 0) { me.y = gH; me.air = false; me.vy = 0; }
-          } else {
-            me.y += (gH - me.y) * ease(20, dt);
+          } else if (me.y - gH > .6) { me.air = true; me.vy = 0; } else {
+            me.y += (gH - me.y) * ease(gH > me.y ? 30 : 20, dt);
           }
           me.doll.root.position.set(me.x, me.y, me.z);
           me.doll.root.rotation.set(0, G.eye?.on ? cam.yaw : me.a, 0);
@@ -1930,7 +1937,7 @@ export async function runLocality(env, plugin) {
         const hOff = G.ride ? 3.0 : 2.3;
         const cx = me.x - Math.sin(cam.yaw) * dist;
         const cz = me.z - Math.cos(cam.yaw) * dist;
-        const baseH = Math.max(W.height(cx, cz), me.y - 0.5);
+        const baseH = Math.max(standAt(cx, cz, me.y), me.y - 0.5);
         const cy = Math.max(baseH + 1.4, me.y + hOff + Math.sin(cam.pitch) * dist * 0.4);
         camera.position.lerp(new THREE.Vector3(cx, cy, cz), ease(10, dt));
         camera.lookAt(me.x, me.y + (G.ride ? 1.2 : 1.45), me.z);
@@ -2004,7 +2011,7 @@ export async function runLocality(env, plugin) {
       G.room ? 0 : (G.mode === 'title' ? 0.35 : 0.25),
       G.t
     );
-    W.update(G.t, G.room ? null : camera.position);
+    W.update(G.t, G.room ? null : camera.position); if (!G.room) W.dung.update(me.x, me.z, dt);
 
     // Evaluate contextual interaction prompt (passport stamp, venues, hitch, transit, street/everyday life, nearby person)
     let nearPerson = null;

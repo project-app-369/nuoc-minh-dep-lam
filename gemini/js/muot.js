@@ -1,6 +1,7 @@
 // Keeps the game smooth on the device it runs on. Watches the real time between frames and gives way step by step where it is noticed least:
 // first the shadow map is redrawn every other frame and the clip buffer rests, then sharpness (pixels) or crowd (processor), at last the light level without sun shadows.
 // Goes back up when there is room again. Also holds the hidden measuring panel (five taps on "Cài đặt" in the menu, or ?do=1). Nothing measured leaves the device.
+import { devButton } from './core/dev-panel.js';
 const SHARP = [1, .87, .76, .66, .6, .52], FOLKS = [1, .8, .6, 1, .7, .5], REACH = [1, .95, .85, .8, .75, .7], MAX = 5; // from FOLKS[3] on the numbers count from the low level
 const mid = a => a.length ? a.slice().sort((x, y) => x - y)[a.length >> 1] : 0, top = (a, k) => a.length ? a.slice().sort((x, y) => x - y)[Math.min(a.length - 1, a.length * k | 0)] : 0;
 export class Smooth {
@@ -70,12 +71,8 @@ export class Smooth {
 
     // Admin panoramic aerial camera (completely separate from player Drone VR — Dev Mode only)
     this.adm = { on: false, x: 0, z: 0, alt: 280, yaw: 0, pitch: -0.78, prevFov: 62, prevNear: 0.55, prevFar: 6000, prevFog: 0.001 };
-    const ab = this.admBtn = document.createElement('button');
-    ab.type = 'button'; ab.id = 'admvb'; ab.textContent = 'Toàn cảnh (Admin)';
+    const ab = this.admBtn = devButton('admvb', 'Nhìn toàn cảnh (F8)', '<path d="M3 19l6-9 4 5 3-4 5 8z"/><circle cx="17" cy="6" r="2"/>', () => this.toggleAdmin());
     ab.hidden = !this.showFps;
-    ab.style.cssText = 'position:fixed;z-index:56;right:10px;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 44px);min-height:34px;padding:0 11px;border:1px solid rgba(255,214,102,.8);border-radius:8px;background:rgba(14,38,52,.88);color:#ffe69b;font:700 11.5px/1 "Be Vietnam Pro",system-ui,sans-serif;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.35)';
-    ab.onclick = () => this.toggleAdmin();
-    document.body.append(ab);
 
     const bar = this.admBar = document.createElement('div');
     bar.id = 'adm-bar'; bar.hidden = true;
@@ -160,7 +157,7 @@ export class Smooth {
     if (on && G.drone?.on) G.drone.set(false);
     a.on = on;
     this.admBar.hidden = !on;
-    this.admBtn.textContent = on ? 'Thoát Toàn cảnh' : 'Toàn cảnh (Admin)';
+    this.admBtn.setAttribute('aria-pressed', on);
     if (on) {
       const m = G.me || this.A.me;
       a.x = m?.x || 0; a.z = m?.z || 0;

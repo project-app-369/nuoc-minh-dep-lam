@@ -50,7 +50,7 @@ export function drive(v, { gas = 0, brake = 0, turn = 0, hand = false }, dt, env
       const nx = bx / best, nz = bz / best, M = o.spec.m / (o.spec.m + S.m), ov = o.v || 0, ovx = so * ov + (o.kx || 0), ovz = co * ov + (o.kz || 0); v.x += nx * (R - best) * M; v.z += nz * (R - best) * M; o.x -= nx * (R - best) * (1 - M); o.z -= nz * (R - best) * (1 - M);
       vx -= ovx; vz -= ovz; const k = bounce(nx, nz, .22, bf, M); vx += ovx; vz += ovz; if (k > .4) { o.kx = clamp((o.kx || 0) - nx * k * 1.2 * (1 - M), -14, 14); o.kz = clamp((o.kz || 0) - nz * k * 1.2 * (1 - M), -14, 14); o.kr = clamp((o.kr || 0) + (nx * co - nz * so) * k * .25 * (1 - M), -3, 3); if (o.bot) o.v *= .4; } hard = Math.max(hard, k * M); env.bump?.(o, k); }
     if (hitAny) { v.v = clamp(vx * s + vz * c, -S.rev * 1.5, (v.boost ? S.max * 1.35 : S.max) * 1.2); v.vy = clamp(vx * c - vz * s, -12, 12); if (!car) v.vy *= .3; }
-    if (W.height(v.x, v.z) < .05 || !W.within(v.x, v.z)) { v.x = ox; v.z = oz; hard = Math.max(hard, Math.abs(v.v) * .5); v.v *= -.2; v.vy = v.r = 0; break; }
+    const M3 = W.dung, hi = M3 && !v.air && M3.lid(v.x, v.z, v.y, v.y, .4, 1.3) !== null && M3.lid(ox, oz, v.y, v.y, .4, 1.3) === null; if (hi || W.height(v.x, v.z) < .05 || !W.within(v.x, v.z)) { v.x = ox; v.z = oz; hard = Math.max(hard, Math.abs(v.v) * .5); v.v *= -.2; v.vy = v.r = 0; break; }
   }
   v.acc = (v.acc || 0) + ((v.v - x0) / Math.max(dt, .001) - (v.acc || 0)) * ease(14, dt); v.slide = v.air ? 0 : slide; ride(v, dt, W);
   for (const [i, w] of v.wheels.entries()) { const locked = hand && Math.abs(v.v) > 1 && (car ? i > 1 : i === 1), spin = gas > .9 && Math.abs(v.v) < 4 && (car ? S.acc > 7 && i > 1 : false) ? 9 : 0; if (!locked) w.rotation.x += (v.v + spin) * dt / v.wr; }
@@ -59,7 +59,7 @@ export function drive(v, { gas = 0, brake = 0, turn = 0, hand = false }, dt, env
 
 // Wheels follow the ground, the body hangs on springs above them; over a crest everything flies.
 export function ride(v, dt, W, now) {
-  const s = Math.sin(v.a), c = Math.cos(v.a), S = v.spec, H = S.half, car = v.kind === 'car', T = (f, r) => W.top(v.x + s * f + c * r, v.z + c * f - s * r), Y = car ? [T(H, -.75), T(H, .75), T(-H, -.75), T(-H, .75)] : [T(H, 0), T(-H, 0)], F = car ? (Y[0] + Y[1]) / 2 : Y[0], B = car ? (Y[2] + Y[3]) / 2 : Y[1], g = (F + B) / 2; if (now || Math.abs(g - v.y) > 6) { v.y = g; v.up = 0; v.air = false; v.gy = g; }
+  const s = Math.sin(v.a), c = Math.cos(v.a), S = v.spec, H = S.half, car = v.kind === 'car', T = (f, r) => { const x = v.x + s * f + c * r, z = v.z + c * f - s * r, t = W.top(x, z); return W.dung ? (now && W.dung.lid(x, z, t, t, .35)) || W.dung.stand(x, z, now ? t : v.y, t, .35) : t; }, Y = car ? [T(H, -.75), T(H, .75), T(-H, -.75), T(-H, .75)] : [T(H, 0), T(-H, 0)], F = car ? (Y[0] + Y[1]) / 2 : Y[0], B = car ? (Y[2] + Y[3]) / 2 : Y[1], g = (F + B) / 2; if (now || Math.abs(g - v.y) > 6) { v.y = g; v.up = 0; v.air = false; v.gy = g; }
   const was = v.up || 0, rise = clamp((g - (v.gy ?? g)) / Math.max(dt, .001), -9, 9); v.gy = g; v.up = v.air ? was - G9 * dt : was;
   if (v.air) { v.y += v.up * dt; if (v.y <= g) { v.dip = (v.dip || 0) + Math.min(0, v.up - rise) * .8; v.y = g; v.air = false; v.land = Math.max(0, rise - v.up); v.up = rise; } }
   else { const next = v.y + (was - G9 * dt) * dt; if (next > g + .05 && was > .8) { v.air = true; v.y = next; } else { const k = ease(26, dt), y = v.y + (g - v.y) * k; const u = clamp((y - v.y) / Math.max(dt, .001), -9, 9); v.dip = (v.dip || 0) - (u - was) * .55; v.up = u; v.y = y; } }
