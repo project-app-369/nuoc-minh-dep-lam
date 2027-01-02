@@ -133,6 +133,12 @@ export async function runLocality(env, plugin) {
   me.x = safeSp.x; me.z = safeSp.z;
   me.y = W.height(me.x, me.z);
   me.a = sp.a ?? 0;
+  const byCity = store.get('homeByCity', null), ownDoor = store.get('made', 0) ? byCity?.[cityId] : null;
+  if (ownDoor?.c && Number.isFinite(ownDoor.x) && Number.isFinite(ownDoor.z) && W.within(ownDoor.x, ownDoor.z) && !W.inWater(ownDoor.x, ownDoor.z)) { // whoever has a home here starts at its door
+    me.x = ownDoor.x; me.z = ownDoor.z; me.a = ownDoor.a || 0;
+    W.resolve(me, 0.5);
+    me.y = W.height(me.x, me.z);
+  }
   cam.yaw = me.a;
   scene.add(me.doll.root);
 
@@ -253,8 +259,9 @@ export async function runLocality(env, plugin) {
     return v;
   }
 
-  function stow(v) { if (v?.root) v.root.visible = false; }
-  function unstow(v) { if (v?.root) v.root.visible = true; }
+  // kept: standing inside the player's house, not in the street
+  function stow(v) { if (v?.root) { v.root.visible = false; v.kept = true; v.v = 0; } }
+  function unstow(v) { if (v?.root) { v.root.visible = true; v.kept = false; } }
   G.mine = {
     bike: buildVehicleObj('bike', bikeColor, bikeType),
     car: buildVehicleObj('car', carColor, carType),
@@ -328,6 +335,7 @@ export async function runLocality(env, plugin) {
 
   function mount(v) {
     if (!v || G.room) return;
+    if (specials?.busy) specials.leave?.();
     G.ride = v;
     unstow(v);
     v.x = me.x; v.z = me.z; v.a = me.a; v.v = 0;
@@ -546,6 +554,7 @@ export async function runLocality(env, plugin) {
       if (typeof nameOrX === 'string') { x = xOrZ; z = zOrA; a = aOrFn; thenFn = maybeFn; }
       if (G.room) venues?.exit();
       if (G.ride) dismount();
+      if (specials?.busy) specials.leave?.();
       me.x = x; me.z = z; me.a = a; me.v = 0;
       W.resolve(me, 0.5);
       me.y = W.height(me.x, me.z);
@@ -851,6 +860,16 @@ export async function runLocality(env, plugin) {
   promptBtn.hidden = true;
   document.getElementById('hud').append(promptBtn);
   let activeOffer = null;
+  // Your own motorbike or car standing within a step: get on it where it stands.
+  function ownRideOffer() {
+    if (G.ride || G.room || G.mode !== 'play') return null;
+    for (const k of ['bike', 'car']) {
+      const v = G.mine[k];
+      if (!v || v.kept || !v.root.visible || Math.hypot(v.x - me.x, v.z - me.z) > (k === 'car' ? 3.4 : 2.4)) continue;
+      return { n: k === 'bike' ? 'Lên xe máy' : 'Lên ô tô', go: () => { me.x = v.x; me.z = v.z; me.a = v.a; mount(v); } };
+    }
+    return null;
+  }
   promptBtn.onclick = () => { if (activeOffer?.go) activeOffer.go(); };
 
   // Live #route HUD, 3D ahead guide (ribbon + beacon), click-to-move, & smart obstacle-avoiding pilot
@@ -1379,6 +1398,7 @@ export async function runLocality(env, plugin) {
       g.lineWidth = 3.8; g.strokeStyle = 'rgba(255,250,235,.95)'; g.strokeText(p.n, bx, py);
       g.fillStyle = '#103a4a'; g.fillText(p.n, bx, py);
     }
+    G.nha?.map?.(g, X, Y, M.k, false);
     // Custom pin for tapped empty point
     if (M.pick && !M.pick.id) {
       const px = X(M.pick.x), py = Y(M.pick.z);
@@ -1425,6 +1445,14 @@ export async function runLocality(env, plugin) {
       drawCityMap();
     }
   }
+  function askCard() { // the card under the map while it asks for a spot: its name and what choosing it means
+    if (!destEl || !M.ask || !M.pick) return;
+    destEl.hidden = false;
+    const b = destEl.querySelector('b'), s = destEl.querySelector('small'), p = destEl.querySelector('p');
+    if (b) b.textContent = M.pick.n || 'Nhà của bạn';
+    if (s) s.textContent = M.ask.text?.(M.pick) || '';
+    if (p) p.hidden = true;
+  }
   function openPickMap(o) {
     if (!o) { toggleMap(true); return; }
     toggleMap(true);
@@ -1451,7 +1479,7 @@ export async function runLocality(env, plugin) {
     if (o.now) {
       M.x = o.now.x; M.z = o.now.z; M.k = 0.35;
       M.pick = o.now;
-      if (destEl) destEl.hidden = false;
+      askCard();
     }
     drawCityMap();
   }
@@ -1562,7 +1590,7 @@ export async function runLocality(env, plugin) {
           const snapped = M.ask.snap ? M.ask.snap({ x: wx, z: wz }) : { x: wx, z: wz, n: W.roadNameAt(wx, wz, 28) || 'Điểm đã chọn' };
           if (snapped) {
             M.pick = snapped;
-            if (destEl) { destEl.hidden = false; const b = destEl.querySelector('b'); if (b) b.textContent = snapped.n || 'Nhà của bạn'; }
+            askCard();
             drawCityMap();
           }
           return;
@@ -1602,6 +1630,7 @@ export async function runLocality(env, plugin) {
     const pz = G.room && G.back ? G.back.z : me.z;
     const routePts = G.route ? { P: [[px, pz], [G.route.x, G.route.z]] } : null;
     W.draw2D(g, cw, ch, px, pz, 0.24, { mini: true, route: routePts });
+    G.nha?.map?.(g, x => cw / 2 + (x - px) * 0.24, z => ch / 2 + (z - pz) * 0.24, 0.24, true);
     g.save();
     g.translate(cw / 2, ch / 2);
     g.rotate(Math.PI - (me.a || 0));
@@ -1657,7 +1686,9 @@ export async function runLocality(env, plugin) {
       editLook?.(true, true);
     } else {
       recordFirstCity(store, cityId);
-      toast(`Chào ${mine.name || 'bạn'} đến với ${cityName}!`);
+      // The first time in this city: choose where to live here, then start from that door.
+      if (!G.nha?.at?.c) setTimeout(() => { if (G.mode === 'play' && !G.nha.at?.c) G.nha.first(); }, 400);
+      else toast(`Chào ${mine.name || 'bạn'} đến với ${cityName}!`);
     }
   };
 
@@ -1765,7 +1796,9 @@ export async function runLocality(env, plugin) {
       cam.zoom = clamp((cam.zoom || 1) + (input.zoom || 0) * 0.16, 0.55, 2.6);
     }
 
-    if (G.room) {
+    if (specials?.busy) {
+      specials.drive?.(dt, input); // a boat, a carriage: it moves the player
+    } else if (G.room) {
       const hpMul = G.health?.pace ? G.health.pace(input.run) : 1;
       const P = G.go && !G.trip && !me.hold ? stroll(dt) : null;
       let vx = (fx * my + rx * mx) * (input.run ? 5.2 : 3.4) * hpMul;
@@ -1877,7 +1910,7 @@ export async function runLocality(env, plugin) {
 
     // Update camera (Reset Eye -> Drone override -> Kit camera -> First-Person Eye -> Third-Person chase)
     G.eye?.reset?.();
-    if (!G.muot?.adminView?.(camera, dt) && !G.drone?.view?.(camera, dt) && !G.kit?.view?.(camera) && !G.eye?.view?.(dt)) {
+    if (!G.muot?.adminView?.(camera, dt) && !specials?.camera?.(camera) && !G.drone?.view?.(camera, dt) && !G.kit?.view?.(camera) && !G.eye?.view?.(dt)) {
       if (G.room) {
         const dist = 2.6 * clamp(cam.zoom || 1, 0.65, 1.4), hOff = 1.9;
         const bx = G.room.box || [-14, 14, -18, 18];
@@ -1901,14 +1934,15 @@ export async function runLocality(env, plugin) {
 
     // Rain follow
     if (rainLines.visible) {
-      const attr = rainGeo.attributes.position;
+      const attr = rainGeo.attributes.position, lean = 0.12 + Math.max(0, (sky?.gust ?? 0) - 0.3) * 0.6;
+      rainLines.material.opacity = 0.3 + 0.3 * (sky?.rain ?? 0.4);
       for (let i = 0; i < rainCount; i++) {
         const s = rainSeeds[i];
         s[1] -= 18 * dt;
         if (s[1] < -2) s[1] = 22;
         const rx = me.x + s[0], ry = me.y + s[1], rz = me.z + s[2];
         attr.setXYZ(i * 2, rx, ry, rz);
-        attr.setXYZ(i * 2 + 1, rx - 0.12, ry - 0.85, rz);
+        attr.setXYZ(i * 2 + 1, rx - lean, ry - 0.85, rz);
       }
       attr.needsUpdate = true;
     }
@@ -1941,6 +1975,7 @@ export async function runLocality(env, plugin) {
     G.audio?.tick?.(dt);
     G.goi?.tick?.(dt);
     G.cong?.tick?.(dt);
+    G.nha?.tick?.(dt);
     G.hitch?.tick?.(dt);
     G.ban?.tick?.(dt);
     G.night?.tick?.(dt);
@@ -1978,7 +2013,7 @@ export async function runLocality(env, plugin) {
       }
     }
     const personOffer = nearPerson ? { n: (nearPerson.seller || nearPerson.vai === 'banhang') ? `Mua đồ ăn, uống (${nearPerson.name || 'Quán'})` : `Nói chuyện với ${nearPerson.name || 'Người dân'}`, go: () => talkTo(nearPerson) } : null;
-    activeOffer = venues?.offer() || G.hitch?.offer?.() || G.cong?.offer?.() || passport?.offer?.() || evLife?.offer() || streetLife?.offer() || specials?.offer?.() || G.vault?.offer?.() || personOffer || null;
+    activeOffer = specials?.busy ? specials.offer() : venues?.offer() || specials?.offer?.() || G.hitch?.offer?.() || G.cong?.offer?.() || passport?.offer?.() || evLife?.offer() || streetLife?.offer() || G.vault?.offer?.() || G.nha?.offer?.() || personOffer || ownRideOffer() || null;
     if (activeOffer) {
       promptBtn.textContent = `${activeOffer.n} [E]`;
       promptBtn.hidden = false;

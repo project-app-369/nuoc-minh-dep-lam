@@ -127,7 +127,9 @@ export function createDaLatSpecials(A, W, scene, { profile, dlAudio, quests }) {
     inBuilding: (x, z, pad) => W.inBuilding(x, z, pad),
     resolveBuildings: (p, r) => W.resolve(p, r),
     meta: W.meta,
+    data: W.data,
   };
+  const money = () => A.kit?.()?.money ?? A.store.get('tien', 0);
   const addMoney = (amt, why) => A.kit?.()?.pay?.(amt, why);
   const addHealth = (amt, why) => A.health?.()?.restore?.(amt, why);
 
@@ -135,7 +137,7 @@ export function createDaLatSpecials(A, W, scene, { profile, dlAudio, quests }) {
   try {
     slice = createDaLatSliceOfLife({
       root: scene, heightAt: (x, z) => W.height(x, z), realMap: realMapAdapter,
-      store: A.store, sound: A.sound, toast: A.toast, addMoney, addHealth,
+      store: A.store, sound: A.sound, toast: A.toast, addMoney, money, addHealth,
       me: A.me, cam: A.cam, coarse: false,
       onEvent: (ev, payload) => quests?.notify?.(ev, payload),
     });
@@ -144,7 +146,8 @@ export function createDaLatSpecials(A, W, scene, { profile, dlAudio, quests }) {
   try {
     exp = createDaLatExperiences({
       root: scene, heightAt: (x, z) => W.height(x, z), realMap: realMapAdapter,
-      profile, store: A.store, sound: A.sound, dlAudio, toast: A.toast, addMoney,
+      setHour: h => { const Y = A.sky; if (!Y) return; if (h === null) Y.back(); else { Y.h = h; Y.stay = true; Y.set = 'nang'; } }, // a private sunrise, only on this screen
+      profile, store: A.store, sound: A.sound, dlAudio, toast: A.toast, addMoney, money,
       me: A.me, cam: A.cam,
       onEvent: (ev, payload) => quests?.notify?.(ev, payload),
     });
@@ -154,20 +157,23 @@ export function createDaLatSpecials(A, W, scene, { profile, dlAudio, quests }) {
     slice,
     exp,
     openCloudHunt: () => exp?.openCloudHunt?.(),
+    // Sitting in a carriage, a swan boat, the old train or above the clouds: the runtime leaves walking and the camera to us.
+    get busy() { return !!(exp?.isBusy || slice?.isBoating); },
+    leave() { exp?.exitCarriage?.(); exp?.exitTrain?.(); exp?.exitCloudHunt?.(); slice?.exitBoat?.(); },
+    drive(dt, input) { slice?.stepBoat?.(dt, input); },
+    camera: c => !!exp?.applyCamera?.(c),
     offer() {
-      const sList = slice?.getInteractables?.() || [];
-      for (const it of sList) {
-        if (Math.hypot((it.x ?? 1e9) - A.me.x, (it.z ?? 1e9) - A.me.z) < (it.r || 6)) {
-          return { n: it.label || it.n || 'Trải nghiệm Đà Lạt', go: () => it.act?.() || it.go?.() };
-        }
+      if (exp?.isCloudMode) return { n: 'Về phố', go: () => exp.exitCloudHunt() };
+      if (exp?.isRidingCarriage) return { n: 'Xuống xe ngựa', go: () => exp.exitCarriage() };
+      if (exp?.isOnTrain) return { n: 'Xuống toa tàu', go: () => exp.exitTrain() };
+      if (slice?.isBoating) return { n: 'Trả thuyền, lên bờ', go: () => slice.exitBoat() };
+      if (A.G.ride) return null;
+      let best = null, bd = 1e9;
+      for (const it of [...(slice?.getInteractables?.() || []), ...(exp?.getInteractables?.() || [])]) {
+        const d = Math.hypot((it.x ?? 1e9) - A.me.x, (it.z ?? 1e9) - A.me.z);
+        if (d < (it.r || 7) && d < bd) { bd = d; best = it; }
       }
-      const eList = exp?.getInteractables?.() || [];
-      for (const it of eList) {
-        if (Math.hypot((it.x ?? 1e9) - A.me.x, (it.z ?? 1e9) - A.me.z) < (it.r || 8)) {
-          return { n: it.label || it.n || 'Trải nghiệm Đà Lạt', go: () => it.act?.() || it.go?.() };
-        }
-      }
-      return null;
+      return best && { n: best.label || best.n || 'Trải nghiệm Đà Lạt', go: () => (best.action || best.act || best.go)?.() };
     },
     tick(dt, t) {
       const ctx = {

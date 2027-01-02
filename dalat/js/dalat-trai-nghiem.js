@@ -4,6 +4,9 @@
 // 3. 3D 05:00 Cloud-Hunting Scenic Mode (Đồi Đa Phú / Đồi Thiên Phúc Đức / Đồi chè Cầu Đất)
 //    with drifting cloud sea, sunrise tint, photo scoring (+25.000 đ) & quest hook.
 import * as THREE from 'three';
+import { Geo, at, rgb } from './geo.js';
+import { sharedMaterial } from './models.js';
+import { Person } from './person.js';
 
 const CLOUD_CSS = `
 #dl-cloud-ui{position:fixed;inset:0;z-index:11;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;padding:calc(18px + var(--t)) 16px calc(22px + var(--b))}
@@ -18,69 +21,102 @@ const CLOUD_CSS = `
 #dl-cloud-ui .exit{background:#c8463e;color:#fff7e6}
 `;
 
-function buildHorseCarriage() {
-  const g = new THREE.Group();
-  const horseMat = new THREE.MeshStandardMaterial({ color: '#6b4228', roughness: 0.85 });
-  const maneMat = new THREE.MeshStandardMaterial({ color: '#2b1d14', roughness: 0.9 });
-  const woodMat = new THREE.MeshStandardMaterial({ color: '#7a4b2a', roughness: 0.8 });
-  const canopyMat = new THREE.MeshStandardMaterial({ color: '#285c48', roughness: 0.72 });
-  const brassMat = new THREE.MeshStandardMaterial({ color: '#d6a442', metalness: 0.55, roughness: 0.35 });
-
-  // Horse (front, +Z direction)
-  const horse = new THREE.Group();
-  horse.position.set(0, 0, 2.35);
-  const hBody = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.72, 1.55), horseMat);
-  hBody.position.set(0, 1.18, 0); horse.add(hBody);
-  const hNeck = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.78, 0.36), horseMat);
-  hNeck.position.set(0, 1.62, 0.72); hNeck.rotation.x = 0.45; horse.add(hNeck);
-  const hHead = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.32, 0.58), horseMat);
-  hHead.position.set(0, 1.92, 1.02); hHead.rotation.x = 0.25; horse.add(hHead);
-  const hTail = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.11, 0.72, 6), maneMat);
-  hTail.position.set(0, 1.02, -0.82); hTail.rotation.x = 0.28; horse.add(hTail);
-  const legs = [];
-  for (const [lx, lz] of [[-0.2, 0.55], [0.2, 0.55], [-0.2, -0.55], [0.2, -0.55]]) {
-    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.06, 0.92, 6), horseMat);
-    leg.position.set(lx, 0.46, lz);
-    horse.add(leg);
-    legs.push(leg);
-  }
-  g.add(horse);
-
-  // Wooden carriage cabin (back)
-  const cab = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.95, 2.2), woodMat);
-  cab.position.set(0, 1.08, -0.45); g.add(cab);
-  const canopy = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 0.92, 2.35, 10, 1, false, 0, Math.PI), canopyMat);
-  canopy.rotation.z = Math.PI / 2; canopy.rotation.y = Math.PI / 2;
-  canopy.position.set(0, 1.56, -0.45); g.add(canopy);
-  for (const sx of [-0.65, 0.65]) {
-    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 2.1, 6), woodMat);
-    shaft.rotation.x = Math.PI / 2; shaft.position.set(sx, 1.05, 1.35); g.add(shaft);
-  }
-  const wheels = [];
-  for (const [wx, wz, r] of [[-0.86, -1.05, 0.56], [0.86, -1.05, 0.56], [-0.82, 0.35, 0.42], [0.82, 0.35, 0.42]]) {
-    const wh = new THREE.Mesh(new THREE.TorusGeometry(r, 0.055, 6, 14), brassMat);
-    wh.rotation.y = Math.PI / 2;
-    wh.position.set(wx, r, wz);
-    g.add(wh);
-    wheels.push(wh);
-  }
-  g.userData = { legs, wheels };
-  return g;
+// Joins the lakeside road's pieces (OpenStreetMap splits it at every bridge and junction) into one closed lap around Hồ Xuân Hương.
+export function lakeLap(roads) {
+  const L = roads.filter(r => /Trần Quốc Toản/.test(r.n || '') && r.p?.length >= 4).map(r => { const q = []; for (let i = 0; i < r.p.length; i += 2) q.push([r.p[i], r.p[i + 1]]); return q; });
+  const N = L.flat(), id = new Map(); // nodes: every point; edges: along a piece, or across a gap of a junction
+  let k = 0; for (const q of L) for (const p of q) id.set(p, k++);
+  const E = N.map(() => []), link = (a, b, w) => { E[a].push([b, w]); E[b].push([a, w]); }, d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  for (const q of L) for (let i = 1; i < q.length; i++) link(id.get(q[i - 1]), id.get(q[i]), d(q[i - 1], q[i]));
+  for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) for (const a of [L[i][0], L[i].at(-1)]) for (const b of L[j]) { const g = d(a, b); if (g < 34) link(id.get(a), id.get(b), g * 3 + 0.01); }
+  const near = (x, z) => { let b = 0, m = 1e9; N.forEach((p, i) => { const g = Math.hypot(p[0] - x, p[1] - z); if (g < m) { m = g; b = i; } }); return b; };
+  const path = (from, to, ban) => { // Dijkstra; few hundred points, so a plain scan is enough
+    const D = N.map(() => 1e9), P = N.map(() => -1), seen = new Set(); D[from] = 0;
+    for (;;) { let u = -1, m = 1e9; D.forEach((v, i) => { if (!seen.has(i) && v < m) { m = v; u = i; } }); if (u < 0) return null; if (u === to) break; seen.add(u); for (const [v, w] of E[u]) { if (ban.has(v) && v !== to) continue; if (D[u] + w < D[v]) { D[v] = D[u] + w; P[v] = u; } } }
+    const out = [to]; while (out[0] !== from) out.unshift(P[out[0]]); return out;
+  };
+  // Corners of the lap, in order: south bank going east, up the east bank, the far end, back along the north bank, round the west end.
+  const stops = [[-60, 262], [267, 157], [440, -268], [792, -974], [424, -810], [-468, 28], [-830, 160], [-744, 281]].map(p => near(...p)), out = [], used = new Set();
+  if (!N.length) return [];
+  for (let i = 0; i < stops.length; i++) { const q = path(stops[i], stops[(i + 1) % stops.length], used); if (!q) return []; for (const n of q.slice(0, -1)) { out.push(N[n]); used.add(n); } used.delete(stops[0]); }
+  out.push(out[0]);
+  return out.filter((p, i) => !i || d(p, out[i - 1]) > 0.5);
 }
 
-export function createDaLatExperiences({ root, heightAt, realMap, profile, store, sound, dlAudio, toast, addMoney, me, cam, onEvent }) {
+// An open four-wheeled carriage with a folding hood, one horse and a driver in a cone hat.
+const SEAT = [0.34, 0.47, -1.12], DRIVER = [0, 0.78, 0.46];
+const DRIVER_LOOK = { m: 'nam6', age: 'gia', f: 0, ao: 'somi', topC: '#5b6b4a', botC: '#2a2d33', hat: 'nonla' };
+const Bx = (x, y, z) => new THREE.BoxGeometry(x, y, z), Cy = (a, b, h, n = 8) => new THREE.CylinderGeometry(a, b, h, n), Ba = (x, y, z) => new THREE.SphereGeometry(1, 12, 9).scale(x, y, z);
+const mesh = G => { const m = new THREE.Mesh(G.build(), sharedMaterial); m.castShadow = true; return m; };
+const bar = (G, a, b, r0, r1, c) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), L = d.length(); G.add(Cy(r1, r0, L, 9), new THREE.Matrix4().compose(A.add(B).multiplyScalar(0.5), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()), new THREE.Vector3(1, 1, 1)), c); };
+function buildHorseCarriage() {
+  const g = new THREE.Group(), coat = rgb('#8a5632'), dark = rgb('#4a2c1a'), mane = rgb('#20160f'), hoof = rgb('#2a2420'), strap = rgb('#3a1f16'), red = rgb('#b23a2e'), cream = rgb('#f3e6c6'), gold = rgb('#d6a442'), hood = rgb('#274f43'), seatC = rgb('#a8402f'), iron = rgb('#2f3236');
+  // The horse faces +Z.
+  const horse = new THREE.Group(); horse.position.set(0, 0, 2.95); g.add(horse);
+  const H = new Geo();
+  H.add(Ba(0.3, 0.36, 0.46), at(0, 1.24, 0.38), coat).add(Ba(0.31, 0.35, 0.62), at(0, 1.22, -0.02), coat).add(Ba(0.33, 0.37, 0.42), at(0, 1.27, -0.46), coat); // chest, barrel, rump
+  bar(H, [0, 1.36, 0.58], [0, 1.94, 1.02], 0.21, 0.12, coat); // neck
+  H.add(Ba(0.125, 0.16, 0.2), at(0, 1.98, 1.06), coat); bar(H, [0, 1.99, 1.1], [0, 1.72, 1.45], 0.12, 0.075, coat); H.add(Ba(0.085, 0.085, 0.1), at(0, 1.71, 1.46), dark); // skull, muzzle, nose
+  for (const q of [-1, 1]) { H.add(new THREE.ConeGeometry(0.042, 0.15, 6), at(q * 0.07, 2.17, 1.0, -0.15, 0, -q * 0.15), coat).add(Ba(0.018, 0.022, 0.022), at(q * 0.108, 1.96, 1.19), mane); }
+  for (let i = 0; i < 7; i++) { const k = i / 6; H.add(Bx(0.05, 0.2, 0.13), at(0, 1.52 + k * 0.58, 0.48 + k * 0.42, -0.62), mane); } // mane along the neck
+  bar(H, [0, 1.42, -0.84], [0, 0.72, -1.06], 0.055, 0.1, mane);
+  H.add(new THREE.TorusGeometry(0.34, 0.035, 6, 16), at(0, 1.3, 0.5, 0.35), strap).add(Cy(0.33, 0.33, 0.07, 14).rotateX(Math.PI / 2), at(0, 1.24, -0.06), strap).add(Bx(0.36, 0.05, 0.34), at(0, 1.58, -0.06), red).add(new THREE.ConeGeometry(0.05, 0.2, 6), at(0, 2.22, 1.06), red); // collar, girth, saddle cloth, plume
+  horse.add(mesh(H));
+  const legs = [[-0.17, 0.5], [0.17, 0.5], [-0.17, -0.56], [0.17, -0.56]].map(([x, z]) => { const l = new THREE.Group(), L = new Geo(); bar(L, [0, 0.06, 0], [0, -0.48, z < 0 ? -0.05 : 0.01], 0.115, 0.065, coat); bar(L, [0, -0.46, z < 0 ? -0.05 : 0.01], [0, -0.96, 0], 0.06, 0.045, dark); L.add(Cy(0.058, 0.07, 0.1, 9), at(0, -1.0, 0.01), hoof); l.position.set(x, 1.05, z); l.add(mesh(L)); horse.add(l); return l; });
+  // The carriage.
+  const C = new Geo();
+  C.add(Bx(1.36, 0.1, 2.1), at(0, 0.66, -0.35), dark).add(Bx(1.42, 0.5, 0.07), at(0, 1.0, -1.42, -0.12), cream);
+  for (const q of [-1, 1]) { C.add(Bx(0.07, 0.42, 1.06), at(q * 0.69, 0.92, -0.9), cream).add(Bx(0.07, 0.34, 0.62), at(q * 0.69, 0.88, 0.5), cream).add(Bx(0.09, 0.05, 1.1), at(q * 0.69, 1.15, -0.9), gold).add(Bx(0.09, 0.05, 0.66), at(q * 0.69, 1.07, 0.5), gold).add(Bx(0.34, 0.05, 0.3), at(q * 0.8, 0.42, -0.16), iron).add(Cy(0.05, 0.065, 0.2, 8), at(q * 0.8, 1.2, 0.84), gold); } // sides with an opening for the step; lamps
+  C.add(Bx(1.3, 0.16, 0.5), at(0, 0.98, -1.06), seatC).add(Bx(1.3, 0.46, 0.12), at(0, 1.28, -1.33, -0.16), seatC).add(Bx(1.3, 0.3, 0.42), at(0, 0.82, -1.06), cream); // the passengers' bench
+  C.add(Bx(1.1, 0.14, 0.42), at(0, 1.3, 0.54), seatC).add(Bx(1.1, 0.56, 0.36), at(0, 0.96, 0.54), cream).add(Bx(1.2, 0.05, 0.5), at(0, 0.82, 1.0, -0.35), dark); // the driver's box
+  C.add(Cy(0.04, 0.04, 1.62, 8).rotateZ(Math.PI / 2), at(0, 0.56, -1.05), iron).add(Cy(0.04, 0.04, 1.62, 8).rotateZ(Math.PI / 2), at(0, 0.43, 0.72), iron);
+  for (const q of [-1, 1]) bar(C, [q * 0.42, 0.74, 0.9], [q * 0.4, 1.16, 3.3], 0.032, 0.026, dark); // shafts
+  for (const q of [-1, 1]) bar(C, [q * 0.1, 1.72, 0.86], [q * 0.1, 1.86, 4.05], 0.009, 0.009, strap); // reins
+  g.add(mesh(C));
+  const top = new Geo(), R = 1.28; // the hood, folded down behind the bench, so the whole lake is in view
+  top.add(new THREE.CylinderGeometry(R, R, 1.5, 10, 1, true, 2.62, 0.98).rotateZ(Math.PI / 2), at(0, 1.14, -0.52), hood).add(new THREE.CylinderGeometry(R - 0.02, R - 0.02, 1.48, 10, 1, true, 2.62, 0.98).scale(-1, 1, 1).rotateZ(-Math.PI / 2), at(0, 1.14, -0.52), rgb('#1b382f'));
+  const shell = new THREE.Mesh(top.build(), hoodMaterial()); shell.castShadow = true; g.add(shell);
+  const wheels = [[-0.8, -1.05, 0.56], [0.8, -1.05, 0.56], [-0.8, 0.72, 0.43], [0.8, 0.72, 0.43]].map(([x, z, r]) => { const W = new Geo(); W.add(new THREE.TorusGeometry(r - 0.035, 0.035, 6, 22).rotateY(Math.PI / 2), at(0, 0, 0), iron).add(new THREE.TorusGeometry(r - 0.085, 0.025, 5, 20).rotateY(Math.PI / 2), at(0, 0, 0), red).add(Cy(0.07, 0.07, 0.14, 10).rotateZ(Math.PI / 2), at(0, 0, 0), gold); for (let i = 0; i < 5; i++) W.add(Bx(0.03, (r - 0.08) * 2, 0.035), at(0, 0, 0, i * Math.PI / 5), red); const m = mesh(W); m.position.set(x, r, z); g.add(m); return { mesh: m, r }; });
+  g.userData = { legs, wheels, horse };
+  return g;
+}
+let hoodMat = null;
+const hoodMaterial = () => hoodMat ??= new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+
+export function createDaLatExperiences({ root, heightAt, realMap, profile, store, sound, dlAudio, toast, addMoney, money, setHour, me, cam, onEvent }) {
   // ---------- 1. Horse-drawn tourist carriage looping Tran Quoc Toan lakeside ----------
-  const lakeRoad = realMap.data.roads.find(r => r.n && r.n.includes('Trần Quốc Toản') && r.p.length >= 20)
-    || realMap.data.roads.find(r => (r.k === 'primary' || r.k === 'secondary') && r.p.length >= 16);
-  const carriagePts = [];
-  if (lakeRoad) {
-    for (let i = 0; i < lakeRoad.p.length; i += 2) carriagePts.push([lakeRoad.p[i], lakeRoad.p[i + 1]]);
-  } else {
-    carriagePts.push([-120, 260], [0, 275], [140, 240], [260, 140]);
+  // The whole lakeside road joined end to end: a closed lap of about 5 km, walked by distance so the horses keep one pace on every stretch.
+  const lap = lakeLap(realMap.data?.roads || []);
+  const cum = [0];
+  for (let i = 1; i < lap.length; i++) cum.push(cum[i - 1] + Math.hypot(lap[i][0] - lap[i - 1][0], lap[i][1] - lap[i - 1][1]));
+  const LAP = cum[cum.length - 1] || 1;
+  const along = s => {
+    s = ((s % LAP) + LAP) % LAP;
+    let lo = 0, hi = cum.length - 1;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (cum[m] <= s) lo = m; else hi = m; }
+    const k = (s - cum[lo]) / ((cum[hi] - cum[lo]) || 1), A = lap[lo], B = lap[hi];
+    return [A[0] + (B[0] - A[0]) * k, A[1] + (B[1] - A[1]) * k];
+  };
+  const nearestS = (x, z) => { let bs = 0, bd = 1e9; for (let s = 0; s < LAP; s += 8) { const [px, pz] = along(s), d = Math.hypot(px - x, pz - z); if (d < bd) { bd = d; bs = s; } } return bs; };
+  const PACE = 3.6, KERB = 2.3; // a horse's trot; metres to the right of the centre line
+  const first = nearestS(-60, 262); // one of them waits by the swan-boat pier
+  const carts = lap.length < 2 ? [] : Array.from({ length: 4 }, (_, i) => {
+    const mesh = buildHorseCarriage();
+    root.add(mesh);
+    return { mesh, s: first + LAP * i / 4, v: 0, x: 0, y: 0, z: 0, a: 0, step: i, rest: i ? 0 : 20 };
+  });
+  let riding = null; // the carriage the player sits in
+  function place(c) {
+    const p = along(c.s), q = along(c.s + 2.6), b = along(c.s - 2.6);
+    const a = Math.atan2(q[0] - b[0], q[1] - b[1]);
+    c.a = a;
+    c.x = p[0] - Math.cos(a) * KERB; c.z = p[1] + Math.sin(a) * KERB;
+    c.y = heightAt(c.x, c.z) + 0.3;
+    c.pitch = Math.atan2(heightAt(q[0], q[1]) - heightAt(b[0], b[1]), 5.2);
+    c.mesh.position.set(c.x, c.y, c.z);
+    c.mesh.rotation.set(-c.pitch, a, 0, 'YXZ');
   }
-  const carriage = buildHorseCarriage();
-  root.add(carriage);
-  const carState = { t: 0.25, spd: 0.018, x: 0, y: 0, z: 0, a: 0, riding: false };
+  carts.forEach(place);
 
   // ---------- 2. Vintage Train Coach Seat at Ga Da Lat (1056, -11) ----------
   let onTrain = false;
@@ -89,6 +125,7 @@ export function createDaLatExperiences({ root, heightAt, realMap, profile, store
     if (onTrain) return;
     trainSavedPos = { x: me.x, y: me.y, z: me.z, a: me.a };
     onTrain = true;
+    me.doll.root.visible = false;
     dlAudio?.playTrainWhistle?.();
     onEvent?.('visit_landmark', { id: 'ga-da-lat' });
     toast('Đã lên toa tàu cổ Ga Đà Lạt! Nghe tiếng còi tàu và ngắm nhà ga 3 chóp mái (bấm E để xuống).');
@@ -96,6 +133,7 @@ export function createDaLatExperiences({ root, heightAt, realMap, profile, store
   function exitTrain() {
     if (!onTrain) return;
     onTrain = false;
+    me.doll.root.visible = true;
     if (trainSavedPos) {
       me.x = trainSavedPos.x; me.y = trainSavedPos.y; me.z = trainSavedPos.z; me.a = trainSavedPos.a;
     }
@@ -124,17 +162,17 @@ export function createDaLatExperiences({ root, heightAt, realMap, profile, store
   puffCanvas.width = 128; puffCanvas.height = 128;
   const pg = puffCanvas.getContext('2d');
   const gr = pg.createRadialGradient(64, 64, 8, 64, 64, 60);
-  gr.addColorStop(0, 'rgba(255, 248, 242, 0.85)');
-  gr.addColorStop(0.55, 'rgba(246, 232, 224, 0.45)');
+  gr.addColorStop(0, 'rgba(255, 246, 238, 1)');
+  gr.addColorStop(0.55, 'rgba(250, 234, 224, 0.72)');
   gr.addColorStop(1, 'rgba(240, 225, 218, 0)');
   pg.fillStyle = gr; pg.fillRect(0, 0, 128, 128);
   const puffTex = new THREE.CanvasTexture(puffCanvas);
   const puffMat = new THREE.MeshBasicMaterial({ map: puffTex, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide });
   const puffs = [];
-  for (let i = 0; i < 42; i++) {
-    const ang = (i / 42) * Math.PI * 2 + (i % 3) * 0.4;
-    const rad = 28 + (i % 7) * 34;
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(75 + (i % 4) * 28, 48 + (i % 3) * 20), puffMat);
+  for (let i = 0; i < 140; i++) {
+    const ang = i * 2.39996;
+    const rad = 30 + Math.sqrt(i / 140) * 400;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(120 + (i % 4) * 40, 84 + (i % 3) * 30), puffMat);
     m.rotation.x = -Math.PI / 2;
     m.position.set(Math.cos(ang) * rad, -8 + (i % 5) * 2.8, Math.sin(ang) * rad);
     m.userData = { x0: m.position.x, ph: i * 0.7, spd: 0.12 + (i % 4) * 0.05 };
@@ -188,11 +226,12 @@ export function createDaLatExperiences({ root, heightAt, realMap, profile, store
   };
 
   function openCloudHunt(spotId) {
-    if (carState.riding) exitCarriage();
+    if (riding) exitCarriage();
     if (onTrain) exitTrain();
     const idx = cloudSpots.findIndex(s => s.id === spotId);
     if (idx >= 0) cloudSpotIdx = idx;
     cloudMode = true;
+    setHour?.(6.2);
     cloudGroup.visible = true;
     const baseH = Math.max(68, heightAt(-327, -509) + 52);
     cloudGroup.position.set(-327, baseH, -509);
@@ -204,57 +243,70 @@ export function createDaLatExperiences({ root, heightAt, realMap, profile, store
   function exitCloudHunt() {
     if (!cloudMode) return;
     cloudMode = false;
+    setHour?.(null);
     cloudGroup.visible = false;
     cloudUi.hidden = true;
   }
 
-  function boardCarriage() {
+  function boardCarriage(c) {
     const fare = 25000;
-    const curMoney = store.get('tien', 0);
-    if (curMoney < fare) { toast('Cần 25.000 đ để đi xe ngựa dạo quanh Hồ Xuân Hương.'); return; }
+    if ((money?.() ?? store.get('tien', 0)) < fare) { toast('Cần 25.000 đ để đi xe ngựa dạo quanh Hồ Xuân Hương.'); return; }
     addMoney?.(-fare);
-    carState.riding = true;
+    riding = c;
+    c.rest = 1.2;
+    me.v = 0;
+    c.mesh.add(me.doll.root);
+    me.doll.root.visible = true;
+    me.doll.root.position.set(...SEAT);
+    me.doll.root.rotation.set(0, 0, 0);
+    if (cam) cam.yaw = c.a;
     sound?.chime?.();
-    toast('Đã lên xe ngựa dạo quanh Hồ Xuân Hương (-25.000 đ · bấm E để xuống xe).');
+    onEvent?.('carriage_ride', { action: 'start' });
+    toast('Đã lên xe ngựa dạo quanh Hồ Xuân Hương (-25.000 đ)');
   }
   function exitCarriage() {
-    if (!carState.riding) return;
-    carState.riding = false;
-    me.x = carState.x - Math.cos(carState.a) * 2.2;
-    me.z = carState.z + Math.sin(carState.a) * 2.2;
-    me.y = heightAt(me.x, me.z);
+    if (!riding) return;
+    const c = riding;
+    riding = null;
+    c.rest = 3;
+    me.x = c.x - Math.cos(c.a) * 2.3;
+    me.z = c.z + Math.sin(c.a) * 2.3;
+    realMap.resolveBuildings?.(me, 0.5);
+    if (realMap.inLake?.(me.x, me.z)) { me.x = c.x + Math.cos(c.a) * 2.3; me.z = c.z - Math.sin(c.a) * 2.3; }
+    me.y = heightAt(me.x, me.z); me.a = c.a; me.v = 0;
+    root.add(me.doll.root);
+    me.doll.root.visible = true;
+    me.doll.root.position.set(me.x, me.y, me.z);
+    me.doll.root.rotation.set(0, me.a, 0);
     toast('Đã xuống xe ngựa.');
   }
 
   let animT = 0;
   function update(dt) {
     animT += dt;
-    // Advance horse carriage along Tran Quoc Toan
-    if (carriagePts.length >= 2) {
-      const N = carriagePts.length - 1;
-      carState.t = (carState.t + carState.spd * dt) % 1;
-      const fi = carState.t * N, i0 = Math.floor(fi) % N, i1 = (i0 + 1) % N, fr = fi - Math.floor(fi);
-      const ax = carriagePts[i0][0], az = carriagePts[i0][1];
-      const bx = carriagePts[i1][0], bz = carriagePts[i1][1];
-      let dx = bx - ax, dz = bz - az; const len = Math.hypot(dx, dz) || 1; dx /= len; dz /= len;
-      carState.x = ax + (bx - ax) * fr + dz * 2.4;
-      carState.z = az + (bz - az) * fr - dx * 2.4;
-      carState.y = heightAt(carState.x, carState.z) + 0.25;
-      carState.a = Math.atan2(dx, dz);
-      carriage.position.set(carState.x, carState.y, carState.z);
-      carriage.rotation.y = carState.a;
-      // Animate horse legs & rotating wheels
-      carriage.userData.legs.forEach((lg, idx) => {
-        lg.rotation.x = Math.sin(animT * 5.2 + (idx % 2 ? Math.PI : 0)) * 0.28;
-      });
-      for (const wh of carriage.userData.wheels) wh.rotation.x += dt * 2.4;
-      if (carState.riding) {
-        me.x = carState.x - Math.sin(carState.a) * 0.6;
-        me.z = carState.z - Math.cos(carState.a) * 0.6;
-        me.y = carState.y + 1.1;
-        me.a = carState.a;
-        me.doll.root.visible = false;
-      }
+    for (const c of carts) {
+      const away = Math.hypot(c.x - me.x, c.z - me.z);
+      c.mesh.visible = away < 420 || c === riding;
+      // The driver pulls up for somebody standing at the kerb, and never runs anyone over.
+      if (c !== riding && away < 9) c.rest = Math.max(c.rest, 0.6);
+      c.rest = Math.max(0, c.rest - dt);
+      c.v += ((c.rest > 0 ? 0 : PACE) - c.v) * (1 - Math.exp(-dt * (c.rest > 0 ? 3.2 : 1.1)));
+      if (c.v < 0.02) c.v = 0;
+      c.s = (c.s + c.v * dt) % LAP;
+      c.step += c.v * dt;
+      if (c.mesh.visible) {
+        place(c);
+        const u = c.mesh.userData, go = Math.min(1, c.v / 1.5);
+        u.legs.forEach((lg, i) => { lg.rotation.x = Math.sin(c.step * 2.1 + (i === 0 || i === 3 ? 0 : Math.PI)) * 0.42 * go; });
+        u.horse.position.y = Math.abs(Math.sin(c.step * 2.1)) * 0.05 * go;
+        if (away < 90 && !c.man) { c.man = new Person(DRIVER_LOOK, true); c.man.root.position.set(...DRIVER); c.mesh.add(c.man.root); }
+        if (c.man) { c.man.root.visible = away < 110; if (away < 60) c.man.update(dt, { v: 0, mode: 'seat' }); }
+        for (const w of u.wheels) w.mesh.rotation.x = c.step / w.r;
+      } else { const p = along(c.s); c.x = p[0]; c.z = p[1]; }
+    }
+    if (riding) {
+      me.x = riding.x; me.z = riding.z; me.y = riding.y; me.a = riding.a;
+      me.doll.update(dt, { v: 0, mode: 'seat' });
     }
     if (cloudMode) {
       for (const p of puffs) {
@@ -265,39 +317,39 @@ export function createDaLatExperiences({ root, heightAt, realMap, profile, store
 
   function applyCamera(camera) {
     if (cloudMode) {
-      const cx = cloudGroup.position.x + Math.sin(animT * 0.08) * 32;
-      const cy = cloudGroup.position.y + 22;
-      const cz = cloudGroup.position.z + Math.cos(animT * 0.08) * 32;
-      camera.position.set(cx, cy, cz);
-      camera.lookAt(cloudGroup.position.x, cloudGroup.position.y - 6, cloudGroup.position.z);
+      const o = cloudGroup.position, a = Math.PI / 2 + Math.sin(animT * 0.05) * 0.5; // facing east, where the sun comes up
+      camera.position.set(o.x - 30, o.y + 11 + Math.sin(animT * 0.3) * 0.6, o.z);
+      camera.lookAt(o.x - 30 + Math.sin(a) * 100, o.y + 7, o.z + Math.cos(a) * 100);
       return true;
     }
     if (onTrain) {
-      camera.position.set(1056 + Math.sin(animT * 0.12) * 4, heightAt(1056, -11) + 5.8, -11 + 8);
-      camera.lookAt(1056, heightAt(1056, -11) + 6, -11);
+      const y = heightAt(1056, -11); // from across the track: engine and coach, the three gables behind
+      camera.position.set(1020, y + 4.4, -9 + Math.sin(animT * 0.14) * 9);
+      camera.lookAt(1044, y + 5.8, -12 + Math.sin(animT * 0.14) * 3);
       return true;
     }
-    if (carState.riding) {
-      const dist = 9.5;
-      const yaw = carState.a + Math.sin(animT * 0.15) * 0.35;
-      camera.position.set(carState.x - Math.sin(yaw) * dist, carState.y + 4.2, carState.z - Math.cos(yaw) * dist);
-      camera.lookAt(carState.x, carState.y + 1.6, carState.z);
+    if (riding && cam) { // behind the carriage, and the player may still look around
+      if ((cam.manual ?? 9) > 2.5) { let d = riding.a - cam.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); cam.yaw += d * 0.03; }
+      const dist = 7.6 * (cam.zoom || 1), h = Math.max(1.2, 2.6 + Math.sin(cam.pitch || 0) * dist * 0.5);
+      const x = riding.x - Math.sin(cam.yaw) * dist, z = riding.z - Math.cos(cam.yaw) * dist;
+      camera.position.set(x, Math.max(heightAt(x, z) + 1, riding.y + h), z);
+      camera.lookAt(riding.x, riding.y + 1.7, riding.z);
       return true;
     }
     return false;
   }
 
   function getInteractables() {
-    if (carState.riding || onTrain || cloudMode) return [];
+    if (riding || onTrain || cloudMode) return [];
     return [
-      {
-        id: 'horse-carriage', x: carState.x, z: carState.z, r: 8.5,
+      ...carts.map(c => ({
+        id: 'horse-carriage', x: c.x, z: c.z, r: 7,
         label: 'Đi xe ngựa quanh hồ (25.000 đ)',
-        action: boardCarriage,
-      },
+        action: () => boardCarriage(c),
+      })),
       {
-        id: 'ga-train-seat', x: 1056, z: -11, r: 16,
-        label: 'Lên toa tàu cổ Ga Đà Lạt (E)',
+        id: 'ga-train-seat', x: 1056, z: -11, r: 15,
+        label: 'Lên toa tàu cổ Ga Đà Lạt',
         action: boardTrain,
       },
     ];
@@ -306,9 +358,10 @@ export function createDaLatExperiences({ root, heightAt, realMap, profile, store
   return {
     update, applyCamera, getInteractables,
     openCloudHunt, exitCloudHunt, exitCarriage, exitTrain,
-    get isRidingCarriage() { return carState.riding; },
+    get isRidingCarriage() { return !!riding; },
+    get carts() { return carts; },
     get isOnTrain() { return onTrain; },
     get isCloudMode() { return cloudMode; },
-    get isBusy() { return carState.riding || onTrain || cloudMode; },
+    get isBusy() { return !!riding || onTrain || cloudMode; },
   };
 }

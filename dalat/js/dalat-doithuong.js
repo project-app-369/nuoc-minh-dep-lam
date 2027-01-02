@@ -153,7 +153,7 @@ function makeSwanBoat() {
   return g;
 }
 
-export function createDaLatSliceOfLife({ root, heightAt, realMap, store, sound, toast, addMoney, addHealth, me, cam, coarse, onEvent } = {}) {
+export function createDaLatSliceOfLife({ root, heightAt, realMap, store, sound, toast, addMoney, money, addHealth, me, cam, coarse, onEvent } = {}) {
   if (!document.getElementById('dl-life-css')) {
     const st = document.createElement('style');
     st.id = 'dl-life-css';
@@ -213,7 +213,7 @@ export function createDaLatSliceOfLife({ root, heightAt, realMap, store, sound, 
 
   function startBoat() {
     if (boatState.active) return;
-    const cash = Number(store?.get('tien', 0)) || 0;
+    const cash = Number(money?.() ?? store?.get('tien', 0)) || 0;
     if (cash < 30000) {
       toast?.(`Cần 30.000 đ để thuê thuyền thiên nga (hiện có ${vnd(cash)}).`);
       return;
@@ -631,7 +631,7 @@ export function createDaLatSliceOfLife({ root, heightAt, realMap, store, sound, 
           r: 8.5,
           label: 'Ăn vặt Chợ đêm Âm Phủ (20.000 đ)',
           action: () => {
-            const cash = Number(store?.get('tien', 0)) || 0;
+            const cash = Number(money?.() ?? store?.get('tien', 0)) || 0;
             if (cash < 20000) { toast?.(`Chưa đủ 20.000 đ (hiện có ${vnd(cash)}).`); return; }
             addMoney?.(-20000);
             addHealth?.(18);

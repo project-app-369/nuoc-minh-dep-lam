@@ -19,7 +19,7 @@ export class Home {
     this.at = valid(byCity[cid]); this.t = 0; this.asked = 0;
     const b = this.edit = document.createElement('button'); b.type = 'button'; b.className = 'alt'; b.id = 'homepick'; b.innerHTML = `${SVG}<span>Nhà</span>`; b.setAttribute('aria-label', 'Chọn vị trí nhà trên bản đồ'); b.onclick = () => { A.editLook(false); this.pick(); }; document.querySelector('#rand').after(b);
   }
-  cityId() { return this.A.store?.get('city', 'vungtau') || 'vungtau'; }
+  cityId() { return this.A.cityId || this.A.store?.get('city', 'vungtau') || 'vungtau'; }
   // ---------- choosing ----------
   spot(p) { // a doorstep on the edge of the nearest street or alley, on the side one pointed at
     const r = this.A.G.world.nearestRoad(p.x, p.z, true); if (!r) return null; const ux = Math.sin(r.a), uz = Math.cos(r.a), e = (p.x - r.x) * -uz + (p.z - r.z) * ux > 0 ? 1 : -1, q = r.r.w / 2 + Math.min(1.1, .5 + (r.r.sw || 0) * .5), n = r.r.n; return { kind: 'nha', x: r.x - uz * q * e, z: r.z + ux * q * e, a: Math.atan2(uz * e, -ux * e), n: n ? /^(Hẻm|Đường|Quốc)/.test(n) ? n : `Đường ${n}` : 'Một con hẻm nhỏ' };
@@ -32,7 +32,7 @@ export class Home {
   first() { // right after the character is made
     const A = this.A; this.asked = 1; this.pick(() => { A.toast(`Chào ${A.mine.name}! Nhà của bạn: ${this.at?.n || ''}`); A.me.doll.emote('mung'); for (const v of Object.values(A.G.mine)) if (v.kept) A.stow(v); this.go(false).then?.(() => this.hello()); }, true, 'Bấm vào một chỗ trên bản đồ. Đi ngủ rồi là thức dậy ở đây');
   }
-  hello() { const A = this.A; A.life().ask('Đây là nhà của bạn', `Trong túi có ${Math.round(A.kit().money / 1000).toLocaleString('vi-VN')}.000 đ để đi chơi. Xe máy và ô tô để trong nhà.`, [['Dắt xe máy ra', () => { this.fetch(false, 'bike'); A.toast('Xe máy của bạn ở trước nhà'); }], ['Lái ô tô ra', () => { this.fetch(false, 'car'); A.toast('Ô tô của bạn ở trước nhà'); }], ['Đi bộ đã', null]]); }
+  hello() { const A = this.A; A.cam.yaw = this.at.a + Math.PI - .45; A.cam.manual = 0; /* the first thing seen is the front of one's own house */ A.life().ask('Đây là nhà của bạn', `Trong túi có ${Math.round(A.kit().money / 1000).toLocaleString('vi-VN')}.000 đ để đi chơi. Xe máy và ô tô để trong nhà.`, [['Dắt xe máy ra', () => { this.fetch(false, 'bike'); A.toast('Xe máy của bạn ở trước nhà'); }], ['Lái ô tô ra', () => { this.fetch(false, 'car'); A.toast('Ô tô của bạn ở trước nhà'); }], ['Đi bộ đã', null]]); }
   go(cars) { const A = this.A, h = this.at; return A.goTo('Nhà của bạn', h.x, h.z, h.a, async () => { if (cars) this.fetch(true); }); }
   fetch(both, kind = 'bike') { // your own vehicles wait outside the door
     const A = this.A, G = A.G; for (const k of both ? ['bike', 'car'] : [kind]) { // a motorbike comes up the alley to the door, a car waits on the nearest street
@@ -62,6 +62,6 @@ export class Home {
   tick(dt) {
     const A = this.A, G = A.G, h = this.at; if ((this.t -= dt) > 0) return; this.t = .4; if (!h?.c && !this.asked && G.t > 4 && A.night().free && A.life().card.hidden && (Y => Y < 22.8 && Y > 5)(A.sky.h)) { // a player from before there were homes, or one whose home was only put somewhere
       this.asked = 1; if (!h) this.set({ ...this.spot(A.me), c: 0 }); A.life().ask('Nhà của bạn ở đâu?', `Đang tạm để ở ${this.at.n}. Ngủ nướng là thức dậy ở nhà, nên bạn chọn cho đúng chỗ nhé.`, [['Chọn trên bản đồ', () => setTimeout(() => this.pick(null, true))], ['Đúng chỗ này rồi', () => this.set({ ...this.at, c: 1 })]]); } if (!h) return;
-    if (G.room) return; const o = G.ride || A.me, d = D(h, o); if (this.g && (d > 170 || this.name !== A.mine.name)) this.hide(); if (!this.g && d < 120 && G.world.chunks.get(G.world.ck(h.x, h.z))?.stage === 2) this.build();
+    if (G.room) return; const o = G.ride || A.me, d = D(h, o); if (this.g && (d > 170 || this.name !== A.mine.name)) this.hide(); if (!this.g && d < 120 && (!G.world.chunks.size || G.world.chunks.get(G.world.ck(h.x, h.z))?.stage === 2)) this.build();
   }
 }

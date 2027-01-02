@@ -66,11 +66,11 @@ export async function startDaLat(env) {
       onMeet: (star, won) => questsRef?.notify?.('star_meet', { id: star.id, won }),
     }),
 
-    createAudio: () => {
+    createAudio: A => { // the shared sound already plays rain and storm wind
       dlAudio = createDaLatAudio();
       return {
         tick(dt, sky) {
-          try { dlAudio.update?.(dt, { rain: sky.rain || 0, wind: sky.wind || 0.4 }); } catch {}
+          try { dlAudio.setEnabled?.(A.sound?.on !== false); dlAudio.update?.(sky.wind ?? 0.4, 0); } catch {}
         },
       };
     },

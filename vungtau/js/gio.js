@@ -21,5 +21,5 @@ export const minutes = s => s < 60 ? 'chưa tới 1 phút' : `khoảng ${Math.ro
 
 const SLOT = 240, chance = (n, k) => { let x = Math.imul(n ^ k * 0x9e3779b1, 0x85ebca6b); x = Math.imul(x ^ x >>> 13, 0xc2b2ae35); return ((x ^ x >>> 16) >>> 0) / 4294967296; };
 export function skyAt(ms, wet) { // wet: rainy days in this month of the real year; the sky holds for four minutes
-  const n = Math.floor(ms / 1000 / SLOT), r = chance(n, 1), p = wet / 30 * .3; return r < p ? chance(n, 2) < .15 ? 'bao' : 'mua' : r < p + .2 ? 'may' : 'nang';
+  const n = Math.floor(ms / 1000 / SLOT), r = chance(n, 1), p = wet / 30 * .3; return r < p ? chance(n, 2) < .28 ? 'bao' : 'mua' : r < p + .2 ? 'may' : 'nang';
 }

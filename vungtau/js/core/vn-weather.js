@@ -9,6 +9,7 @@ import { now as serverNow, gameTime, skyAt, until, minutes, MINUTES } from '../g
 import { getCityProfile, tempAt, mountAirChip } from '../city-profile.js';
 import { icon } from '../icons.js';
 import { RainGear } from './vn-raingear.js';
+import { Storm } from '../dong.js';
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const smooth = (a, b, v) => { v = clamp((v - a) / (b - a)); return v * v * (3 - 2 * v); };
@@ -39,7 +40,14 @@ const NEWS = {
   nang: 'Trời hửng nắng rồi',
   may: 'Mây kéo tới',
   mua: 'Trời đổ mưa',
-  bao: 'Mưa dông mạnh. Đường trơn, chạy xe chậm thôi',
+  bao: 'Mưa dông mạnh, có sấm chớp. Đường trơn, chạy xe chậm thôi',
+};
+
+const SAY = {
+  bao: ['Sấm to quá, vô mái hiên đứng đỡ đi!', 'Mưa dông vầy thôi khỏi chạy xe nha.', 'Gió giật dữ ta, coi chừng bay nón!'],
+  mua: ['Mưa vầy làm ly gì nóng nóng là hết sẩy.', 'Quên áo mưa nữa rồi, khổ ghê.', 'Mưa chút xíu cho mát, lát tạnh liền à.'],
+  dem: ['Tối rồi, kiếm gì ăn không?', 'Đêm nay trời đẹp ha.'],
+  nang: ['Trời đẹp vầy mà ở nhà thì uổng.', 'Nắng lên rồi, phơi đồ lẹ thôi!'],
 };
 
 const OWN_SEC = 180; // 3-minute private photo scene
@@ -84,7 +92,7 @@ const SKY_KEYS = [
 ];
 
 const cSky = new THREE.Color(), cGnd = new THREE.Color(), cSun = new THREE.Color(), cFog = new THREE.Color();
-const cTop = new THREE.Color(), cMid = new THREE.Color(), cGrey = new THREE.Color('#8d99a6');
+const cTop = new THREE.Color(), cMid = new THREE.Color(), cGrey = new THREE.Color('#8d99a6'), cFlash = new THREE.Color('#c8d4f0');
 
 const WEATHER_CSS = `
 #troi-core{position:fixed;inset:0;z-index:12;display:grid;place-items:center;padding:calc(16px + var(--t)) 14px calc(16px + var(--b));background:rgba(12,34,42,.66)}
@@ -141,6 +149,12 @@ export class CoreWeather {
       return k.n;
     };
 
+    this.coarse = matchMedia('(pointer: coarse)').matches;
+    this.calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.noFlash = !!A.store?.get?.('noflash', false);
+    this.fl = 0; // light of the last lightning, fading
+    this.thunder = this.scene && this.A.camera ? new Storm(this.A, this) : null;
+
     this.airChip = mountAirChip(() => this.open());
     this.rainGear = this.scene && this.A ? new RainGear(this.scene, this.A) : null;
     this.applyLighting();
@@ -173,6 +187,16 @@ export class CoreWeather {
     return this.now.rain;
   }
 
+  // How thundery it is: a highland drizzle never thunders, only the heavy downpour does.
+  get rage() {
+    const r = this.now.rain;
+    return this.profile?.climate?.rainKind === 'drizzle' && r < 0.75 ? 0 : r;
+  }
+
+  get gust() {
+    return Math.max(0, this.now.wind * (this.thunder?.gust ?? 1));
+  }
+
   get wind() {
     return this.now.wind;
   }
@@ -185,6 +209,13 @@ export class CoreWeather {
   get word() {
     if (this.kindNow === 'dem') return 'trời quang';
     return this.kindLabel(this.set || this.kind).toLowerCase();
+  }
+
+  // What people in the street say about the sky, now and then (people.js asks).
+  line() {
+    const k = this.now.rain > 0.75 ? 'bao' : this.now.rain > 0.25 ? 'mua' : this.dark > 0.6 ? 'dem' : this.now.cloud < 0.3 ? 'nang' : null;
+    const L = k && SAY[k];
+    return L && Math.random() < 0.45 ? L[(Math.random() * L.length) | 0] : null;
   }
 
   solo(sec = OWN_SEC) {
@@ -208,7 +239,10 @@ export class CoreWeather {
     this.A.toast?.(`Về lại giờ chung của cả phố (${formatClock(q.h)})`);
   }
 
-  setNoFlash() {}
+  setNoFlash(v) {
+    this.noFlash = !!v;
+    if (v) { this.fl = 0; this.thunder?.hush(); }
+  }
 
   // Legacy preset adapter for compatibility with scripts calling sky.setMood(...)
   setMood(id) {
@@ -269,6 +303,11 @@ export class CoreWeather {
     this.now.wind += (target.wind - this.now.wind) * e;
     this.wet = clamp(this.wet + (this.now.rain > 0.12 ? dt * this.now.rain / 14 : -dt / 60));
 
+    this.fl = this.fl < 0.004 ? 0 : this.fl * Math.exp(-dt * 5);
+    this.thunder?.tick(dt);
+    const inside = !!this.A.G?.room;
+    this.A.sound?.weather?.(this.now.rain * (inside ? 0.25 : 1), inside ? 0 : this.gust);
+
     this.applyLighting();
     this.rainGear?.update(this.now.rain, (this.set || this.kind) === 'bao' ? 1 : 0);
     this._syncChip();
@@ -292,10 +331,12 @@ export class CoreWeather {
     cFog.set(A[6]).lerp(new THREE.Color(B[6]), k).lerp(cGrey, grey * 0.65 * day);
     cTop.set(A[7]).lerp(new THREE.Color(B[7]), k).lerp(cGrey, grey * 0.6);
     cMid.set(A[8]).lerp(new THREE.Color(B[8]), k).lerp(cGrey, grey * 0.55);
+    const gloom = 1 - smooth(0.6, 1, n.rain) * 0.38 * day; // a downpour darkens the whole sky
+    for (const c of [cFog, cTop, cMid]) { c.multiplyScalar(gloom); if (this.fl) c.lerp(cFlash, this.fl * 0.55); }
 
     this.hemi.color.copy(cSky);
     this.hemi.groundColor.copy(cGnd);
-    this.hemi.intensity = mix(A[3], B[3], k) * (1 + grey * 0.25 * day);
+    this.hemi.intensity = mix(A[3], B[3], k) * (1 + grey * 0.25 * day - smooth(0.6, 1, n.rain) * 0.3 * day) + this.fl * 2.4;
 
     this.sun.color.copy(cSun);
     this.sun.intensity = Math.max(0.25, mix(A[5], B[5], k) * (1 - grey * 0.65 * day));
@@ -314,7 +355,9 @@ export class CoreWeather {
     if (AIR.dusk) AIR.dusk.value = smooth(-0.2, 0, elev) * (1 - smooth(0.05, 0.34, elev));
     if (AIR.cloud) AIR.cloud.value = n.cloud;
     if (AIR.wet) AIR.wet.value = this.wet;
-    if (AIR.wind) AIR.wind.value = n.wind;
+    if (AIR.wind) AIR.wind.value = this.gust;
+    if (AIR.rain) AIR.rain.value = n.rain;
+    if (AIR.flash) AIR.flash.value = this.fl;
     if (this.rainLines) this.rainLines.visible = n.rain > 0.08 && !this.A.G?.room;
   }
 

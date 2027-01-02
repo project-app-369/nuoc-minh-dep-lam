@@ -7,6 +7,7 @@ import { shine } from './denxe.js';
 import { now as time, gameTime, skyAt, until, minutes, MINUTES } from './gio.js';
 import { getCityProfile, tempAt, mountAirChip } from './city-profile.js';
 import { RainGear } from './core/vn-raingear.js';
+import { Storm } from './dong.js';
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), smooth = (a, b, v) => { v = clamp((v - a) / (b - a)); return v * v * (3 - 2 * v); }, mix = (a, b, k) => a + (b - a) * k;
 const DEFAULT_PROFILE = getCityProfile('vungtau');
@@ -21,7 +22,7 @@ const TIMES = { sang: ['Sáng sớm', 6.4], trua: ['Trưa', 11.5], chieu: ['Chi�
 const DAY = 120, NIGHT = 60, OWN = 180; // seconds for one hour of daylight and of darkness in a private scene; how long such a scene lasts
 export const SAY = { mua: ['Mưa rồi, ai phơi đồ chạy vô lẹ!', 'Mưa Vũng Tàu á, ào cái rồi tạnh, đứng trú chút đi.', 'Áo mưa mười ngàn, mặc một lần nhớ một đời.', 'Trời mưa vầy là thèm bánh khọt nóng dữ thần.', 'Mưa cho mát, chứ hôm qua nóng muốn xỉu.'], bao: ['Gió vầy đi xe máy là bay luôn đó, vô nhà đi!', 'Biển động rồi, ghe vô bờ hết chưa ta?', 'Cột cái bảng hiệu lại coi chừng nó bay!', 'Bão vầy mà còn đi dạo, gan dữ ta.'], dem: ['Đêm xuống gió biển mát rượi ha.', 'Giờ này hải sản nướng mới đúng bài.', 'Đi dạo đêm mà không ăn kem là thiếu.', 'Đèn đường lên cái thấy thành phố lãng mạn liền.'], nang: ['Nắng muốn bể đầu, đội nón vô con ơi.', 'Trưa nắng vầy chỉ có mèo mới ra đường.', 'Nắng kiểu này phơi khô cá một buổi là xong.'] };
 
-const NEWS = { nang: 'Trời hửng nắng rồi', may: 'Mây kéo tới', mua: 'Trời đổ mưa', bao: 'Bão tới. Đường trơn, chạy xe chậm thôi' };
+const NEWS = { nang: 'Trời hửng nắng rồi', may: 'Mây kéo tới', mua: 'Trời đổ mưa, có sấm chớp', bao: 'Bão tới, gió to. Đường trơn, chạy xe chậm thôi' };
 const C = s => new THREE.Color(s), SKY = [ // height of the sun, then: sky light, ground light, how strong, sunlight, how strong, haze
   [-.2, C('#4a68b0'), C('#4a5070'), 1.7, C('#a9c0ff'), 1.0, C('#17223f')], [-.08, C('#6d78b8'), C('#64566e'), 1.75, C('#a9c0ff'), .6, C('#3b4869')], [0, C('#a898c0'), C('#a07a68'), 1.75, C('#ff9a58'), 1.2, C('#c79a92')],
   [.1, C('#b7bbdc'), C('#b88a66'), 1.45, C('#ffa659'), 3.6, C('#ecc6a4')], [.3, C('#a9cbf6'), C('#c39764'), 1.28, C('#ffd9a6'), 4.3, C('#dce0d8')], [.47, C('#a9cfff'), C('#c99a63'), 1.32, C('#ffe4bd'), 4.6, C('#d3e6e8')], [.95, C('#b4d6ff'), C('#cfa878'), 1.4, C('#fff2dc'), 4.7, C('#d5e9ee')]
@@ -35,12 +36,12 @@ export class Weather extends Out {
     super(A, 'troi', 'Thời tiết và giờ'); Object.assign(this, { sun, hemi, scene, W: world, paint, coarse });
     this.profile = profile || getCityProfile(A.store?.get('city', 'vungtau')) || DEFAULT_PROFILE;
     const months = this.profile.climate.months;
-    this.own = 0; this.slip = 0; this.set = ''; this.stay = false; this.left = 9; this.month = new Date(time() + 252e5).getUTCMonth(); const q = gameTime(); this._h = q.h; this.day = q.day; this.kind = skyAt(time(), months[this.month][2]); this.bolt = 8; this.fl = 0;
+    this.own = 0; this.slip = 0; this.set = ''; this.stay = false; this.left = 9; this.month = new Date(time() + 252e5).getUTCMonth(); const q = gameTime(); this._h = q.h; this.day = q.day; this.kind = skyAt(time(), months[this.month][2]); this.fl = 0;
     this.now = { ...KIND[this.kind] }; this.wet = this.now.rain; this.calm = matchMedia('(prefers-reduced-motion: reduce)').matches; this.noFlash = !!A.store?.get('noflash', false); this.x = new THREE.Vector3(); this.y = new THREE.Vector3(); this.z = new THREE.Vector3(); this.old = new THREE.Vector3();
     this.lights = Array.from({ length: coarse ? 1 : 2 }, () => { const l = new THREE.PointLight('#ffcf87', 0, 22, 1.4); scene.add(l); return l; });
-    this.pools(); this.drops(); this.lightning(); this.rainGear = new RainGear(scene, A); this.chip(); this.light(true);
+    this.pools(); this.drops(); this.thunder = new Storm(A, this); this.rainGear = new RainGear(scene, A); this.chip(); this.light(true);
   }
-  setNoFlash(v) { this.noFlash = !!v; if (v) { this.fl = 0; if (this.streak) this.streak.visible = false; } }
+  setNoFlash(v) { this.noFlash = !!v; if (v) { this.fl = 0; this.thunder?.hush(); } }
   // The hour is everybody's (gio.js). Whoever writes to `h` (a bench at sunrise, a show, a photo at noon) gets a private scene: only this player's sky changes, and it goes back by itself.
   get h() { return this._h; }
   set h(v) { this.solo(OWN); this._h = ((v % 24) + 24) % 24; }
@@ -70,8 +71,8 @@ export class Weather extends Out {
     this.hemi.color.copy(A[1]).lerp(B[1], k).lerp(T1.copy(GREY).multiplyScalar(.45 + .65 * day), grey * .75); this.hemi.groundColor.copy(A[2]).lerp(B[2], k).lerp(T1.copy(GREY).multiplyScalar(.3 + .4 * day), grey * .7); this.hemi.intensity = mix(A[3], B[3], k) * (1 + grey * .55 * day - this.storm * .35 * day) + this.fl * 3;
     this.sun.color.copy(A[4]).lerp(B[4], k); this.sun.intensity = Math.max(.0001, mix(A[5], B[5], k) * (1 - grey * .93) * smooth(0, .035, Math.abs(e + .015)));
     this.tint(); { const du = smooth(-.2, 0, e) * (1 - smooth(.05, .34, e)) * (1 - grey); this.hemi.color.lerp(AIR.pb.value, du * .3); this.sun.color.lerp(AIR.pg.value, du * .35); }
-    HAZE.copy(A[6]).lerp(B[6], k).lerp(T1.copy(GREY).lerp(DARK, this.storm * .6).lerp(INK, (1 - day) * .86), grey * .85); if (this.fl) HAZE.lerp(T1.set('#c8d4f0'), this.fl * .5); { const du = smooth(-.2, 0, e) * (1 - smooth(.05, .34, e)) * (1 - grey); HAZE.lerp(T1.copy(AIR.pa.value).lerp(AIR.pb.value, .45).multiplyScalar(.35 + .65 * smooth(-.16, .02, e)), du * .55); } HAZE.add(T1.copy(AIR.show.value).multiplyScalar(.12)); this.scene.fog.color.copy(HAZE); AIR.sheen.value.copy(HAZE).lerp(this.hemi.color, .4);
-    AIR.night.value = 1 - smooth(-.16, .07, e); AIR.dusk.value = smooth(-.2, 0, e) * (1 - smooth(.05, .34, e)); AIR.cloud.value = n.cloud; AIR.wet.value = this.wet; AIR.wind.value = n.wind; AIR.flash.value = this.fl; AIR.lamps = smooth(.35, .7, Math.max(AIR.night.value, this.storm * .8)); AIR.lit.value = this.h > 5 && this.h < 16 ? .45 : this.h >= 16 && this.h < 22 ? .72 : this.h >= 22 ? .72 - .6 * smooth(22, 23.6, this.h) : .1;
+    HAZE.copy(A[6]).lerp(B[6], k).lerp(T1.copy(GREY).lerp(DARK, this.storm * .6).lerp(INK, (1 - day) * .86), grey * .85); if (this.fl) HAZE.lerp(T1.set('#c8d4f0'), this.fl * .5); { const du = smooth(-.2, 0, e) * (1 - smooth(.05, .34, e)) * (1 - grey); HAZE.lerp(T1.copy(AIR.pa.value).lerp(AIR.pb.value, .45).multiplyScalar(.35 + .65 * smooth(-.16, .02, e)), du * .55); } HAZE.multiplyScalar(1 - n.rain * .24 * day); HAZE.add(T1.copy(AIR.show.value).multiplyScalar(.12)); this.scene.fog.color.copy(HAZE); AIR.sheen.value.copy(HAZE).lerp(this.hemi.color, .4);
+    AIR.night.value = 1 - smooth(-.16, .07, e); AIR.dusk.value = smooth(-.2, 0, e) * (1 - smooth(.05, .34, e)); AIR.cloud.value = n.cloud; AIR.wet.value = this.wet; AIR.wind.value = Math.max(0, n.wind * (this.thunder?.gust ?? 1)); AIR.rain.value = n.rain; AIR.flash.value = this.fl; AIR.lamps = smooth(.35, .7, Math.max(AIR.night.value, this.storm * .8)); AIR.lit.value = this.h > 5 && this.h < 16 ? .45 : this.h >= 16 && this.h < 22 ? .72 : this.h >= 22 ? .72 - .6 * smooth(22, 23.6, this.h) : .1;
     T3.copy(up ? SUN : m); if (T3.y < .17) { T3.y = .17; T3.normalize(); } this.paint.envMapIntensity = .75 * (.12 + .88 * day) * (1 - grey * .45); for (const g of AIR.glow) g.emissiveIntensity = (g.userData.dim ??= g.emissiveIntensity) + AIR.lamps * .55; this.lampMat.uniforms.on.value = AIR.lamps; this.poolMat.color.copy(WARM).multiplyScalar(.2 * AIR.lamps); this.beamMat.color.set('#fff1cf').multiplyScalar(.34 * AIR.lamps);
     if (first || this.old.dot(T3) < .999986) { LIT.copy(T3); this.old.copy(T3); /* the light moves in small steps (0.3 degrees): moving it every frame made all shadow edges crawl */ new THREE.Matrix4().lookAt(LIT, new THREE.Vector3(), new THREE.Vector3(0, 1, 0)).extractBasis(this.x, this.y, this.z); }
   }
@@ -112,24 +113,9 @@ export class Weather extends Out {
     const S = this.splash = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ map: glowPicture(32, 32, g => { const q = g.createRadialGradient(16, 16, 1, 16, 16, 16); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, 32, 32); }), color: '#cfdde6', size: .09, transparent: true, opacity: .5, depthWrite: false })); S.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(360), 3)); S.frustumCulled = false; S.visible = false; this.scene.add(S); this.si = 0;
   }
   wetness(dt, cam, me) {
-    const r = this.now.rain, on = r > .02 && !this.A.G.room; this.rain.visible = this.splash.visible = on; if (!on) return; const u = this.rainMat.uniforms, w = this.now.wind; u.e.value.copy(cam); u.t.value = (u.t.value + dt) % 520; u.w.value.set(-w * w * 9 - .6, w * w * 5 + .3); u.a.value = .18 + .34 * r; u.c.value.copy(this.hemi.color).lerp(T1.set('#ffffff'), .35).multiplyScalar(.55 + .45 * (1 - this.dark)); this.rain.geometry.setDrawRange(0, 2 * Math.round(this.max * (.35 + .65 * r)));
+    const r = this.now.rain, on = r > .02 && !this.A.G.room; this.rain.visible = this.splash.visible = on; if (!on) return; const u = this.rainMat.uniforms, w = this.now.wind * this.thunder.gust; u.e.value.copy(cam); u.t.value = (u.t.value + dt) % 520; u.w.value.set(-w * w * 9 - .6, w * w * 5 + .3); u.a.value = .18 + .34 * r; u.c.value.copy(this.hemi.color).lerp(T1.set('#ffffff'), .35).multiplyScalar(.55 + .45 * (1 - this.dark)); this.rain.geometry.setDrawRange(0, 2 * Math.round(this.max * (.35 + .65 * r)));
     const P = this.splash.geometry.attributes.position; for (let k = Math.ceil(dt * 260 * r); k-- > 0;) { const a = Math.random() * 6.28, d = 1 + Math.random() * 11, x = me.x + Math.sin(a) * d, z = me.z + Math.cos(a) * d; P.setXYZ(this.si = (this.si + 1) % 120, x, Math.max(this.W.top(x, z), 0) + .05 + Math.random() * .07, z); } P.needsUpdate = true;
   }
-  // ---------- lightning bolt ----------
-  lightning() {
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(12 * 6), 3));
-    this.streakMat = new THREE.LineBasicMaterial({ color: '#eef6ff', transparent: true, opacity: 0, depthWrite: false, fog: false, toneMapped: false });
-    this.streak = new THREE.LineSegments(g, this.streakMat); this.streak.frustumCulled = false; this.streak.visible = false; this.streak.renderOrder = 5; this.scene.add(this.streak);
-  }
-  strike(me) {
-    const P = this.streak.geometry.attributes.position, a = Math.random() * Math.PI * 2, d = 180 + Math.random() * 150, bx = me.x + Math.sin(a) * d, bz = me.z + Math.cos(a) * d, base = Math.max(0, this.W.height(bx, bz));
-    let x = bx + (Math.random() - .5) * 40, y = base + 240, z = bz + (Math.random() - .5) * 40;
-    for (let i = 0; i < 8; i++) { const nx = x + (Math.random() - .5) * 26, ny = y - 28 - Math.random() * 8, nz = z + (Math.random() - .5) * 26; P.setXYZ(i * 2, x, y, z); P.setXYZ(i * 2 + 1, nx, ny, nz); x = nx; y = ny; z = nz; }
-    // two short side branches from the upper half
-    for (let b = 0; b < 2; b++) { const k = (2 + b * 2) * 2, sx = P.getX(k + 1), sy = P.getY(k + 1), sz = P.getZ(k + 1); const mx = sx + (Math.random() - .5) * 32, my = sy - 22, mz = sz + (Math.random() - .5) * 32; P.setXYZ(16 + b * 4, sx, sy, sz); P.setXYZ(17 + b * 4, mx, my, mz); P.setXYZ(18 + b * 4, mx, my, mz); P.setXYZ(19 + b * 4, mx + (Math.random() - .5) * 28, my - 26, mz + (Math.random() - .5) * 28); }
-    P.needsUpdate = true; this.streak.visible = true;
-  }
-
   // ---------- umbrellas and rain capes ----------
   dress() {
     this.rainGear?.update(this.now.rain, this.storm);
@@ -139,11 +125,10 @@ export class Weather extends Out {
   tick(dt, camera) {
     const { G, me, sound } = this.A, play = G.mode !== 'title' && G.mode !== 'menu', n = this.now; this.run(dt, play); const K = KIND[this.set || this.kind];
     const e = 1 - Math.exp(-dt / 5); for (const k of ['cloud', 'rain', 'wind']) n[k] += (K[k] - n[k]) * e; this.wet = clamp(this.wet + (n.rain > .12 ? dt * n.rain / 14 : -dt / 60)); AIR.t.value += dt * (1 + n.wind * 1.5);
-    this.fl *= Math.exp(-dt * 5); if (this.storm > .5 && (this.bolt -= dt) < 0) { this.bolt = 9 + Math.random() * 15; const far = .5 + Math.random() * 3; if (!this.calm && !this.noFlash) { this.fl = .55 + Math.random() * .35; if (!G.room && this.streak) this.strike(me); } sound.thunder?.(far, 1.2 - far * .25); }
-    if (this.streak) { const show = this.fl > .08 && !G.room && !this.calm && !this.noFlash; this.streak.visible = show; if (show) this.streakMat.opacity = clamp(this.fl * 1.4); }
+    this.fl *= Math.exp(-dt * 5); this.thunder.tick(dt);
     this.light(); const c = camera.position; this.lampMat.uniforms.h.value = this.A.renderer.domElement.height * .8; const lamp = AIR.lamps > .01; this.dots.visible = this.pool.visible = this.cars.visible = this.beam.visible = lamp && !G.room; if (lamp) { if ((this.lampT -= dt) < 0) { this.lampT = .5; this.lampsNear(me.x, me.z); } if (play || G.crowd.traffic.length) this.traffic(); }
     const o = G.ride || me, L = lamp ? (this.near || []).slice(0, 5).map(([, q]) => [Math.hypot(q[0] - o.x, q[2] - o.z), q]).sort((a, b) => a[0] - b[0]) : []; const ST = this.W.spot; this.lights.forEach((l, i) => { if (!i && ST && !G.room) { l.position.set(...ST.p); l.color.set('#ffe6c4').lerp(ST.c, .25); l.distance = 30; l.intensity = 105; return; } if (l.distance > 22) { l.distance = 22; l.color.set('#ffcf87'); } const q = L[i]; if (!q) { l.intensity = 0; return; } const lim = L[this.lights.length]?.[0] ?? 40; l.position.set(q[1][0], q[1][1] - .3, q[1][2]); l.intensity = 34 * AIR.lamps * smooth(0, 5, lim - q[0]) * (1 - smooth(16, 24, q[0])); });
-    this.wetness(dt, c, me); this.dress(); sound.weather?.(G.room ? n.rain * .25 : n.rain, G.room ? 0 : n.wind); G.wet = this.wet; const s = `${this.clock} ${this.degrees}°${this.own ? ' r' : ''}`; if (s !== this.txt || this.ic !== this.kindNow) { this.txt = s; this.ic = this.kindNow; this.airChip.render({ iconKind: this.ic, clock: this.clock, degrees: this.degrees, own: !!this.own, word: this.word }); }
+    this.wetness(dt, c, me); this.dress(); sound.weather?.(G.room ? n.rain * .25 : n.rain, G.room ? 0 : AIR.wind.value); G.wet = this.wet; const s = `${this.clock} ${this.degrees}°${this.own ? ' r' : ''}`; if (s !== this.txt || this.ic !== this.kindNow) { this.txt = s; this.ic = this.kindNow; this.airChip.render({ iconKind: this.ic, clock: this.clock, degrees: this.degrees, own: !!this.own, word: this.word }); }
   }
   get kindNow() { const k = this.set || this.kind; return k === 'nang' && this.dark > .5 ? 'dem' : k; }
   get word() { return this.kindNow === 'dem' ? 'trời quang' : KIND[this.set || this.kind].n.toLowerCase(); }
