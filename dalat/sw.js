@@ -1,4 +1,4 @@
-// dalat 02/01 15:38
+// dalat 02/01 15:48
 const FILES = {
   "data/dalat.json": "3c8807faff64e527",
   "fonts/be-vietnam-pro-LICENSE.txt": "6b7f8f73609a25ea",
@@ -309,7 +309,7 @@ const FILES = {
   "js/vt3d/yardwall.js": "302752bc46ef2bb9",
   "js/vuot.js": "ec9bf12539521c9c",
   "js/weather.js": "66a421b14cd89f6d",
-  "js/world.js": "06984c66c6f3e1c9",
+  "js/world.js": "41c2d9f9b9be3d41",
   "js/xelon.js": "28a1198cab825332",
   "js/xepho.js": "b56192c436bcd551",
   "js/xeviet.js": "1b45da76cb6b5d90",
@@ -389,7 +389,7 @@ const FILES = {
   "vendor/face-api.js": "45c24e4982d31d1f",
   "vendor/face.json": "fa5e7fc81773d993",
   "vendor/firebase.js": "e7ceebb07b50b1d7",
-  "version.json": "4c2f5b7190fe2880",
+  "version.json": "a110f30c515ae739",
   "js/core/vn-events.js": "4c14abf4c198ff7a",
   "js/core/dev-panel.js": "73b4c44bd9f74b49",
   "js/core/vn-vault.js": "7ee1f0089ca0784a",
