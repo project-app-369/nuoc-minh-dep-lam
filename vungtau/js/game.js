@@ -1,4 +1,5 @@
 // Game loop: walking, riding, driving, camera, people, map and on-screen text.
+import { setThin } from './hoa.js';
 import { carried } from './core/camera.js';
 import { onArc, keepOn } from './thangtam.js';
 import * as THREE from 'three';
@@ -147,6 +148,7 @@ const TIERS = {
 };
 const LEVEL = TIERS[device];
 const autoLevel = () => (device === 'phone' && (!navigator.deviceMemory || navigator.deviceMemory <= 4) ? 'low' : 'mid');
+setThin((G.quality === 'auto' ? autoLevel() : G.quality) === 'low'); // also for a phone that runs on the low setting by itself
 let level = autoLevel();
 function setLevel(l) {
   level = l; const q = LEVEL[l]; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, q.pr)); sun.castShadow = !!q.sh; if (q.sh && sun.shadow.mapSize.x !== q.sh) { sun.shadow.mapSize.set(q.sh, q.sh); sun.shadow.map?.dispose(); sun.shadow.map = null; }

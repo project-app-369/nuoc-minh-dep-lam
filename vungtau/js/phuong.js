@@ -29,7 +29,7 @@ let KIT = null; const kit = () => KIT ??= (() => {
   o.jar = geo(g => { g.add(Cy(.34, .24, .5), at(0, .25, 0), rgb('#7a5236')).add(Cy(.27, .34, .14), at(0, .56, 0), rgb('#8d6242')); for (let i = 0; i < 7; i++) addLeafBlade(g, Math.cos(i * .9) * .08, .58, Math.sin(i * .9) * .08, i * .9, .55 + (i % 2) * .25, .62, .15, i % 2 ? g1 : g2, g3); addBlossom(g, .06, .96, .04, .13, 5, .4, BLOOM_PALETTE[1]); addBlossom(g, -.08, .9, -.05, .11, 5, 1.7, BLOOM_PALETTE[2]); });
   const frond = (g, x, y, z, a, rise, len, wide, c1, c2) => { // an arching leaf of a palm: a midrib with leaflets hanging from it
     const dx = Math.sin(a), dz = Math.cos(a), sx = dz, sz = -dx, P = t => [x + dx * len * t, y + len * (rise * t - (rise + .35) * t * t), z + dz * len * t];
-    for (let i = 0; i < 7; i++) { const t = .08 + i * .13, p = P(t), q = P(t + .15), w = wide * Math.sin(.5 + t * 2.3); for (const e of [1, -1]) { const tip = [q[0] + sx * w * e, q[1] - w * .45, q[2] + sz * w * e]; g.tri(p, q, tip, i % 2 ? c1 : c2); g.tri(tip, q, p, i % 2 ? c1 : c2); } }
+    for (let i = 0; i < 5; i++) { const t = .08 + i * .18, p = P(t), q = P(t + .2), w = wide * Math.sin(.5 + t * 2.3); for (const e of [1, -1]) { const tip = [q[0] + sx * w * e, q[1] - w * .45, q[2] + sz * w * e]; g.tri(p, q, tip, i % 2 ? c1 : c2); g.tri(tip, q, p, i % 2 ? c1 : c2); } }
   };
   o.areca = geo(g => { for (const [x, z, h] of [[0, 0, 3.1], [.3, .15, 2.4], [-.2, .3, 2]]) { g.add(Cy(.045, .075, h, 6), at(x, h / 2, z), rgb('#a8a25e')).add(Cy(.055, .06, .5, 6), at(x, h + .2, z), rgb('#7fa447')); for (let i = 0; i < 6; i++) frond(g, x, h + .42, z, i * 1.047 + x * 4 + h, .9 + (i % 2) * .5, 1.25, .34, g2, rgb('#86b84f')); } });
   o.banana = geo(g => { g.add(Cy(.1, .17, 2, 7), at(0, 1, 0), rgb('#9aa65a')).add(Cy(.07, .11, 1.3, 6), at(.28, .65, .1, 0, 0, -.12), rgb('#8d9c4c'));
@@ -42,7 +42,7 @@ let KIT = null; const kit = () => KIT ??= (() => {
   o.lanh = geo(g => { g.add(Bx(.82, .58, .32), at(0, 0, .2), rgb('#e6e6e0')).add(new THREE.CircleGeometry(.22, 8), at(-.12, 0, .365), rgb('#7b8383')).add(Bx(.7, .05, .4), at(0, -.32, .18), iron); });
   o.rac = geo(g => { g.add(Bx(.6, .9, .62), at(0, .52, 0), rgb('#2f8a58')).add(Bx(.66, .08, .7), at(0, 1, 0), rgb('#256e47')).add(Cy(.1, .1, .5, 8), at(0, .1, -.3, 0, 0, PI / 2), rgb('#2a2d2e')); });
   o.xoai = geo(g => { const bark = rgb('#7b6248'); g.add(Cy(.1, .17, 1.8, 7), at(0, .9, 0), bark).add(Cy(.05, .08, 1, 5), at(.3, 2, .12, 0, 0, -.6), bark).add(Cy(.05, .08, .9, 5), at(-.28, 1.95, -.12, .2, 0, .65), bark);
-    for (const [x, y, z, r] of [[0, 2.45, 0, .82], [.72, 2.15, .3, .58], [-.66, 2.25, -.3, .62], [.08, 3.05, -.15, .58], [-.2, 2.4, .6, .5], [.4, 2.55, -.55, .48]]) { addFoliageCushion(g, x, y - r * .2, z, r, r, r * .85, x * 3 + z, g2, g1, g3, 1.5); addFoliageCushion(g, x, y - r * .55, z, r * .8, r * .8, r * .4, x + z * 5, g1, g3, g3, .7); }
+    for (const [x, y, z, r] of [[0, 2.45, 0, .82], [.72, 2.15, .3, .58], [-.66, 2.25, -.3, .62], [.08, 3.05, -.15, .58], [-.2, 2.4, .6, .5], [.4, 2.55, -.55, .48]]) { addFoliageCushion(g, x, y - r * .2, z, r, r, r * .85, x * 3 + z, g2, g1, g3, 1.2); addFoliageCushion(g, x, y - r * .55, z, r * .8, r * .8, r * .4, x + z * 5, g1, g3, g3, .5); }
     for (const [x, y, z] of [[.55, 1.85, .45], [-.5, 1.9, .2], [.15, 2.05, .75]]) g.add(Ro(.09), at(x, y, z), rgb('#e9b63c')); });
   return o;
 })();

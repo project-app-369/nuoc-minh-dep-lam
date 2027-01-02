@@ -107,9 +107,14 @@ function leaf(g, p, n, len, wid, turn, col, lite) {
   if (lite) put(L, R, tip); else { put(root, L, tip); put(root, tip, R); }
 }
 
+// On the low setting the greenery is built with one triangle a leaf and fewer leaves (game.js says so before the city is built)
+let THIN = false;
+export const setThin = v => { THIN = !!v; };
+
 // A leafy mound: a dark heart under many small leaves, so that nothing reads as a smooth lump or a box
 export function addFoliageCushion(g, x, y, z, rx, rz, h, ang = 0, cTop = LEAF_BRIGHT, cSide = LEAF_MID, cBase = LEAF_DARK, much = 1) {
   if (DRY.on) return;
+  const lite = THIN; if (lite) much *= .75;
   const ca = Math.cos(ang), sa = Math.sin(ang), W = (u, ty, v) => [x + ca * u + sa * v, y + ty, z - sa * u + ca * v];
   const R = rng((Math.abs(x * 911 + z * 577 + rx * 131 + ang * 37) | 0) + 7), n = 6, ring0 = [], ring1 = [];
   for (let i = 0; i < n; i++) { const a = (i + .5) * TAU / n, c = Math.cos(a), s = Math.sin(a); ring0.push(W(c * rx * .45, h * .08, s * rz * .45)); ring1.push(W(c * rx * .62, h * .5, s * rz * .62)); }
@@ -121,7 +126,7 @@ export function addFoliageCushion(g, x, y, z, rx, rz, h, ang = 0, cTop = LEAF_BR
     const u = Math.cos(a) * r * rx * k, v = Math.sin(a) * r * rz * k, ty = h * (.12 + .9 * up * k);
     const nu = Math.cos(a) * r / rx, nv = Math.sin(a) * r / rz, ny = (up + .25) / h, l = Math.hypot(nu, ny, nv) || 1;
     const tone = R(), col = up > .6 ? (tone < .55 ? cTop : LEAF_LIME) : up > .25 ? (tone < .5 ? cSide : cTop) : (tone < .75 ? cSide : cBase);
-    leaf(g, W(u, ty, v), [(ca * nu + sa * nv) / l, ny / l, (-sa * nu + ca * nv) / l], len * (.8 + R() * .5), len * .62, R() * TAU, col, false);
+    leaf(g, W(u, ty, v), [(ca * nu + sa * nv) / l, ny / l, (-sa * nu + ca * nv) / l], len * (.8 + R() * .5) * (lite ? 1.15 : 1), len * (lite ? .8 : .62), R() * TAU, col, lite);
   }
 }
 
@@ -218,8 +223,8 @@ export function populateFlowerBed(P, u, v, w, d, count, gyFn, yOff = 0.28, R = r
 // 1. Clipped median hedge segment (1.9m long x 0.74m wide x 0.44m tall, aligned along local Z axis)
 export function medianHedgeGeometry() {
   const g = new Geo(), R = rng(505);
-  for (let i = 0; i < 4; i++) addFoliageCushion(g, (R() - .5) * .07, -.04, -.7 + i * .47, .35 + R() * .04, .33, .42 + R() * .07, i * 1.3, LEAF_BRIGHT, LEAF_MID, LEAF_DARK, .9);
-  for (let i = 0; i < 9; i++) addLeafBlade(g, (R() - .5) * .45, .36, (R() - .5) * 1.6, R() * TAU, .7 + R() * .5, .16 + R() * .08, .07, i % 2 ? LEAF_LIME : LEAF_BRIGHT, LEAF_MID);
+  for (let i = 0; i < 3; i++) addFoliageCushion(g, (R() - .5) * .07, -.04, -.62 + i * .62, .35 + R() * .04, .42, .42 + R() * .07, i * 1.3, LEAF_BRIGHT, LEAF_MID, LEAF_DARK, .9);
+  for (let i = 0; i < 4; i++) addLeafBlade(g, (R() - .5) * .45, .36, (R() - .5) * 1.6, R() * TAU, .7 + R() * .5, .16 + R() * .08, .07, i % 2 ? LEAF_LIME : LEAF_BRIGHT, LEAF_MID);
   return g.build();
 }
 
@@ -251,7 +256,7 @@ export function medianBloomGeometry() {
   // clusters of small blossoms over the crown, like ixora and bougainvillea
   for (let i = 0; i < 6; i++) {
     const a = i * 2.39996, r = i ? .17 + .17 * (i % 2) : 0, bx = Math.cos(a) * r, bz = Math.sin(a) * r, by = .47 - r * .38 + R() * .05;
-    for (let k = 0; k < 3; k++) { const b = k * 2.1 + R(), d = .065; addBlossom(g, bx + Math.cos(b) * d, by + R() * .045, bz + Math.sin(b) * d, .07 + R() * .018, k === 2 ? 4 : 5, R() * 3, PETAL_TIP, STAMEN, Math.cos(a) * r * .9, Math.sin(a) * r * .9); }
+    for (let k = 0; k < 2; k++) { const b = k * 3.1 + R(), d = .06; addBlossom(g, bx + Math.cos(b) * d, by + R() * .045, bz + Math.sin(b) * d, .09 + R() * .018, k ? 4 : 5, R() * 3, PETAL_TIP, STAMEN, Math.cos(a) * r * .9, Math.sin(a) * r * .9); }
   }
   return g.build();
 }
