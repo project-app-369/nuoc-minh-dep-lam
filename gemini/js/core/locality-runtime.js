@@ -55,7 +55,7 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const ease = (k, dt) => 1 - Math.exp(-k * dt);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const coldTopSet = new Set(['aolen', 'mangto', 'colo', 'phao', 'khoac']);
+const coldTopSet = new Set(['aolen', 'mangto', 'colo', 'phao', 'parka', 'dahat', 'khoac']);
 
 const LOCAL_CSS = `
 #loc-prompt{position:fixed;z-index:3;left:50%;bottom:calc(104px + var(--b));transform:translateX(-50%);padding:10px 18px;border:0;border-radius:14px;background:rgba(16,58,74,.92);color:#fff6df;font:700 14px/1.25 "Be Vietnam Pro",system-ui,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.35);cursor:pointer;max-width:calc(100vw - 32px)}

@@ -96,25 +96,32 @@ export function addBlossom(g, x, y, z, r, petals = 5, rot = 0, petalCol = PETAL_
   g.tri(c3, c0, cTop, centerCol);
 }
 
-// Adds a clipped low foliage cushion (beveled octagonal/boxwood mound with shaded skirt and sun-lit crown)
-export function addFoliageCushion(g, x, y, z, rx, rz, h, ang = 0, cTop = LEAF_BRIGHT, cSide = LEAF_MID, cBase = LEAF_DARK) {
+// One small pointed leaf lying on a mound, turned to face out along n. Two triangles, or one when `lite`
+function leaf(g, p, n, len, wid, turn, col, lite) {
+  let tx = -n[2], ty = 0, tz = n[0]; const tl = Math.hypot(tx, tz); if (tl < .05) { tx = 1; tz = 0; } else { tx /= tl; tz /= tl; }
+  const bx = n[1] * tz - n[2] * ty, by = n[2] * tx - n[0] * tz, bz = n[0] * ty - n[1] * tx, c = Math.cos(turn), s = Math.sin(turn);
+  const u = [tx * c + bx * s, ty * c + by * s, tz * c + bz * s], v = [-tx * s + bx * c, -ty * s + by * c, -tz * s + bz * c];
+  const at = (a, b, up) => [p[0] + u[0] * a + v[0] * b + n[0] * up, p[1] + u[1] * a + v[1] * b + n[1] * up, p[2] + u[2] * a + v[2] * b + n[2] * up];
+  const root = at(-len * .45, 0, -len * .12), tip = at(len * .55, 0, len * .3), L = at(0, wid * .5, len * .08), R = at(0, -wid * .5, len * .08);
+  const put = (a, b, d) => { const e = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], f = [d[0] - a[0], d[1] - a[1], d[2] - a[2]], out = (e[1] * f[2] - e[2] * f[1]) * n[0] + (e[2] * f[0] - e[0] * f[2]) * n[1] + (e[0] * f[1] - e[1] * f[0]) * n[2]; if (out >= 0) g.tri(a, b, d, col); else g.tri(a, d, b, col); };
+  if (lite) put(L, R, tip); else { put(root, L, tip); put(root, tip, R); }
+}
+
+// A leafy mound: a dark heart under many small leaves, so that nothing reads as a smooth lump or a box
+export function addFoliageCushion(g, x, y, z, rx, rz, h, ang = 0, cTop = LEAF_BRIGHT, cSide = LEAF_MID, cBase = LEAF_DARK, much = 1) {
   if (DRY.on) return;
-  const ca = Math.cos(ang), sa = Math.sin(ang);
-  const W = (u, ty, v) => [x + ca * u + sa * v, y + ty, z - sa * u + ca * v];
-  const n = 6, ring0 = [], ring1 = [], ring2 = [];
-  for (let i = 0; i < n; i++) {
-    const a = (i + 0.5) * TAU / n;
-    const cu = Math.cos(a), sv = Math.sin(a);
-    ring0.push(W(cu * rx * 0.92, 0, sv * rz * 0.92));
-    ring1.push(W(cu * rx, h * 0.58, sv * rz));
-    ring2.push(W(cu * rx * 0.72, h, sv * rz * 0.72));
-  }
-  const apex = W(0, h * 1.08, 0);
-  for (let i = 0; i < n; i++) {
-    const j = (i + 1) % n;
-    g.quad(ring0[j], ring0[i], ring1[i], ring1[j], cBase);
-    g.quad(ring1[j], ring1[i], ring2[i], ring2[j], cSide);
-    g.tri(ring2[j], ring2[i], apex, cTop);
+  const ca = Math.cos(ang), sa = Math.sin(ang), W = (u, ty, v) => [x + ca * u + sa * v, y + ty, z - sa * u + ca * v];
+  const R = rng((Math.abs(x * 911 + z * 577 + rx * 131 + ang * 37) | 0) + 7), n = 6, ring0 = [], ring1 = [];
+  for (let i = 0; i < n; i++) { const a = (i + .5) * TAU / n, c = Math.cos(a), s = Math.sin(a); ring0.push(W(c * rx * .45, h * .08, s * rz * .45)); ring1.push(W(c * rx * .62, h * .5, s * rz * .62)); }
+  const apex = W(0, h * .8, 0), heart = cBase.map((v, i) => (v + cSide[i]) / 2);
+  for (let i = 0; i < n; i++) { const j = (i + 1) % n; g.quad(ring0[j], ring0[i], ring1[i], ring1[j], heart); g.tri(ring1[j], ring1[i], apex, cSide); }
+  const big = Math.min(rx, rz), len = Math.max(.085, Math.min(.18, big * .55)), N = Math.max(18, Math.min(52, Math.round((24 + rx * rz * 120) * much)));
+  for (let i = 0; i < N; i++) {
+    const t = (i + .5) / N, up = 1 - t * .92, r = Math.sqrt(Math.max(0, 1 - up * up)), a = i * 2.39996 + R() * .5, k = .88 + R() * .18;
+    const u = Math.cos(a) * r * rx * k, v = Math.sin(a) * r * rz * k, ty = h * (.12 + .9 * up * k);
+    const nu = Math.cos(a) * r / rx, nv = Math.sin(a) * r / rz, ny = (up + .25) / h, l = Math.hypot(nu, ny, nv) || 1;
+    const tone = R(), col = up > .6 ? (tone < .55 ? cTop : LEAF_LIME) : up > .25 ? (tone < .5 ? cSide : cTop) : (tone < .75 ? cSide : cBase);
+    leaf(g, W(u, ty, v), [(ca * nu + sa * nv) / l, ny / l, (-sa * nu + ca * nv) / l], len * (.8 + R() * .5), len * .62, R() * TAU, col, false);
   }
 }
 
@@ -211,23 +218,8 @@ export function populateFlowerBed(P, u, v, w, d, count, gyFn, yOff = 0.28, R = r
 // 1. Clipped median hedge segment (1.9m long x 0.74m wide x 0.44m tall, aligned along local Z axis)
 export function medianHedgeGeometry() {
   const g = new Geo(), R = rng(505);
-  const hl = 0.95, hw = 0.37, h = 0.42, topW = 0.29, topL = 0.88;
-  // Beveled clipped boxwood hedge with dark base AO and bright lime-green crown
-  const b0 = [-hw, -0.04, -hl], b1 = [hw, -0.04, -hl], b2 = [hw, -0.04, hl], b3 = [-hw, -0.04, hl];
-  const m0 = [-hw * 1.03, h * 0.55, -hl], m1 = [hw * 1.03, h * 0.55, -hl], m2 = [hw * 1.03, h * 0.55, hl], m3 = [-hw * 1.03, h * 0.55, hl];
-  const t0 = [-topW, h, -topL], t1 = [topW, h, -topL], t2 = [topW, h, topL], t3 = [-topW, h, topL];
-  const sides = [[b0, b1, m1, m0, t1, t0], [b1, b2, m2, m1, t2, t1], [b2, b3, m3, m2, t3, t2], [b3, b0, m0, m3, t0, t3]];
-  for (const [a, b, ma, mb, ta, tb] of sides) {
-    g.quad(b, a, mb, ma, LEAF_DARK);
-    g.quad(ma, mb, ta, tb, LEAF_MID);
-  }
-  g.quad(t3, t2, t1, t0, LEAF_BRIGHT);
-  // Sprouting young leaf blades breaking up the silhouette so it never looks like a plastic brick
-  for (let i = 0; i < 10; i++) {
-    const lx = (R() - 0.5) * topW * 1.6;
-    const lz = (R() - 0.5) * topL * 1.75;
-    addLeafBlade(g, lx, h - 0.03, lz, R() * TAU, 0.45 + R() * 0.4, 0.16 + R() * 0.07, 0.08, i % 2 ? LEAF_LIME : LEAF_BRIGHT, LEAF_MID);
-  }
+  for (let i = 0; i < 4; i++) addFoliageCushion(g, (R() - .5) * .07, -.04, -.7 + i * .47, .35 + R() * .04, .33, .42 + R() * .07, i * 1.3, LEAF_BRIGHT, LEAF_MID, LEAF_DARK, .9);
+  for (let i = 0; i < 9; i++) addLeafBlade(g, (R() - .5) * .45, .36, (R() - .5) * 1.6, R() * TAU, .7 + R() * .5, .16 + R() * .08, .07, i % 2 ? LEAF_LIME : LEAF_BRIGHT, LEAF_MID);
   return g.build();
 }
 
@@ -256,19 +248,11 @@ export function medianBloomGeometry() {
       LEAF_DARK
     );
   }
-  // 7 open multi-petal blossom heads crowning the shrub at varied heights and angles
-  const spots = [
-    [0, 0.52, 0, 0.19, 5, 0, 0],
-    [0.24, 0.44, 0.12, 0.16, 4, 0.22, 0.1],
-    [-0.22, 0.46, 0.15, 0.17, 3, -0.2, 0.14],
-    [0.14, 0.42, -0.24, 0.16, 5, 0.12, -0.22],
-    [-0.18, 0.41, -0.2, 0.15, 4, -0.18, -0.18],
-    [0.32, 0.32, -0.04, 0.14, 3, 0.3, 0],
-    [-0.31, 0.33, 0.02, 0.14, 5, -0.28, 0.04],
-  ];
-  spots.forEach(([bx, by, bz, br, pet, tx, tz], idx) => {
-    addBlossom(g, bx, by, bz, br, pet, idx * 1.1 + R(), PETAL_TIP, STAMEN, tx, tz);
-  });
+  // clusters of small blossoms over the crown, like ixora and bougainvillea
+  for (let i = 0; i < 6; i++) {
+    const a = i * 2.39996, r = i ? .17 + .17 * (i % 2) : 0, bx = Math.cos(a) * r, bz = Math.sin(a) * r, by = .47 - r * .38 + R() * .05;
+    for (let k = 0; k < 3; k++) { const b = k * 2.1 + R(), d = .065; addBlossom(g, bx + Math.cos(b) * d, by + R() * .045, bz + Math.sin(b) * d, .07 + R() * .018, k === 2 ? 4 : 5, R() * 3, PETAL_TIP, STAMEN, Math.cos(a) * r * .9, Math.sin(a) * r * .9); }
+  }
   return g.build();
 }
 

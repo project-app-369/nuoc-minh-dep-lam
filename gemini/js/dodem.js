@@ -8,8 +8,22 @@ export const CUT = {
   khoacda: [['#2b2523', '#1f232b'], { neck: 1, sleeve: 1, leg: 1, knee: .063, hem: .058, loose: .022, foot: '#26282d' }, [2, 1, .22]],
   lua: [['#1d6b62', '#23252e'], { neck: 1, sleeve: .55, leg: 1, knee: .066, hem: .062, foot: '#3a241a', print: 'hoa', ink: '#e9c46a' }, [2, 4, .2]],
   bomber: [['#3b2a6b', '#23252e'], { neck: 0, sleeve: 1, leg: 1, knee: .07, hem: .06, loose: .03, foot: '#f4f1e8', ink: '#57e6c8' }, [2, 0, .3]],
+  parka: [['#3f5a3c', '#252b34'], { neck: 2, sleeve: 1, leg: 1, knee: .07, hem: .064, loose: .03, puff: .033, coat: 1, vay: .4, flare: .04, foot: '#3a241a' }, [3, 4, .4]],
+  dahat: [['#8b2f3c', '#23262d'], { neck: 1, sleeve: 1, leg: 1, knee: .066, hem: .062, loose: .02, puff: .02, coat: 1, vay: .18, flare: .06, foot: '#3a241a' }, [3, 4, .36]],
+  // swimming and holidays; the numbers of their drawing follow their place here (see LOW)
+  coitran: [['#f3b08a', '#1685c9'], { neck: 0, sleeve: 0, loose: -.007, leg: .36, knee: .084, hem: .086, foot: 'dep', print: 'song', ink: '#fff3da' }, [0, 0, .04]],
+  boilien: [['#e8356d', '#e8356d'], { neck: 0, sleeve: 0, leg: .1, knee: .06, hem: .06, foot: 'dep', ink: '#ffd23f' }, [0, 0, .05]],
+  aoboi: [['#0b8f9c', '#1c2c4f'], { neck: 0, sleeve: 1, leg: .42, knee: .07, hem: .068, foot: 'dep' }, [0, 0, .05]],
+  bienhoa: [['#f2763f', '#1d6fa5'], { neck: 1, sleeve: .5, leg: .46, knee: .086, hem: .086, loose: .012, foot: 'dep', print: 'hoa', ink: '#fff3da' }, [2, 0, .2]],
+  maxi: [['#1fa7b8', '#1fa7b8'], { neck: 0, sleeve: 0, leg: .36, knee: .06, hem: .06, foot: 'dep', vay: .06, flare: .13, print: 'hoa', ink: '#ffe08a' }, [2, 2, .12]],
+  chambi: [['#f0567d', '#f0567d'], { neck: 0, sleeve: .3, leg: .36, knee: .062, hem: .062, foot: 'dep', vay: .42, flare: .11, print: 'bi', ink: '#fffaf0' }, [2, 2, .12]],
+  songbien: [['#f7b118', '#0f6f74'], { neck: 0, sleeve: .45, leg: .46, knee: .084, hem: .084, loose: .012, foot: 'dep', print: 'song', ink: '#0b8f9c' }, [2, 0, .2]],
+  cauvong: [['#fffaf0', '#25407a'], { neck: 0, sleeve: .42, leg: .46, knee: .086, hem: .086, loose: .014, foot: '#f4f1e8' }, [0, 0, .15]],
+  thocam: [['#1c1b22', '#1c1b22'], { neck: 0, sleeve: .5, leg: .5, knee: .07, hem: .07, foot: '#3a241a', vay: .34, flare: .03, print: 'thocam', ink: '#d9362b' }, [2, 2, .25]],
+  taybac: [['#f4efe6', '#1b1a20'], { neck: 1, sleeve: 1, leg: .5, knee: .062, hem: .06, foot: '#26282d', vay: .24, flare: .08, coat: 1 }, [2, 2, .1]],
+  tuthan: [['#6b3b22', '#17151b'], { neck: 1, sleeve: 1, leg: 1, knee: .068, hem: .066, foot: '#26282d', vay: .16, flare: .09, coat: 1 }, [2, 2, .12]],
 };
-export const ITEM = [['dahoi', 'Đầm dạ hội', 650000, 1], ['tiec', 'Đầm tiệc', 420000, 1], ['vest', 'Bộ vest', 780000], ['khoacda', 'Áo khoác da', 520000], ['lua', 'Sơ mi lụa', 260000], ['bomber', 'Áo bomber', 340000]];
+export const ITEM = [['dahoi', 'Đầm dạ hội', 650000, 1], ['tiec', 'Đầm tiệc', 420000, 1], ['vest', 'Bộ vest', 780000], ['khoacda', 'Áo khoác da', 520000], ['lua', 'Sơ mi lụa', 260000], ['bomber', 'Áo bomber', 340000], ['coitran', 'Cởi trần, quần bơi', 70000, 0], ['boilien', 'Đồ bơi liền', 160000, 1], ['aoboi', 'Đồ bơi dài tay', 180000], ['bienhoa', 'Sơ mi hoa đi biển', 170000], ['maxi', 'Váy maxi đi biển', 290000, 1], ['chambi', 'Váy chấm bi du lịch', 250000, 1], ['songbien', 'Bộ đi biển sóng nước', 150000], ['cauvong', 'Áo cầu vồng du lịch', 150000], ['thocam', 'Thổ cẩm Tây Nguyên', 380000], ['taybac', 'Váy áo Tây Bắc', 420000, 1], ['tuthan', 'Áo tứ thân Kinh Bắc', 450000, 1], ['aolen', 'Áo len', 220000], ['mangto', 'Áo măng tô', 650000], ['colo', 'Áo cổ lọ', 190000], ['phao', 'Áo khoác phao', 480000], ['parka', 'Áo parka dài', 620000], ['dahat', 'Măng tô dạ dài', 680000]];
 export const col = i => Object.fromEntries(Object.entries(CUT).map(([k, v]) => [k, v[i]]));
 
 const sm = (a, b, v) => { v = Math.min(1, Math.max(0, (v - a) / (b - a))); return v * v * (3 - 2 * v); };
@@ -36,8 +50,20 @@ export const TOP = `if (uAo == 16) { float g = glint(r, vRestN, mix(.1, .62, smo
       else { vec2 k = vec2(ax - .115, yc + .36); c = mix(c, vec3(.62, .62, .6), 1. - smoothstep(.0016, .0016 + w, max(abs(k.x + k.y * .4), abs(k.y) - .05))); } } }
   else if (uAo == 20) { c *= .93 + .16 * smoothstep(.2, .9, sin(r.y * 21. + r.x * 15. + sin(r.x * 23.) * .7)); }
   else if (uAo == 21) { float b = abs(yc + .2), s = ax > uJ.x + .02 ? abs(ax - mix(uJ.x, uKit.x, .52)) : 9.; if (torso) { c = mix(c, uInk.rgb, 1. - smoothstep(.015, .015 + w, b)); c = mix(c, uTop.rgb * .45, 1. - smoothstep(.003, .003 + w, abs(b - .021))); } c = mix(c, uInk.rgb, 1. - smoothstep(.015, .015 + w, s));
-    if (uKit.x - ax < .045 || yc > -.012) c = uTop.rgb * .5; if (torso && front > .5) { c = mix(c, vec3(.75, .76, .74), 1. - smoothstep(.0028, .0028 + w, ax)); vec2 k = vec2(ax - .11, yc + .37); c = mix(c, uTop.rgb * .4, 1. - smoothstep(.0016, .0016 + w, max(abs(k.x + k.y * .35), abs(k.y) - .05))); } }`;
-export const LOW = `if (uAo == 21 && out1 > .5) c = mix(c, uInk.rgb, 1. - smoothstep(.008, .008 + w, abs(r.z)));`;
+    if (uKit.x - ax < .045 || yc > -.012) c = uTop.rgb * .5; if (torso && front > .5) { c = mix(c, vec3(.75, .76, .74), 1. - smoothstep(.0028, .0028 + w, ax)); vec2 k = vec2(ax - .11, yc + .37); c = mix(c, uTop.rgb * .4, 1. - smoothstep(.0016, .0016 + w, max(abs(k.x + k.y * .35), abs(k.y) - .05))); } }
+  else if (uAo == 12 || uAo == 14) { float rib = .5 + .5 * sin(r.x * 420.) ; c = uTop.rgb * (.9 + .13 * mix(rib, .5, smoothstep(.002, .006, w))); if (uAo == 12 && torso) { c *= 1. - .18 * step(abs(fract((r.y + .01 * sin(r.x * 60.)) / .085) - .5), .06); if (abs(yc + .012) < .016) c = uTop.rgb * .72; } }
+  else if (uAo == 15 || uAo == 22) { float q = abs(fract(r.y / .085) - .5) * .085; c = uTop.rgb * (.8 + .34 * smoothstep(0., .03, q)); if (front > .5 && ax < .006) c = vec3(.78, .8, .83); if (yc > -.028) c = uTop.rgb * .7; if (uAo == 22 && abs(r.y - uJ.y - .01) < .02) c = uTop.rgb * .55; }
+  else if (uAo == 13 || uAo == 23) { c = uTop.rgb; if (torso && front > .5) { float v = ax - .075 * clamp((yc + .25) / .2, 0., 1.); if (v < 0. && yc > -.25) c = vec3(.9, .87, .8); c = mix(c, uTop.rgb * .55, 1. - smoothstep(.003, .003 + w, abs(v) - .002) * step(-.25, yc)); if (yc < -.25) c = mix(c, uTop.rgb * .55, 1. - smoothstep(.0018, .0018 + w, ax));
+      for (int j = 0; j < 3; j++) c = mix(c, vec3(.16, .12, .09), 1. - smoothstep(.012, .012 + w, length(vec2(ax - (uAo == 23 ? .0 : .055), yc + .31 + .085 * float(j))))); }
+    if (abs(r.y - uJ.y - .01) < .018 && uAo == 13) c = uTop.rgb * .6; }
+  if (uAo == 24) { c = uFlesh; gMask = vec3(0., 0., 1.); if (torso && front > .5) { float k = 1. - smoothstep(.0012, .004, length(vec2(ax - .075, yc + .155))); c = mix(c, uFlesh * vec3(.72, .5, .5), k); float mid = (1. - smoothstep(.0, .004, ax)) * step(-.36, yc) * step(yc, -.1), pec = (1. - smoothstep(.0, .006, abs(yc + .185 - .9 * pow(ax - .07, 2.)))) * step(ax, .13) * step(.012, ax), nav = 1. - smoothstep(.004, .009, length(vec2(r.x, (r.y - uCut.y - .085) * .7))); c *= 1. - .09 * max(mid, pec) - .22 * nav; } }
+              if (uAo == 25 && torso && abs(r.y - uCut.y - .02) < .02) c = uInk.rgb;
+              if (uAo == 31 && (torso || ax >= uJ.x)) { float s = (torso ? yc + .09 : yc) ; if (s < 0. && s > -.3) { int k = int(floor(-s / .05)); c = k == 0 ? vec3(.86, .08, .07) : k == 1 ? vec3(.95, .35, .02) : k == 2 ? vec3(1., .74, .02) : k == 3 ? vec3(.06, .5, .16) : k == 4 ? vec3(.03, .3, .72) : vec3(.34, .1, .55); } }
+              if (uAo == 32 && torso) { float b = abs(yc + .2); if (b < .045) { float z = abs(fract(r.x / .045) - .5) * 2.; c = mix(vec3(.72, .05, .04), vec3(.95, .68, .05), step(z, b / .045)); if (abs(b - .036) < .004) c = vec3(.9, .88, .8); } }
+              if (uAo == 33) { if (torso && front > .5 && ax < .012) c = vec3(.75, .04, .08); if (torso && front > .5 && abs(fract(r.y / .045) - .5) < .17 && abs(ax - .018) < .008) c = vec3(.86, .87, .9); if (torso && abs(r.y - uCut.y - .015) < .028) c = vec3(.05, .55, .28); }
+              if (uAo == 34) { if (torso && front > .5) { float v = ax - .085 * clamp((yc + .36) / .32, 0., 1.); if (v < 0. && yc > -.34) c = yc > -.1 ? vec3(.93, .9, .82) : vec3(.72, .05, .07); } if (torso && abs(r.y - uCut.y - .015) < .03) c = vec3(.07, .38, .2); }`;
+export const LOW = `if ((uAo == 13 || uAo == 22 || uAo == 23) && vay) c = mix(c, uTop.rgb * .55, (1. - smoothstep(.0018, .0018 + w, abs(r.x))) * step(0., r.z));
+              if (uAo == 21 && out1 > .5) c = mix(c, uInk.rgb, 1. - smoothstep(.008, .008 + w, abs(r.z)));`;
 
 // ---------- who wears what when ----------
 export const toi = h => h >= 18.25 || h < 4.75;

@@ -5,6 +5,7 @@
 // Always use inWater(x, z) for water/lake detection!
 import * as THREE from 'three';
 import { vt3dPlants } from '../vt3d-plants.js';
+import { pineGeometry, pineTrunk, cherryTrunk, cherryCrown } from '../cay.js';
 import { medianBloomGeometry, flowerMaterial } from '../hoa.js';
 import { makeBike, makeCar } from '../vehicles.js';
 
@@ -882,53 +883,25 @@ export class LocalityWorld {
 
     const dummy = new THREE.Object3D();
     const cTmp = new THREE.Color();
-    if (pineSpots.length) {
-      const trunkGeo = new THREE.CylinderGeometry(0.18, 0.32, 5.4, 6);
-      const coneGeo = new THREE.ConeGeometry(2.2, 6.2, 7);
-      const trunks = new THREE.InstancedMesh(trunkGeo, new THREE.MeshLambertMaterial({ color: '#5d4030' }), pineSpots.length);
-      const crowns = new THREE.InstancedMesh(coneGeo, new THREE.MeshLambertMaterial({ color: '#ffffff' }), pineSpots.length);
-      const crowns2 = new THREE.InstancedMesh(coneGeo, new THREE.MeshLambertMaterial({ color: '#ffffff' }), pineSpots.length);
-      const crowns3 = new THREE.InstancedMesh(coneGeo, new THREE.MeshLambertMaterial({ color: '#ffffff' }), pineSpots.length);
-      const pineCols = ['#24543c', '#2c6246', '#336f4f', '#275940'];
-      pineSpots.forEach(([x, z, sc], i) => {
-        const y = this.raw(x, z);
-        dummy.position.set(x, y + 2.5 * sc, z); dummy.rotation.set(0, i * 0.7, 0); dummy.scale.set(sc, sc, sc); dummy.updateMatrix();
-        trunks.setMatrixAt(i, dummy.matrix);
-        dummy.position.set(x, y + 5.6 * sc, z); dummy.scale.set(sc, sc, sc); dummy.updateMatrix();
-        crowns.setMatrixAt(i, dummy.matrix);
-        dummy.position.set(x, y + 7.9 * sc, z); dummy.scale.set(sc * 0.78, sc * 0.82, sc * 0.78); dummy.updateMatrix();
-        crowns2.setMatrixAt(i, dummy.matrix);
-        dummy.position.set(x, y + 9.9 * sc, z); dummy.scale.set(sc * 0.52, sc * 0.65, sc * 0.52); dummy.updateMatrix();
-        crowns3.setMatrixAt(i, dummy.matrix);
-        cTmp.set(pineCols[i % pineCols.length]);
-        crowns.setColorAt(i, cTmp);
-        crowns2.setColorAt(i, cTmp.clone().offsetHSL(0, 0, 0.04));
-        crowns3.setColorAt(i, cTmp.clone().offsetHSL(0, 0, 0.08));
-      });
-      if (crowns.instanceColor) crowns.instanceColor.needsUpdate = true;
-      if (crowns2.instanceColor) crowns2.instanceColor.needsUpdate = true;
-      if (crowns3.instanceColor) crowns3.instanceColor.needsUpdate = true;
-      this.root.add(trunks, crowns, crowns2, crowns3);
-    }
-
-    if (cherrySpots.length) {
-      const trunkGeo = new THREE.CylinderGeometry(0.14, 0.24, 3.2, 6);
-      const blobGeo = new THREE.IcosahedronGeometry(1.9, 1);
-      const trunks = new THREE.InstancedMesh(trunkGeo, new THREE.MeshLambertMaterial({ color: '#4d352a' }), cherrySpots.length);
-      const crowns = new THREE.InstancedMesh(blobGeo, new THREE.MeshLambertMaterial({ color: '#ffffff' }), cherrySpots.length);
-      const cherryCols = ['#f4a6bc', '#f8b9cb', '#eb8da9', '#f7c8d6'];
-      cherrySpots.forEach(([x, z, sc], i) => {
-        const y = this.raw(x, z);
-        dummy.position.set(x, y + 1.5 * sc, z); dummy.rotation.set(0, i, 0); dummy.scale.set(sc, sc, sc); dummy.updateMatrix();
-        trunks.setMatrixAt(i, dummy.matrix);
-        dummy.position.set(x, y + 3.9 * sc, z); dummy.scale.set(sc * 1.18, sc * 0.8, sc * 1.18); dummy.updateMatrix();
-        crowns.setMatrixAt(i, dummy.matrix);
-        cTmp.set(cherryCols[i % cherryCols.length]);
-        crowns.setColorAt(i, cTmp);
-      });
-      if (crowns.instanceColor) crowns.instanceColor.needsUpdate = true;
-      this.root.add(trunks, crowns);
-    }
+    const wood = (geo, spots, cols, colour, tilt) => { // one shape of tree, in blocks of 600 m so that what is behind the camera is not drawn
+      const mat = new THREE.MeshLambertMaterial(colour ? { color: colour } : { vertexColors: true }), blocks = new Map();
+      spots.forEach((q, i) => { const k = Math.floor(q[0] / 600) + ',' + Math.floor(q[1] / 600); (blocks.get(k) || blocks.set(k, []).get(k)).push([...q, i]); });
+      for (const list of blocks.values()) {
+        const m = new THREE.InstancedMesh(geo, mat, list.length);
+        list.forEach(([x, z, sc, i], n) => {
+          dummy.position.set(x, this.raw(x, z) - .05, z); dummy.rotation.set(0, i * tilt, 0); dummy.scale.set(sc, sc * (.94 + (i % 5) * .03), sc); dummy.updateMatrix();
+          m.setMatrixAt(n, dummy.matrix);
+          if (!colour) m.setColorAt(n, cTmp.set(cols[i % cols.length]));
+        });
+        if (m.instanceColor) m.instanceColor.needsUpdate = true;
+        m.computeBoundingSphere();
+        this.root.add(m);
+      }
+    };
+    wood(pineTrunk(), pineSpots, null, '#6a4a37', .7);
+    for (const k of [0, 1]) wood(pineGeometry(k), pineSpots.filter((q, i) => i % 2 === k), ['#2a5f41', '#336c48', '#3d7a4d', '#2f6443'], null, .7);
+    wood(cherryTrunk(), cherrySpots, null, '#5a3d31', 1.3);
+    for (const k of [0, 1]) wood(cherryCrown(k), cherrySpots.filter((q, i) => i % 2 === k), ['#e4608f', '#ee7fa8', '#d94d80', '#f090b2'], null, 1.3);
   }
 
   _buildFlowerBeds(beds = []) {

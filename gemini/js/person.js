@@ -19,7 +19,7 @@ const DAILY = [['mai', 'gon', 'gon', 'chai', 'cua', 'tai', 'thua'], ['duoi', 'du
 export const SKINS = ['', '#f0cba6', '#dfae82', '#c98e60', '#a56f47', '#7d5236'], HAIRS = ['', '#17120f', '#3a241a', '#6b4128', '#a5693a', '#7b2f2a', '#c9a24e', '#a9a8a4', '#3f5f8a'];
 export const OUTFITS = [{ id: '', n: 'Đồ sẵn có' }, { id: 'aodai', n: 'Áo dài' }, { id: 'baba', n: 'Áo bà ba' }, { id: 'hocsinh', n: 'Học sinh' }, { id: 'codo', n: 'Áo cờ đỏ' },
   { id: 'bolo', n: 'Ba lỗ dép lào', hat: 'coi' }, { id: 'sot', n: 'Quần sọt' }, { id: 'jean', n: 'Quần jeans' }, { id: 'somi', n: 'Áo sơ mi' }, { id: 'hiphop', n: 'Hip hop' }, { id: 'lung', n: 'Quần lửng' }, { id: 'bo', n: 'Đồ bộ' },
-  { id: 'aolen', n: 'Áo len' }, { id: 'mangto', n: 'Áo măng tô' }, { id: 'colo', n: 'Áo cổ lọ' }, { id: 'phao', n: 'Áo khoác phao' }, ...ITEM.map(([id, n]) => ({ id, n }))];
+  ...ITEM.map(([id, n]) => ({ id, n }))];
 export const BUILDS = [{ id: 'gay', n: 'Gầy' }, { id: 'vua', n: 'Cân đối' }, { id: 'cobap', n: 'Cơ bắp' }, { id: 'dam', n: 'Đầy đặn' }, { id: 'map', n: 'Mập' }];
 export const TALL = [[150, '1m50'], [158, '1m58'], [165, '1m65'], [172, '1m72'], [180, '1m80'], [190, '1m90']].map(([c, n]) => ({ id: +(c / 175).toFixed(3), n }));
 export const HATS = [{ id: '', n: 'Không mũ' }, { id: 'nonla', n: 'Nón lá' }, { id: 'luoitrai', n: 'Mũ lưỡi trai' }, { id: 'baohiem', n: 'Mũ bảo hiểm' }, { id: 'taibeo', n: 'Mũ tai bèo' }, { id: 'coi', n: 'Mũ cối' }];
@@ -119,7 +119,7 @@ export class Person {
       const C = CLIP[L.f ? 'f' : 'm']; if (C) { // the step follows the ground covered, so the feet do not slide
         const w = step(0, .7, v), r = step(1.9, 3.1, v), size = this.hipY / .91, near = C.di.s / C.di.d, far = C.chay.s / C.chay.d, ext = Math.max(.7, Math.min(1.5, Math.sqrt(v / ((near + (far - near) * r) * Math.sqrt(size))))), len = (C.di.s + (C.chay.s - C.di.s) * r) * size * ext;
         this.ph += dt * v / len * Math.PI * 2; const u = this.ph / (Math.PI * 2), I = frame(C.dung, (t + this.seed * 9) / C.dung.d, RA); if (w > 0) { const A = frame(C.di, u, RB), Z = r > 0 ? frame(C.chay, u, RC) : A; for (let j = 0; j < ROW; j++) { let g = A[j] + (Z[j] - A[j]) * r; const m = C.di.m[j] + (C.chay.m[j] - C.di.m[j]) * r, b = j / 3 | 0; if (b === 11 || b === 14) g = m + (g - m) * ext; else if (b === 5 || b === 8) { const ax = j % 3; g = m + (g - m) * (ax === 2 ? .42 : ax === 1 ? .6 : .76 + r * .16); } I[j] += (g - I[j]) * w; } }
-        for (let i = 0; i < 17; i++) for (let j = 0; j < 3; j++) G[i][j] = I[i * 3 + j]; lift = I[51] * this.hip / .91; sway = I[52] * this.hip / .91; G[5][2] += .03; G[8][2] -= .03; G[5][0] = Math.min(.55, Math.max(-1.05, G[5][0])); G[8][0] = Math.min(.55, Math.max(-1.05, G[8][0])); G[6][0] -= .08 * w * (1 - r); G[9][0] -= .08 * w * (1 - r);
+        for (let i = 0; i < 17; i++) for (let j = 0; j < 3; j++) G[i][j] = I[i * 3 + j]; lift = I[51] * this.hip / .91; sway = I[52] * this.hip / .91; { const still = 1 - w; for (const [a, f, h, side] of [[5, 6, 7, 1], [8, 9, 10, -1]]) { G[a][1] *= 1 - .7 * still; G[a][2] += ((G[a][2] * .15 - side * .07) - G[a][2]) * still; G[f][1] *= 1 - .75 * still; G[f][2] *= 1 - .85 * still; G[f][0] += (Math.max(-.3, G[f][0] * .4) - G[f][0]) * still; G[h][1] *= 1 - .5 * still; G[h][2] *= 1 - .5 * still; } } G[5][2] += .03; G[8][2] -= .03; G[5][0] = Math.min(.55, Math.max(-1.05, G[5][0])); G[8][0] = Math.min(.55, Math.max(-1.05, G[8][0])); G[6][0] -= .08 * w * (1 - r); G[9][0] -= .08 * w * (1 - r);
       }
       G[1][0] += br; G[2][0] += br * .75; if (v >= .06) { const stride = Math.sin(this.ph); G[0][2] += stride * .022 * Math.min(1, v / 2.2); G[2][1] -= stride * .035 * Math.min(1, v / 2.5); }
       if (v < .06) { G[0][2] += Math.sin(t * .65) * .014; G[2][2] -= Math.sin(t * .65) * .01; if (kid) G[0][1] += Math.sin(t * .6) * .07; G[4][1] += Math.sin(t * .29) * .2;
@@ -218,7 +218,7 @@ export class Person {
 
 // ---------- small round portraits for the menus ----------
 let booth = null; const shots = new Map(), CURVE = Uint8ClampedArray.from({ length: 256 }, (_, i) => 255 * (i / 255) ** (1 / 2.2));
-const HOLD = new Set(['longden', 'kem', 'bong', 'cancau', 'mic', 'moc-oc', 'hoi-que']);
+const HOLD = new Set(['longden', 'kem', 'bong', 'cancau', 'mic', 'moc-oc', 'hoi-que', 'hlw-gio', 'noel-gay', 'tet-dao', 'tet-mai', 'tet-lixi']);
 export async function portrait(renderer, L, mood, size = 128, view = '') { // view: the face, or '' | 'toc' (hair from the side) | 'body' | 'back'
   L = { ...cast(L), scale: 1 }; const key = JSON.stringify(L) + mood + size + view + (L.mat ? SELF.v : ''); if (shots.has(key)) return shots.get(key); const p = new Person(L); await p.ready; if (!p.bones) return null; if (shots.has(key)) return shots.get(key);
   booth ??= { s: new THREE.Scene(), c: new THREE.PerspectiveCamera(15.5, 1, .1, 9) }; const { s, c } = booth; if (!s.userData.lit) { s.userData.lit = 1; const a = new THREE.DirectionalLight('#fff3e2', 2.6), b = new THREE.DirectionalLight('#bcd6ff', 1); a.position.set(1.2, 1.4, 2.4); b.position.set(-2, .6, 1); s.add(a, b, new THREE.HemisphereLight('#ffffff', '#c7b7a4', 1.5)); s.background = new THREE.Color('#9cc7cc').convertSRGBToLinear(); }
