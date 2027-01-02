@@ -113,7 +113,7 @@ export function vt3dPlants() {
 
   // Load the real CC0 foliage atlas once and hot-swap both color & shadow depth materials.
   const loader = new THREE.TextureLoader();
-  loader.load('./tex/trees/atlas.webp', t => {
+  loader.load(new URL('../tex/trees/atlas.webp', import.meta.url).href, t => {
     t.colorSpace = THREE.SRGBColorSpace;
     t.flipY = true;
     t.minFilter = THREE.LinearMipmapLinearFilter;
