@@ -28,7 +28,7 @@ Object.assign(GEAR, {
   'sao-chao': [[4, q => new Geo().add(rod(.075, .025, 16), at(0, q.T + .02, q.z0), c.ink).add(slab(.025, .015, .14), at(0, q.T + .025, q.z0 - .11), c.red)]],
   'sao-phim': [[4, q => new Geo().add(ring(.11, .01, 20), at(0, q.ey + .07, q.z0, 1.571), c.gold).add(ball(.026, 8, 6), at(0, q.T + .03, q.z0 + .1), c.purple)]],
   'sao-kinh': [[4, q => { const g = new Geo(); for (const s of [-1, 1]) g.add(ring(.032, .009, 16), at(s * .042, q.ey + .005, q.ez + .02), c.sky); return g.add(slab(.03, .01, .01), at(0, q.ey + .005, q.ez + .02), c.ink); }]],
-  'sao-tai': [[4, q => { const g = new Geo(); for (const s of [-1, 1]) g.add(ball(.036, 10, 8), at(s * .115, q.ey, q.z0), c.purple).add(ring(.03, .006, 14), at(s * .135, q.ey, q.z0, 0, 1.571), c.gold); return g.add(ring(.115, .009, 20), at(0, q.T + .005, q.z0, 0, 0, 0), c.ink); }]],
+  'sao-tai': [[4, q => { const g = new Geo(); for (const s of [-1, 1]) g.add(ball(.036, 10, 8), at(s * .115, q.ey, q.z0), c.purple).add(ring(.03, .006, 14), at(s * .135, q.ey, q.z0, 0, 1.571), c.gold); return g.add(new THREE.TorusGeometry(.115, .009, 6, 24, Math.PI).scale(1, (q.T + .014 - q.ey) / .115, 1), at(0, q.ey, q.z0), c.ink); }]],
   'sao-den': [[4, q => new Geo().add(rod(.055, .13, 12), at(0, q.T + .06, q.z0), c.red).add(rod(.04, .035, 12), at(0, q.T + .14, q.z0), c.gold).add(ball(.03, 8, 6), at(0, q.T + .11, q.z0), c.cream)]],
   'sao-ngoc': [[2, q => new Geo().add(ball(.11, 14, 10).scale(1.1, .9, .5), at(0, q.d.h * .72 - q.d.J[2].y, -.15), c.sky).add(ring(.115, .012, 20), at(0, q.d.h * .72 - q.d.J[2].y, -.155), c.gold)]],
   'sao-sao': [[4, q => new Geo().add(ring(.11, .01, 20), at(0, q.ey + .07, q.z0, 1.571), c.gold).add(new THREE.OctahedronGeometry(.042, 0), at(0, q.T + .06, q.z0 + .06), c.sky)]],

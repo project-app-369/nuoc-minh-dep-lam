@@ -171,7 +171,7 @@ class BaseRoom {
     this.folk = [];
     for (const o of this.people) {
       const look = o.look || {
-        m: o.seller ? 'nu4' : 'nam2',
+        m: o.seller ? 'nu4' : 'nam1',
         age: 'lon',
         f: o.seller ? 1 : 0,
         build: 'vua',

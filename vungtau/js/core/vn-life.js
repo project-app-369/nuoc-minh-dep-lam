@@ -272,7 +272,7 @@ export class VietnameseEverydayLife {
       s.props.add(flash);
       s.flash = flash;
       this.addPerson(s, { m: 'nam6', age: 'lon', f: 0, build: 'vua', ao: 'somi', topC: '#1f2530', botC: '#1f2530', scale: 1.01 }, 'Chú rể', -.36, .18, sp.a);
-      this.addPerson(s, { m: 'nu2', age: 'lon', f: 1, build: 'gay', ao: 'aodai', topC: '#fffdf7', botC: '#fffdf7', gear: ['vonghoa'], scale: .96 }, 'Cô dâu', .36, .18, sp.a);
+      this.addPerson(s, { m: 'nu4', age: 'lon', f: 1, build: 'gay', ao: 'aodai', topC: '#fffdf7', botC: '#fffdf7', gear: ['vonghoa'], scale: .96 }, 'Cô dâu', .36, .18, sp.a);
       this.addPerson(s, { m: 'nam3', age: 'lon', f: 0, build: 'vua', ao: 'lung', topC: '#3a424d', botC: '#2b2f36', hat: 'luoitrai', hatC: '#22262e', scale: .98 }, 'Thợ ảnh cưới', .55, 2.95, sp.a + Math.PI);
     } else if (sp.kind === 'giandoi') {
       s.props.add(meshOf(benchGeo(), mat));
@@ -301,9 +301,9 @@ export class VietnameseEverydayLife {
       s.props.add(meshOf(stoolGeo(C.red), mat).translateX(.58).translateZ(.88));
       const v = this.addPerson(s, sp.vendorLook || { m: 'nu6', age: 'gia', f: 1, build: 'map', ao: 'baba', topC: '#4d9078', botC: '#23262d', hat: 'nonla', scale: .94 }, sp.vendorName || 'Cô bán hàng rong', 0, -.48, sp.a);
       v.pose = 'xom'; v.p.setMood('vui');
-      const c1 = this.addPerson(s, { m: 'nam2', age: 'lon', f: 0, build: 'vua', ao: 'sot', topC: '#f7b118', botC: '#2b3f5c', scale: .98 }, 'Khách ngồi ăn', -.58, .88, sp.a + Math.PI - .4);
+      const c1 = this.addPerson(s, { m: 'nam1', age: 'lon', f: 0, build: 'vua', ao: 'sot', topC: '#f7b118', botC: '#2b3f5c', scale: .98 }, 'Khách ngồi ăn', -.58, .88, sp.a + Math.PI - .4);
       c1.pose = 'xom'; c1.p.setMood('vui');
-      const c2 = this.addPerson(s, { m: 'nu3', age: 'lon', f: 1, build: 'gay', ao: 'sot', topC: '#6fa8dc', botC: '#2a2e38', scale: .95 }, 'Khách ngồi ghế bên cạnh', .58, .88, sp.a + Math.PI + .4);
+      const c2 = this.addPerson(s, { m: 'nu6', age: 'lon', f: 1, build: 'gay', ao: 'sot', topC: '#6fa8dc', botC: '#2a2e38', scale: .95 }, 'Khách ngồi ghế bên cạnh', .58, .88, sp.a + Math.PI + .4);
       c2.pose = 'xom'; c2.p.setMood('vui');
     } else if (sp.kind === 'veso') {
       const tray = meshOf(ticketStackGeo(), mat);
@@ -316,14 +316,14 @@ export class VietnameseEverydayLife {
         s.props.add(meshOf(wheelchairGeo(), mat));
         tray.position.set(0, .62, .34);
         s.props.add(tray);
-        const seller = this.addPerson(s, { m: 'nam4', age: 'lon', f: 0, build: 'gay', ao: 'somi', topC: '#d9e3ea', botC: '#2b3038', hat: 'nonla', scale: .96 }, 'Cô chú bán vé số', 0, -.02, sp.a, -.28);
+        const seller = this.addPerson(s, { m: 'nam6', age: 'lon', f: 0, build: 'gay', ao: 'somi', topC: '#d9e3ea', botC: '#2b3038', hat: 'nonla', scale: .96 }, 'Cô chú bán vé số', 0, -.02, sp.a, -.28);
         seller.pose = 'seat'; seller.p.setMood('vui');
       } else {
         s.props.add(meshOf(stoolGeo(C.red), mat).translateZ(-.18));
         tray.position.set(.2, .68, .26);
         s.props.add(tray);
-        const elder = this.addPerson(s, { m: 'nu6', age: 'gia', f: 1, build: 'gay', ao: 'baba', topC: '#8ab19c', botC: '#23262d', hat: 'nonla', scale: .91 }, 'Cụ già bán vé số', 0, -.18, sp.a);
-        elder.pose = 'xom'; elder.p.setMood('vui');
+        const elder = this.addPerson(s, { m: 'nu6', age: 'gia', f: 1, build: 'gay', ao: 'baba', topC: '#8ab19c', botC: '#23262d', hat: 'nonla', scale: .91 }, 'Cụ già bán vé số', 0, -.18, sp.a, -.2);
+        elder.pose = 'seat'; elder.p.setMood('vui');
       }
     }
 

@@ -81,11 +81,11 @@ export const CAST = [
 // Additional 15 fictional celebrities completing the 20-slot book (thinh, hiem, rat, huyen)
 const MORE = [
   ['khai', 'Khải Cà Phê Phin', 'nghệ nhân cà phê vỉa hè', 'thinh', 6, 1, [6, 10], [-42, 134], 'sao-phin', '#6b4226',
-    { m: 'nam2', age: 'lon', f: 0, build: 'vua', ao: 'somi', topC: '#f5efe2', botC: '#3a3d42', hat: 'luoitrai', hatC: '#6b4226', scale: .98 },
+    { m: 'nam1', age: 'lon', f: 0, build: 'vua', ao: 'somi', topC: '#f5efe2', botC: '#3a3d42', hat: 'luoitrai', hatC: '#6b4226', scale: .98 },
     'Có chú pha phin ngoài Bãi Trước chậm mà thơm cả góc đường.', 'Người kiên nhẫn nhất buổi sáng, chờ từng giọt cà phê rơi', 'Đố vị cà phê biển',
     [['"Món gì nhỏ giọt chậm nhất Vũng Tàu?"', ['Cà phê phin', 'Nước mía', 'Trà tắc']], ['"Uống cà phê sáng ngồi đâu hợp nhất?"', ['Ghế nhựa nhìn biển', 'Trong kẹt xe', 'Giữa đường']], ['"Thêm sữa đặc gọi là gì?"', ['Bạc xỉu / sữa đá', 'Lẩu cá đuối', 'Bánh khọt']]]],
   ['nhi', 'Nhi Nón Lá', 'vũ công múa nón', 'thinh', 6, 2, [16, 19], [2454, -96], 'sao-non', '#d8345f',
-    { m: 'nu2', age: 'lon', f: 1, build: 'gay', ao: 'aodai', topC: '#ffe0e8', botC: '#ffffff', hat: 'nonla', scale: .95 },
+    { m: 'nu4', age: 'lon', f: 1, build: 'gay', ao: 'aodai', topC: '#ffe0e8', botC: '#ffffff', hat: 'nonla', scale: .95 },
     'Chiều nay ngoài Quảng trường Tam Thắng có cô múa nón bay như gió.', 'Người xoay nón lá theo nhịp sóng Bãi Sau', 'Đố điệu múa biển',
     [['"Đạo cụ nào vừa che nắng vừa múa đẹp?"', ['Nón lá', 'Cây chổi', 'Mũ bảo hiểm']], ['"Giờ nào gió Bãi Sau đẹp để múa?"', ['Hoàng hôn 17h', 'Giữa trưa 12h', 'Khuya 2h']], ['"Tà áo truyền thống Việt Nam là?"', ['Áo dài', 'Áo mưa', 'Áo khoác gió']]]],
   ['bap', 'Bắp Skateboard', 'tay trượt ván Bãi Sau', 'thinh', 7, 0, [16, 20], [1862, 720], 'sao-van', '#f2692b',
@@ -93,7 +93,7 @@ const MORE = [
     'Khu trượt ván Bãi Sau có anh áo cam bay qua bậc tam cấp như phim.', 'Tay trượt ván hay cười gần sân tập Bãi Sau', 'Đố kỹ thuật trượt ván',
     [['"Trước khi tập trượt nên làm gì?"', ['Đeo bảo hộ', 'Nhắm mắt chạy', 'Mang dép lào']], ['"Động tác nhảy ván cơ bản tên gì?"', ['Ollie', 'Bánh khọt', 'Ngủ trưa']], ['"Sân tập đẹp nhất ở Vũng Tàu?"', ['Công viên Bãi Sau', 'Giữa ngã tư', 'Trong chợ']]]],
   ['tram', 'Trâm Ký Họa', 'họa sĩ vẽ phố biển', 'thinh', 6, 3, [8, 12], [-58, 224], 'sao-co', '#1f7a8c',
-    { m: 'nu3', age: 'lon', f: 1, build: 'vua', ao: 'somi', topC: '#e8f4f8', botC: '#4a5568', hat: 'taibeo', hatC: '#1f7a8c', scale: .96 },
+    { m: 'nu6', age: 'lon', f: 1, build: 'vua', ao: 'somi', topC: '#e8f4f8', botC: '#4a5568', hat: 'taibeo', hatC: '#1f7a8c', scale: .96 },
     'Cô họa sĩ ngồi vẽ công viên Bãi Trước bằng màu nước đẹp lắm.', 'Người giữ màu xanh của biển trên trang giấy', 'Đố màu sắc Vũng Tàu',
     [['"Hoàng hôn Bãi Trước pha màu gì?"', ['Cam tím vàng', 'Xanh lá cây', 'Đen thui']], ['"Công trình nổi bật ở Bãi Sau?"', ['Tháp Tam Thắng', 'Tháp Eiffel', 'Tượng Nữ thần']], ['"Vẽ ngoài trời sợ nhất gì?"', ['Gió bay giấy & mưa', 'Quá nhiều gió mát', 'Biển đẹp quá']]]],
   ['khoa', 'Khoa Câu Đêm', 'lão làng câu cá Bãi Dứa', 'thinh', 7, 4, [19, 23], [-32, 162], 'sao-phao', '#2f6f4e',

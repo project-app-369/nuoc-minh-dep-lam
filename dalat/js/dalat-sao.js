@@ -278,6 +278,29 @@ const CSS = `
 
 const STAR_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.3l-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9z"/></svg>';
 
+const WEAR = {
+  'be-dau-rung': { m: 'gai', f: 1, age: 'be', ao: 'chambi', topC: '#e4456b', hat: 'taibeo', hatC: '#c8232c' },
+  'anh-ba-guitar': { m: 'nam3', ao: 'khoacda', topC: '#5a3322', gear: ['guitar'] },
+  'suong-mai-lens': { m: 'nu5', f: 1, ao: 'mangto', topC: '#c9a87a', hat: 'taibeo', hatC: '#5b6b4a' },
+  'ut-ca-phe-phin': { m: 'nam1', ao: 'somi', topC: '#f5efe2', botC: '#3a3d42', hat: 'luoitrai', hatC: '#6b4226' },
+  'cau-bay-xe-ngua': { m: 'ong1', age: 'gia', ao: 'baba', topC: '#3a2a22', botC: '#23252e', hat: 'nonla' },
+  'ky-su-dinh': { m: 'nam5', ao: 'vest', topC: '#3a3532', glasses: 1 },
+  'chi-tu-dan-len': { m: 'nu4', f: 1, ao: 'aolen', topC: '#b3452f', botC: '#3a4250' },
+  'may-trang-vlog': { m: 'nu6', f: 1, ao: 'phao', topC: '#f4f0e4', botC: '#2b3442', bag: '#2c5da8' },
+  'hoa-si-bich-hoa': { m: 'nu1', f: 1, ao: 'lua', topC: '#1d6b62', hat: 'taibeo', hatC: '#8a3a52' },
+  'nhim-cun-bong': { m: 'nu5', f: 1, ao: 'sot', topC: '#f7b118', botC: '#6b5a3c' },
+  'thay-khoi': { m: 'nam5', ao: 'somi', topC: '#dfe8d4', botC: '#4a5a3a', hat: 'taibeo', hatC: '#6b7a4a', glasses: 1 },
+  'nang-tho-phuong-tim': { m: 'nu4', f: 1, ao: 'maxi', topC: '#8a5cc7', botC: '#8a5cc7' },
+  'tai-xe-gio-deo': { m: 'nam6', ao: 'bomber', topC: '#2b4a3a', hat: 'luoitrai', hatC: '#22252b' },
+  'co-nam-che-suong': { m: 'ba1', f: 1, age: 'gia', ao: 'baba', topC: '#4f7040', botC: '#23252e', hat: 'nonla' },
+  'kts-gio-rung': { m: 'nam1', ao: 'aolen', topC: '#3a4a6b', botC: '#262930', glasses: 1 },
+  'thu-linh-jeep': { m: 'nam3', ao: 'khoacda', topC: '#4a3a24', botC: '#3a3d2c', hat: 'coi' },
+  'cu-dao-duc-chuong': { m: 'ong1', age: 'gia', ao: 'baba', topC: '#6b4128', botC: '#3a241a' },
+  'dao-dien-mua-suong': { m: 'nam5', ao: 'mangto', topC: '#33363f', botC: '#23262d', glasses: 1, hat: 'taibeo', hatC: '#22252b' },
+  'nhac-truong-rung-thong': { m: 'nam6', ao: 'dahat', topC: '#232a3f', botC: '#1c1e26' },
+  'lu-khach-may-ngan': { m: 'nam1', ao: 'parka', topC: '#6b5a3c', botC: '#3a3f4a', bag: '#c4543a' },
+};
+
 function makeNameSprite(name, role, tierColor) {
   const c = document.createElement('canvas');
   c.width = 460; c.height = 104;
@@ -390,7 +413,7 @@ export function createDaLatStars({ root, heightAt, store, sound, toast, addMoney
     // Person rig with deterministic look per star
     let s = (202600 + star.num * 71) | 0;
     const rngFn = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-    const look = randomLook(rngFn, 'lon');
+    const look = { ...randomLook(rngFn, 'lon'), bag: '', gear: [], glasses: 0, hat: '', toc: '', print: '', botC: '', f: 0, age: 'lon', ...WEAR[star.id] }; // dressed as the name and the role say
     const person = new Person(look, coarse, false);
     person.root.rotation.y = star.a ?? 0;
     group.add(person.root);
