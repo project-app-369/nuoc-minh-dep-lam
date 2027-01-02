@@ -33,10 +33,10 @@ import { SpecialEventManager } from './vn-events.js';
 import { DevPanel } from './dev-panel.js';
 import { VaultSystem } from './vn-vault.js';
 import { Nav } from '../nav.js';
-import { Ne, laneOf, pullIn } from '../ne.js';
+import { Ne } from '../ne.js';
+import { makePilot } from './lai.js';
 import { Pass } from '../vuot.js';
 import { spot, pickItem, path } from '../mouse.js';
-import { KMH, EASY } from '../speed.js';
 import { Crowd } from '../people.js';
 import { SPEC } from '../drive.js';
 import { Band } from '../nhac.js';
@@ -159,7 +159,7 @@ export async function runLocality(env, plugin) {
   G.trip = null;
   G.perch = null;
   G.nav = new Nav(W);
-  G.ne = new Ne({ G, me, bubble: (w, t) => bubble(w, t), horn: k => sound.horn?.(k) });
+  G.ne = new Ne({ G, me, bubble: (w, t) => bubble(w, t), horn: k => sound.horn?.(k), stands: () => evLife?.getObstacles?.() || [], pad: v => v.kind === 'car' ? 1.25 : 0.72 });
   G.passer = new Pass(() => W);
   if (!W.lights) {
     const jList = [];
@@ -257,7 +257,7 @@ export async function runLocality(env, plugin) {
     root.rotation.order = 'YXZ';
     scene.add(root);
     const v = {
-      kind, type, color, root, mesh: built, lean: built.lean || root,
+      kind, type, color, root, mesh: built, lean: built.lean || root, seat: built.seat, seat2: built.seat2,
       x: me.x, y: me.y, z: me.z, a: me.a, v: 0, steer: 0, tilt: 0, wheelAngle: 0,
       spec: { ...SPEC[kind], quiet: type === 'evo' || type === 'dapdien' || type === 'vf3', max: kind === 'car' ? 19 : 16, accel: kind === 'car' ? 9 : 10 },
       open: kind === 'bike',
@@ -268,8 +268,8 @@ export async function runLocality(env, plugin) {
   }
 
   // kept: standing inside the player's house, not in the street
-  function stow(v) { if (v?.root) { v.root.visible = false; v.kept = true; v.v = 0; } }
-  function unstow(v) { if (v?.root) { v.root.visible = true; v.kept = false; } }
+  function stow(v) { if (v?.root) { const i = G.vehicles.indexOf(v); if (i >= 0) G.vehicles.splice(i, 1); /* put away: not in anybody's way */ v.root.visible = false; v.kept = true; v.v = 0; } }
+  function unstow(v) { if (v?.root) { if (!G.vehicles.includes(v)) G.vehicles.push(v); v.root.visible = true; v.kept = false; } }
   G.mine = {
     bike: buildVehicleObj('bike', bikeColor, bikeType),
     car: buildVehicleObj('car', carColor, carType),
@@ -347,7 +347,7 @@ export async function runLocality(env, plugin) {
     if (specials?.busy) specials.leave?.();
     G.ride = v;
     unstow(v);
-    v.x = me.x; v.z = me.z; v.a = me.a; v.v = 0;
+    if (!v.hired) { v.x = me.x; v.z = me.z; v.a = me.a; } v.v = 0; // a hired ride waits on the street, in its lane
     const vPad = v.kind === 'car' ? 1.25 : 0.72;
     W.resolve(v, vPad);
     if (resolveLifeObstacles(v, vPad)) W.resolve(v, vPad);
@@ -832,7 +832,6 @@ export async function runLocality(env, plugin) {
   streetLife = new VietnameseStreetLife(A, {
     name: `street-${cityId}`,
     cartSpots: lifeCfg.cartSpots || [],
-    signSpots: lifeCfg.signSpots || [],
     hotspots: lifeCfg.hotspots || [],
     peakStreetsRe: lifeCfg.peakStreetsRe,
     peakLabel: lifeCfg.peakLabel,
@@ -852,7 +851,7 @@ export async function runLocality(env, plugin) {
   G.bumps = new Bumps(A);
   G.band = new Band(sound);
   G.hooks = {
-    parked: G.vehicles,
+    get parked() { return G.vehicles; },
     board: mount,
     lost: w => { if (G.follow === w) G.follow = null; },
     scare: w => bubble(w, voice(w, 'Trời ơi, cẩn thận chút nha!')),
@@ -931,7 +930,7 @@ export async function runLocality(env, plugin) {
   const place = () => G.room || W;
   const flat = () => G.room ? 0 : undefined;
   const groundAt = (x, z) => G.room ? 0 : W.height(x, z);
-  const solid = () => G.crowd?.all ? G.crowd.all() : G.vehicles;
+  const solid = () => G.crowd?.traffic ? [...G.vehicles, ...G.crowd.traffic] : G.vehicles;
 
   function wayFree(x, z) {
     const P = place();
@@ -1139,23 +1138,6 @@ export async function runLocality(env, plugin) {
     if (autoBtn) autoBtn.textContent = 'Tự lái';
     if (had && !silent) toast('Đã dừng chỉ đường');
   }
-  function closed(R) {
-    const q = G.ne?.blockedAt?.(), a = G.auto;
-    if (G.ne) G.ne.wall = 0;
-    if (!q || (R.closed = (G.shuts || 0)) > 40 || !G.nav?.close?.(q.x, q.z, R.drive)) return false;
-    G.shuts = R.closed + 1;
-    const ok = setRoute({ x: R.x, z: R.z, n: R.n }, true);
-    G.auto = ok && a;
-    return ok;
-  }
-  function stuck(dt, v, R) {
-    still = v < 0.5 ? still + dt : 0;
-    if (still < 9 || !R?.along) return;
-    still = 0;
-    const o = G.ride || me, p = R.along(Math.min(R.len, (R.s || 0) + 7)), q = R.along(Math.min(R.len, (R.s || 0) + 9));
-    o.x = p[0]; o.z = p[1]; o.a = Math.atan2(q[0] - p[0], q[1] - p[1]); o.v = 1;
-    if (G.ride) updateVehicleSlope(o, 0.016);
-  }
   function syncRouteHud(force = false) {
     if (!routeEl) return;
     if (!G.route) { routeEl.hidden = true; return; }
@@ -1203,70 +1185,17 @@ export async function runLocality(env, plugin) {
     }
     if (off > 32 && !R.tail && !R.fallback && G.t > (R.retry || 0)) {
       const a = G.auto;
-      if (!setRoute({ x: R.x, z: R.z, n: R.n }, a)) R.retry = G.t + 4;
-      else R.retry = G.t + 4;
+      if (!setRoute({ x: R.x, z: R.z, n: R.n }, a)) R.retry = G.t + 4; else G.route.retry = G.t + 4; // the new route waits, not the old one
       return;
     }
     if (!R.shown || Math.abs((R.s || 0) - (R.drawn || 0)) > 0.6 || G.t - (R.at0 || 0) > 0.22) drawRibbon(R);
     syncRouteHud(false);
   }
-  function pilot(dt) {
-    const R = G.route, v = G.ride, o = v || me;
-    if (!R) return null;
-    if (!v?.hired && (Math.hypot(input.mx || 0, input.my || 0) > 0.35 || input.brake)) {
-      G.auto = false; toast('Bạn cầm lái rồi nhé'); guideT = 0; syncRouteHud(true); return null;
-    }
-    if (!R.fallback && G.nav?.follow) G.nav.follow(R, o.x, o.z);
-    if (!v) {
-      if (R.fallback || !G.ne) {
-        const dx = R.x - me.x, dz = R.z - me.z;
-        return { a: Math.atan2(dx, dz), go: 1, pace: 5 };
-      }
-      const q = G.ne.walk(dt, R, me), p = q.p;
-      if (q.end) R.done = true;
-      if (q.closed && closed(R)) return null;
-      stuck(dt, G.ne.fails > 6 ? 0 : 9, R);
-      return { a: Math.atan2(p.x - me.x, p.z - me.z), go: 1, pace: 5 };
-    }
-    if (R.fallback || !G.ne || !G.passer) {
-      const wantA = Math.atan2(R.x - v.x, R.z - v.z), diff = wrap(wantA - v.a);
-      return { gas: Math.abs(diff) > 1.25 ? 0.38 : 0.72, turn: clamp(-diff * 1.8, -1, 1) };
-    }
-    const r = W.nearestRoad(v.x, v.z), base = r ? laneOf(r.r, v.kind) : 0, end = R.len - R.s < 60 ? pullIn(W, R, v) : R.len;
-    let want = v.cap || (v.kind === 'bike' ? 11.5 : 12.5);
-    if (v.lim) want = Math.min(want, (v.lim + EASY * 0.8) / KMH);
-    for (const t of R.turns || []) if (t.s > R.s - 2 && t.s < R.s + 60) want = Math.min(want, Math.max(3.6, (t.s - R.s) * 0.28 + 3.2));
-    want = Math.min(want, R.len - R.s < 60 ? Math.max(0, (end - R.s) * 0.42) + (end - R.s > 0.5 ? 0.5 : 0) : 99);
-    if (R.len - R.s < 60 && (end - R.s < 0.6 || (end - R.s < 7 && (R.idle = Math.abs(v.v) < 0.35 ? (R.idle || 0) + dt : 0) > 3))) {
-      if (Math.abs(v.v) < 0.4) R.docked = true;
-      return { gas: clamp(-v.v * 1.2, -1, 1), turn: 0, stop: 1 };
-    }
-    if (v.pause > 0) return { gas: clamp(-v.v * 1.2, -1, 1), turn: 0, stop: 1 };
-    if (v.halt) want = Math.min(want, v.rest > 0 ? 0 : Math.max(0.6, (v.halt - R.s - 1) * 0.42));
-    if (G.passer.v !== v) { G.passer.off(); G.passer.v = v; }
-    const all = solid(), P = G.passer.step(dt, v, R, r, base, want, all.filter(q => !q.red));
-    const N = G.ne.drive(dt, R, v, P.lane, [...all, ...(G.crowd?.list || [])], P.jam, want);
-    const da = wrap(Math.atan2(N.p.x - v.x, N.p.z - v.z) - v.a);
-    if (N.closed && closed(R)) return { gas: 0, turn: 0 };
-    want = Math.min(P.go ? want + 1.2 : want, P.max, N.max) * (1 - Math.min(0.65, Math.abs(da) * 0.8));
-    if (Math.abs(da) > 0.5) want = Math.min(want, 3);
-    const lit = W.lights?.limit?.(v) ?? 99, held = lit < 99 || G.ne.block?.red;
-    want = Math.min(want, lit);
-    const rest = v.rest > 0 || (v.halt && want < 0.3) || held;
-    if (v.hired && !R.faced && R.s < 4 && Math.abs(v.v) < 3) {
-      R.faced = true;
-      if (Math.abs(da) > 1.5) { const f = R.along(Math.min(R.len, R.s + 3)), e = R.along(R.s); v.a = Math.atan2(f[0] - e[0], f[1] - e[1]); v.v = 0; }
-    }
-    if (Math.hypot(v.x - (G.ne.ax ?? 1e9), v.z - (G.ne.az ?? 0)) > 2.5 || rest || (G.ne.block && G.ne.held < 25)) {
-      G.ne.ax = v.x; G.ne.az = v.z; G.ne.sat = 0;
-    } else if ((G.ne.sat += dt) > 8) {
-      G.ne.sat = 0; G.ne.back = 0; still = 99; stuck(dt, 0, R); return { gas: 0, turn: 0 };
-    }
-    if (G.ne.back > 0) { G.ne.back -= dt; return { gas: clamp((-2.2 - v.v) * 0.9, -1, 1), turn: clamp(da * 2.1, -1, 1) }; }
-    G.ne.jam = !rest && !G.ne.block && Math.abs(v.v) < 0.4 ? (G.ne.jam || 0) + dt : 0;
-    if (G.ne.jam > (Math.abs(da) > 0.9 ? 0.5 : 1.4)) { G.ne.jam = 0; G.ne.back = 1.6 + Math.random() * 1.2; G.ne.t = 2.9; }
-    return { gas: clamp((want - v.v) * 0.7, -1, 1), turn: clamp(-da * 2.1, -1, 1) };
-  }
+  const { pilot } = makePilot({
+    G, me, input, toast, world: () => W, solid, lit: v => W.lights?.limit?.(v) ?? 99,
+    setRoute: p => setRoute(p, true), settle: v => updateVehicleSlope(v, 0.016),
+    hands: () => { toast('Bạn cầm lái rồi nhé'); guideT = 0; syncRouteHud(true); },
+  });
   if (autoBtn) autoBtn.onclick = () => {
     if (!G.route) return;
     G.auto = !G.auto;
@@ -1830,7 +1759,7 @@ export async function runLocality(env, plugin) {
       const v = G.ride;
       const P = G.auto && G.route ? pilot(dt) : null;
       let gas = P ? P.gas : (input.gas || my);
-      let steer = P ? clamp(-P.turn, -1, 1) : clamp(mx, -1, 1);
+      let steer = P ? clamp(P.turn, -1, 1) : clamp(mx, -1, 1);
       if (!G.eye?.on) carried(cam, v, dt, input.lookX || input.lookY);
       if (!P && (Math.abs(mx) > 0.15 || Math.abs(gas) > 0.15)) {
         if (G.auto) { G.auto = false; syncRouteHud(true); toast('Đã tắt tự lái (bạn đang tự điều khiển)'); }
@@ -1840,10 +1769,10 @@ export async function runLocality(env, plugin) {
       const acc = v.spec.accel || 9;
       if (gas > 0.05) v.v = Math.min(maxSp, v.v + acc * gas * dt);
       else if (gas < -0.05) {
-        if (v.v > 0.8) v.v = Math.max(0, v.v - acc * 1.9 * dt); // brake before reverse
+        if (v.v > 0.8) v.v = Math.max(0, v.v - acc * (P ? -gas : 1.9) * dt); // brake before reverse
         else v.v = Math.max(-5, v.v + acc * 0.65 * gas * dt);
       } else {
-        v.v *= Math.pow(0.25, dt);
+        v.v *= Math.pow(P ? 0.9 : 0.25, dt);
       }
       if (Math.abs(v.v) > 0.25) v.a -= steer * clamp(v.v / 5, -1, 1) * 1.9 * dt;
       v.tilt = v.kind === 'bike' ? clamp(-steer * Math.abs(v.v) * 0.032, -0.35, 0.35) : 0;
@@ -1854,17 +1783,11 @@ export async function runLocality(env, plugin) {
       if (high(nx, nz) && !high(v.x, v.z)) v.v *= -.2; else if (!W.inWater(nx, nz)) { v.x = nx; v.z = nz; }
       else if (G.auto) { v.a = wrap(v.a + 0.55 * dt); v.v *= 0.6; }
       const vPad = v.kind === 'car' ? 1.25 : 0.72;
-      W.resolve(v, vPad);
+      { const x0 = v.x, z0 = v.z; W.resolve(v, vPad); const d = Math.hypot(v.x - x0, v.z - z0); if (d > 0.02 && Math.abs(v.v) > 1) v.v *= Math.max(0.4, 1 - d / (Math.abs(v.v) * dt + 0.01)); } // against a wall the speed is gone
       const lifeHit = resolveLifeObstacles(v, vPad);
       if (lifeHit) {
         W.resolve(v, vPad);
         v.v *= 0.88;
-        if (G.auto) {
-          const fwdX = Math.sin(v.a), fwdZ = Math.cos(v.a);
-          const cross = fwdX * lifeHit.nz - fwdZ * lifeHit.nx;
-          const turnDir = cross >= 0 ? -1 : 1;
-          v.a = wrap(v.a + turnDir * 1.1 * dt);
-        }
       }
       updateVehicleSlope(v, dt);
       me.x = v.x; me.y = v.y; me.z = v.z; me.a = v.a; me.air = false; me.vy = 0;
@@ -1962,6 +1885,7 @@ export async function runLocality(env, plugin) {
     // Traffic, pedestrians, traffic lights & traffic law enforcement
     W.lights?.tick?.(dt, me.x, me.z);
     if (!G.room) {
+      { const e = camera.matrixWorld.elements, l = Math.hypot(e[8], e[10]) || 1; cam.x = e[12]; cam.z = e[14]; cam.dx = -e[8] / l; cam.dz = -e[10] / l; } // where the camera looks: who stands behind it is not drawn
       G.crowd?.update?.(dt, me, cam, G.ride, G.hooks);
       G.bumps?.tick?.(dt);
     }

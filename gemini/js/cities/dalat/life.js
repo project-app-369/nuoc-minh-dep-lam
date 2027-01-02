@@ -4,16 +4,6 @@ import { createDaLatSliceOfLife } from '../../dalat-doithuong.js';
 import { createDaLatExperiences } from '../../dalat-trai-nghiem.js';
 
 export function buildDaLatLife(W) {
-  const snapRoad = (x, z, side = 1, extra = 0.85) => {
-    const r = W.nearestRoad(x, z);
-    const nx = -Math.cos(r.a), nz = Math.sin(r.a);
-    const off = (r.r?.w || 6) * 0.5 + extra;
-    const px = r.x + nx * side * off;
-    const pz = r.z + nz * side * off;
-    if (W.inWater(px, pz) || W.inBuilding(px, pz, 0.5)) return { x: r.x, z: r.z, a: r.a };
-    return { x: px, z: pz, a: r.a + (side > 0 ? Math.PI / 2 : -Math.PI / 2) };
-  };
-
   const spots = [
     // Bán vé số dạo (em bé, cụ già, bác xe lăn)
     { id: 'dl-veso-lv', kind: 'veso', who: 'be', n: 'Em bé bán vé số Lâm Viên', x: -65, z: 331, a: -1.2 },
@@ -58,7 +48,7 @@ export function buildDaLatLife(W) {
     { id: 'dl-doi-lv', kind: 'giandoi', n: 'Cặp đôi giận dỗi bờ hồ', x: -113, z: 329, a: 1.5 },
   ];
 
-  // 12 vendor carts aligned cleanly along real Đà Lạt road kerbs
+  // vendor carts with what Đà Lạt sells
   const cartSeeds = [
     [-911, -130, 'caphe', 'CÀ PHÊ ĐÀ LẠT', 'cafe', 25000],
     [-947, -112, 'bap', 'KHOAI · BẮP NƯỚNG', 'khoainuong', 20000],
@@ -73,21 +63,7 @@ export function buildDaLatLife(W) {
     [-1562, 786, 'bap', 'KHOAI LANG NƯỚNG', 'khoainuong', 20000],
     [-1633, -831, 'traicay', 'HỒNG · DÂU ĐÀ LẠT', 'dautay', 40000],
   ];
-  const cartSpots = cartSeeds.map(([x, z, type, label, item, price], i) => {
-    const p = snapRoad(x, z, i % 2 ? 1 : -1, 0.9);
-    return { id: `dl-cart-${i}`, ...p, type, label, item, price };
-  });
-
-  // 14 Vietnamese traffic signs along key Đà Lạt roads
-  const signKinds = ['toc40', 'toc50', 'cam_do', 're_phai', 'truong', 'stop', 'cam_di'];
-  const signSeeds = [
-    [-920, -70], [-880, 10], [-690, 120], [-480, 120], [-260, 220], [-60, 280], [80, 285],
-    [240, 200], [520, 60], [930, 70], [760, -340], [430, -840], [-820, 560], [-1450, 720],
-  ];
-  const signSpots = signSeeds.map(([x, z], i) => {
-    const p = snapRoad(x, z, i % 2 ? 1 : -1, 0.45);
-    return { id: `dl-sign-${i}`, ...p, kind: signKinds[i % signKinds.length] };
-  });
+  const cartSpots = cartSeeds.map(([x, z, type, label, item, price], i) => ({ id: `dl-cart-${i}`, x, z, type, label, item, price })); // wished places: the nearest free pavement is found in core/vn-life.js
 
   const hotspots = [
     { n: 'Khu Hòa Bình / Chợ Đà Lạt', re: /Nguyễn Thị Minh Khai|Phan Bội Châu|Lê Đại Hành|Khu Hòa Bình/i, hrs: [[7.0, 9.0], [17.0, 21.0]], mult: 1.45, students: false },
@@ -107,7 +83,6 @@ export function buildDaLatLife(W) {
   return {
     spots,
     cartSpots,
-    signSpots,
     hotspots,
     peakStreetsRe: /Trần Quốc Toản|Nguyễn Thị Minh Khai|Trần Phú|Hùng Vương/i,
     peakLabel: 'Cuối tuần đông khách du lịch Đà Lạt',

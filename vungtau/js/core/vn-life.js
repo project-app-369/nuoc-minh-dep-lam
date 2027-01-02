@@ -12,6 +12,7 @@ import { Person } from '../person.js';
 import { gameTime } from '../gio.js';
 import { theoGio } from '../dodem.js';
 import { studentLook } from '../people.js';
+import { limitOf } from '../speed.js';
 
 const pick = a => a[Math.random() * a.length | 0];
 const hash = (a, b) => { let h = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return h - Math.floor(h); };
@@ -566,7 +567,7 @@ function makeSignTex(kind) {
     g.beginPath(); g.moveTo(46, 94); g.lineTo(46, 48); g.lineTo(86, 48); g.moveTo(72, 34); g.lineTo(88, 48); g.lineTo(72, 62); g.stroke();
   }
   const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
+  t.colorSpace = THREE.SRGBColorSpace; t.userData = { shared: true };
   texCache.set(kind, t);
   return t;
 }
@@ -591,7 +592,7 @@ function makeVendorLabel(text, bg, fg = '#fff') {
     g.fillStyle = bg; g.fillRect(0, 0, 256, 64);
     g.strokeStyle = '#fff6df'; g.lineWidth = 4; g.strokeRect(4, 4, 248, 56);
     g.fillStyle = fg; g.font = 'bold 28px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(text, 128, 34);
+    const w = g.measureText(text).width; if (w > 232) g.font = `bold ${Math.floor(28 * 232 / w)}px system-ui, sans-serif`; g.fillText(text, 128, 34);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
     texCache.set(k, t);
   }
@@ -685,7 +686,6 @@ export class VietnameseStreetLife {
     this.carts = new Map();
     this.signs = new Map();
     this.cartSpots = opts.cartSpots || null;
-    this.signSpots = opts.signSpots || null;
     this.hotspots = opts.hotspots || [];
     this.peakStreetsRe = opts.peakStreetsRe || null;
     this.peakLabel = opts.peakLabel || 'Cuối tuần đông xe';
@@ -693,63 +693,58 @@ export class VietnameseStreetLife {
     this.isDry = opts.isDry || ((x, z) => (A.G.world?.inWater ? !A.G.world.inWater(x, z) : (A.G.world?.height?.(x, z) ?? 1) >= .6));
     this.heightAt = opts.heightAt || ((x, z) => A.G.world?.top?.(x, z) ?? A.G.world?.height?.(x, z) ?? 0);
     const isPhone = A.G?.device === 'phone';
-    this.maxCarts = opts.maxCarts || (isPhone ? 4 : 8);
-    this.maxSigns = opts.maxSigns || (isPhone ? 10 : 18);
+    this.maxCarts = opts.maxCarts ?? (isPhone ? 2 : 3); // few, each on a real pavement and each with its seller
+    this.maxSigns = opts.maxSigns ?? 4;
     this.tk = 0;
     this.lastX = 1e9;
     this.lastZ = 1e9;
+    this.again = 0;
     this.status = '';
     this.jamMult = 1;
-    this._obs = [];
-    this._obsDirty = false;
-    if (A.G.crowd) A.G.crowd.obstacles = [];
-
-    // Static curated placement mode (used by Đà Lạt and plugin cities)
-    if (this.cartSpots) this.buildCuratedCarts(this.cartSpots);
-    if (this.signSpots) this.buildCuratedSigns(this.signSpots);
+    this.sellers = new Map(); // place -> the person who sells there
   }
 
-  buildCuratedCarts(spots) {
-    for (const [i, sp] of spots.entries()) {
-      const m = makeCartMesh(sp.type || VENDOR_TYPES[i % VENDOR_TYPES.length].id, sp.label || '');
-      const y = this.heightAt(sp.x, sp.z);
-      m.position.set(sp.x, y, sp.z);
-      m.rotation.y = sp.a || 0;
-      this.root.add(m);
-      this.carts.set(sp.id || `c_${i}`, {
-        x: sp.x, z: sp.z, r: .9, m,
-        type: sp.type || VENDOR_TYPES[i % VENDOR_TYPES.length].id,
-        label: sp.label || (VENDOR_TYPES.find(t => t.id === sp.type)?.label || 'Xe hàng rong'),
-        item: sp.item,
-        price: sp.price,
-      });
-    }
-    this._obsDirty = true;
+  // ---------- where things may stand ----------
+  paved(r) { return r.sw ?? (r.w >= 6 ? 1.45 : .95); } // width of the pavement; the same numbers as the drawing in locality-world.js
+  onPavement(x, z, rad, r) { // really on the pavement: not on any carriageway, not in a wall, pole or the water
+    const W = this.A.G.world;
+    return this.isDry(x, z) && !W.lane(x, z, rad) && (r.sw === undefined || W.code(x, z) === 2) && !W.resolve({ x, z }, rad);
+  }
+  // a cart beside point i of road r, on side e (1 = right of the way the road is drawn); null where there is no room
+  pitch(r, i, e) {
+    const W = this.A.G.world, sw = this.paved(r), p = r.fine[i], q = r.fine[i + 1] || r.fine[i - 1]; if (sw < 1.4 || !p || !q) return null;
+    const f = r.fine[i + 1] ? 1 : -1, l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, tx = (q[0] - p[0]) / l * f, tz = (q[1] - p[1]) / l * f, nx = -tz * e, nz = tx * e, half = Math.max(2.2, r.w / 2), off = half + Math.min(Math.max(.9, sw * .5), 1.5), x = p[0] + nx * off, z = p[1] + nz * off;
+    if (W.nearCross(x, z, r.w / 2 + 8)) return null; for (const d of [-.7, 0, .7]) if (!this.onPavement(x + tx * d, z + tz * d, .42, r)) return null; const a = Math.atan2(-nx, -nz); // the front looks at the street
+    for (const [b, c] of sw >= 2.4 ? [[.95, 0], [0, 1.25], [0, -1.25]] : [[0, 1.25], [0, -1.25]]) { const sx = x + nx * b + tx * c, sz = z + nz * b + tz * c; if (this.onPavement(sx, sz, .3, r)) return { x, z, a, seller: { x: sx, z: sz, a: b ? a : a + (Math.sin(a - Math.atan2(tx, tz)) * c > 0 ? .5 : -.5) } }; }
+    return null;
+  }
+  beside(x, z, far = 90) { // the best pitch near a wished place
+    const W = this.A.G.world, L = []; for (const dx of [-60, 0, 60]) for (const dz of [-60, 0, 60]) for (const q of this.roadsAt(x + dx, z + dz)) if (!L.includes(q)) L.push(q);
+    let best = null, bd = far; for (const [r, i] of L) { const A = r.fine[i], B = r.fine[i + 1]; if (!B || !this.street(r)) continue; const l = Math.hypot(B[0] - A[0], B[1] - A[1]), n = Math.max(1, Math.ceil(l / 5)); for (let k = 0; k < n; k++) { const P = [A[0] + (B[0] - A[0]) * k / n, A[1] + (B[1] - A[1]) * k / n], d = Math.hypot(P[0] - x, P[1] - z); if (d >= bd) continue; for (const e of [1, -1]) { const s = this.pitch({ w: r.w, sw: r.sw, fine: [P, B] }, 0, e); if (s) { best = s; bd = d; break; } } } } return best;
+  }
+  roadsAt(x, z) { const W = this.A.G.world; return W.roadAt.get(W.roadKey ? W.roadKey(x, z) : W.ck(x, z)) || []; }
+  street(r) { return /^(trunk|primary|secondary|tertiary|unclassified|residential)$/.test(r.k) && r.w >= 5; }
+
+  // ---------- the plan for the whole city, made once ----------
+  plan() {
+    const W = this.A.G.world; this.plots = []; this.posts = []; const apart = (L, x, z, d, k) => !L.some(o => (!k || o.kind === k) && Math.hypot(o.x - x, o.z - z) < d);
+    if (this.cartSpots) for (const [i, sp] of this.cartSpots.entries()) { const s = this.beside(sp.x, sp.z); if (s && apart(this.plots, s.x, s.z, 60)) this.plots.push({ ...s, id: sp.id || `c_${i}`, type: sp.type, label: sp.label, item: sp.item, price: sp.price }); }
+    const post = (r, i, e, kind, turn) => { // e: side of the road, turn: seen by those who go the way the road is drawn (1) or against it (-1)
+      const p = r.fine[i], q = r.fine[i + 1] || r.fine[i - 1], f = r.fine[i + 1] ? 1 : -1; if (!p || !q) return; const l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, tx = (q[0] - p[0]) / l * f, tz = (q[1] - p[1]) / l * f, off = Math.max(2.2, r.w / 2) + .5, x = p[0] - tz * e * off, z = p[1] + tx * e * off; if (W.lane(x, z, .3) || !this.isDry(x, z) || !apart(this.posts, x, z, 90) || !apart(this.posts, x, z, 380, kind)) return; this.posts.push({ x, z, kind, a: Math.atan2(tx, tz) + (turn > 0 ? Math.PI : 0) }); };
+    for (const p of (this.A.places || []).filter(p => p.school || /^(Trường|Đại học|Cao đẳng)/.test(p.n || ''))) { const n = W.nearestRoad(p.rx ?? p.x, p.rz ?? p.z); if (!n || n.d > 90) continue; let b = null, bd = 70; for (const [r, i] of this.roadsAt(n.x, n.z)) { if (!this.street(r)) continue; const q = r.fine[i], d = Math.hypot(q[0] - n.x, q[1] - n.z); if (d > 22 && d < bd) { const m = r.fine[i + 1]; if (!m) continue; bd = d; b = [r, i, (m[0] - q[0]) * (n.x - q[0]) + (m[1] - q[1]) * (n.z - q[1]) > 0 || r.o ? 1 : -1]; } } if (b) post(b[0], b[1], b[2], 'truong', b[2]); } // some way before the gate
+    for (const r of W.roads) { if (!this.street(r) || !r.fine || r.fine.length < 2) continue; const P = r.fine, main = /^(trunk|primary|secondary|tertiary)$/.test(r.k), lim = limitOf(r);
+      if (r.o && main && r.n) { const i = P.length - 1, e = P[i]; if (W.nearCross(e[0], e[1], 9) && !W.roads.some(q => q !== r && q.n === r.n && q.fine?.length && Math.hypot(q.fine[0][0] - e[0], q.fine[0][1] - e[1]) < 14)) post(r, i, -1, 'cam_di', -1); } // the wrong end of a one-way street
+      if (main && (lim === 40 || lim === 50)) { let s = 0, next = 45; for (let i = 1; i < P.length - 1; i++) { s += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); if (s < next || W.nearCross(P[i][0], P[i][1], r.w / 2 + 8)) continue; post(r, i, 1, 'toc' + lim, 1); if (!r.o) post(r, i, -1, 'toc' + lim, -1); next = s + 400; } } } // what the street really allows (speed.js)
   }
 
-  getObstacles() {
-    if (this._obsDirty) {
-      const out = [];
-      for (const o of this.carts.values()) {
-        out.push({ x: o.x, z: o.z, r: 1.45 });
-      }
-      this._obs = out;
-      this._obsDirty = false;
-    }
-    return this._obs;
-  }
+  getObstacles() { return this._obs ||= [...this.carts.values()].map(o => ({ x: o.x, z: o.z, r: .7 })); }
 
-  buildCuratedSigns(spots) {
-    for (const [i, sp] of spots.entries()) {
-      const kind = sp.kind || SIGN_KINDS[i % SIGN_KINDS.length];
-      const m = makeSignMesh(kind);
-      const y = this.heightAt(sp.x, sp.z);
-      m.position.set(sp.x, y, sp.z);
-      m.rotation.y = sp.a || 0;
-      this.root.add(m);
-      this.signs.set(sp.id || `s_${i}`, { x: sp.x, z: sp.z, r: .36, m, kind });
-    }
+  // ---------- sellers ----------
+  hire(key, s, label) {
+    const C = this.A.G.crowd; if (!C?.put) return; const h = hash(s.x, s.z), f = h < .68 ? 1 : 0, look = { m: f ? pick(['nu3', 'nu4', 'nu6']) : pick(['nam2', 'nam4', 'nam6']), age: h % .2 < .07 ? 'gia' : 'lon', f, build: pick(['vua', 'map', 'gay']), ao: f ? 'baba' : 'somi', topC: pick(['#4d9078', '#8a5a9c', '#c06a4a', '#456fa3']), botC: '#23262d', hat: 'nonla', scale: .95 };
+    const w = C.put(look, `${f ? 'Cô' : 'Chú'} bán hàng`, s.x, s.z, { local: 'ban', state: 'stay', keep: 1, a: s.a, sells: label }); w.p.root.rotation.y = s.a; w.p.setMood?.('vui'); this.sellers.set(key, { w, x: s.x, z: s.z, s, label });
   }
+  fire(key) { const q = this.sellers.get(key), L = this.A.G.crowd?.list; this.sellers.delete(key); const i = L ? L.indexOf(q?.w) : -1; if (i >= 0) { L.splice(i, 1); q.w.p.dispose(); } }
 
   offer() {
     const G = this.A.G, me = this.A.me;
@@ -780,76 +775,19 @@ export class VietnameseStreetLife {
   }
 
   populate(cx, cz) {
-    if (this.cartSpots) return; // curated cities skip random cell streaming
-    const W = this.A.G.world;
-    if (!W?.roadAt) return;
-    const seenCarts = new Set(), seenSigns = new Set(), obs = [];
-
-    for (let dx = -90; dx <= 90; dx += 30) for (let dz = -90; dz <= 90; dz += 30) {
-      const L = W.roadAt.get(W.ck(cx + dx, cz + dz));
-      if (!L?.length) continue;
-      for (const [r, s] of L) {
-        if (!r.fine?.[s] || r.k === 'service' || r.w < 5) continue;
-        const p = r.fine[s];
-        const dist = Math.hypot(p[0] - cx, p[1] - cz);
-        if (dist > 115 || !this.isDry(p[0], p[1])) continue;
-        const next = r.fine[Math.min(r.fine.length - 1, s + 1)];
-        const prev = r.fine[Math.max(0, s - 1)];
-        const tx = next[0] - prev[0], tz = next[1] - prev[1], tl = Math.hypot(tx, tz) || 1;
-        const nx = -tz / tl, nz = tx / tl, a = Math.atan2(tx, tz);
-        const hSeed = hash(Math.round(p[0] / 12), Math.round(p[1] / 12));
-
-        if (r.sw >= 1.4 && hSeed > .91) {
-          const side = hash(s, r.w) > .5 ? 1 : -1;
-          const off = r.w / 2 + Math.min(r.sw * .62, 1.35);
-          const vx = p[0] + nx * side * off, vz = p[1] + nz * side * off;
-          const key = `c_${Math.round(vx / 36)}_${Math.round(vz / 36)}`;
-          if (!seenCarts.has(key) && this.carts.size < this.maxCarts) {
-            seenCarts.add(key);
-            if (!this.carts.has(key)) {
-              const tIdx = Math.floor(hash(vx, vz) * VENDOR_TYPES.length) % VENDOR_TYPES.length;
-              const spec = VENDOR_TYPES[tIdx];
-              const m = makeCartMesh(spec.id);
-              m.position.set(vx, this.heightAt(vx, vz), vz);
-              m.rotation.y = a + (side > 0 ? Math.PI / 2 : -Math.PI / 2);
-              this.root.add(m);
-              this.carts.set(key, { x: vx, z: vz, r: .88, m, type: spec.id, label: spec.label, item: spec.item, price: spec.price });
-              this._obsDirty = true;
-            }
-          }
-        }
-
-        if (hSeed < .14 && r.w >= 6) {
-          const side = hSeed < .07 ? 1 : -1;
-          const off = r.w / 2 + .42;
-          const sx = p[0] + nx * side * off, sz = p[1] + nz * side * off;
-          const key = `s_${Math.round(sx / 24)}_${Math.round(sz / 24)}`;
-          if (!seenSigns.has(key) && this.signs.size < this.maxSigns) {
-            seenSigns.add(key);
-            if (!this.signs.has(key)) {
-              const sKind = this.schoolRe.test(r.n || '') && hash(sx, sz) > .45
-                ? 'truong'
-                : SIGN_KINDS[Math.floor(hash(sz, sx) * SIGN_KINDS.length) % SIGN_KINDS.length];
-              const m = makeSignMesh(sKind);
-              m.position.set(sx, this.heightAt(sx, sz), sz);
-              m.rotation.y = a + (side > 0 ? Math.PI : 0);
-              this.root.add(m);
-              this.signs.set(key, { x: sx, z: sz, r: .36, m, kind: sKind });
-            }
-          }
-        }
-      }
-    }
-
-    for (const [k, o] of this.carts) {
-      if (Math.hypot(o.x - cx, o.z - cz) > 135) { disposeObject3D(o.m); this.root.remove(o.m); this.carts.delete(k); this._obsDirty = true; }
-      else obs.push({ x: o.x, z: o.z, r: o.r });
-    }
-    for (const [k, o] of this.signs) {
-      if (Math.hypot(o.x - cx, o.z - cz) > 135) { disposeObject3D(o.m); this.root.remove(o.m); this.signs.delete(k); }
-      else obs.push({ x: o.x, z: o.z, r: o.r });
-    }
-    if (this.A.G.crowd) this.A.G.crowd.obstacles = obs;
+    const W = this.A.G.world, G = this.A.G; if (!W?.roadAt || !G.crowd) return; if (!this.plots) this.plan(); const D = o => Math.hypot(o.x - cx, o.z - cz), clear = (x, z, d) => ![...this.carts.values()].some(o => Math.hypot(o.x - x, o.z - z) < d), stands = [...(W.chunks?.values?.() || [])].flatMap(c => c.drinkStalls || []);
+    for (const [k, o] of this.carts) if (D(o) > 125) { disposeObject3D(o.m); this.root.remove(o.m); this.carts.delete(k); this.fire(k); this._obs = null; }
+    const add = s => { const spec = VENDOR_TYPES.find(t => t.id === s.type) || VENDOR_TYPES[Math.floor(hash(s.x, s.z) * VENDOR_TYPES.length) % VENDOR_TYPES.length], m = makeCartMesh(spec.id, s.label || ''), up = this.A.G.world.nearestRoad(s.x, s.z)?.r.sw === undefined ? .1 : 0, label = s.label || spec.label; m.position.set(s.x, this.heightAt(s.x, s.z) + up, s.z); m.rotation.y = s.a; this.root.add(m); this.carts.set(s.id, { x: s.x, z: s.z, r: .7, m, type: spec.id, label, item: s.item || spec.item, price: s.price || spec.price, pitch: s }); this.hire(s.id, s.seller, label); this._obs = null; };
+    if (this.cartSpots) { for (const s of this.plots.filter(s => D(s) < 105 && !this.carts.has(s.id)).sort((a, b) => D(a) - D(b))) if (this.carts.size < this.maxCarts) add(s); }
+    else if (this.carts.size < this.maxCarts) { // in a city without chosen places: one here and there, always at the same spot
+      const L = []; for (const dx of [-90, 0, 90]) for (const dz of [-90, 0, 90]) for (const q of this.roadsAt(cx + dx, cz + dz)) if (!L.includes(q)) L.push(q);
+      for (const [r, i] of L) { const p = r.fine[i]; if (!this.street(r) || this.paved(r) < 1.8 || this.carts.size >= this.maxCarts || Math.hypot(p[0] - cx, p[1] - cz) > 105 || hash(Math.round(p[0]), Math.round(p[1])) < .9 || !clear(p[0], p[1], 75) || stands.some(q => Math.hypot(q[0] - p[0], q[2] - p[1]) < 45)) continue; const s = this.pitch(r, i, hash(p[1], p[0]) > .5 ? 1 : -1); if (s) add({ ...s, id: `c_${Math.round(s.x)}_${Math.round(s.z)}` }); } }
+    // the drinks stalls on the pavement belong to the houses; somebody serves there too, when one is near enough to see it
+    const near = stands.map(q => ({ x: q[0], z: q[2], a: q[3], id: `q_${Math.round(q[0])}_${Math.round(q[2])}` })).filter(q => D(q) < 62).sort((a, b) => D(a) - D(b)).slice(0, 2); for (const k of this.sellers.keys()) if (k[0] === 'q' && !near.some(q => q.id === k)) { const o = this.sellers.get(k); if (D(o) > 75 || near.length > 1) this.fire(k); }
+    for (const q of near) if (!this.sellers.has(q.id)) { const s = Math.sin(q.a), c = Math.cos(q.a); for (const [f, e] of [[-.95, 0], [0, 1.25], [0, -1.25]]) { const x = q.x + s * f + c * e, z = q.z + c * f - s * e; if (W.lane(x, z, .3) || W.resolve({ x, z }, .26)) continue; this.hire(q.id, { x, z, a: q.a }, 'nước'); break; } }
+    for (const [k, o] of this.signs) if (D(o) > 130) { disposeObject3D(o.m); this.root.remove(o.m); this.signs.delete(k); }
+    for (const s of this.posts.filter(s => D(s) < 115).sort((a, b) => D(a) - D(b)).slice(0, this.maxSigns)) { const k = `s_${Math.round(s.x)}_${Math.round(s.z)}`; if (this.signs.has(k) || this.signs.size >= this.maxSigns) continue; const m = makeSignMesh(s.kind); m.position.set(s.x, this.heightAt(s.x, s.z), s.z); m.rotation.y = s.a; this.root.add(m); this.signs.set(k, { x: s.x, z: s.z, r: .2, m, kind: s.kind }); }
+    G.crowd.obstacles = [...this.carts.values(), ...this.signs.values()].map(o => ({ x: o.x, z: o.z, r: o.r }));
   }
 
   updateJam(cx, cz) {
@@ -893,8 +831,9 @@ export class VietnameseStreetLife {
     if (this.tk > 0) return;
     this.tk = 1.1;
     const o = this.A.G.ride || this.A.me;
-    if (!this.cartSpots && Math.hypot(o.x - this.lastX, o.z - this.lastZ) > 22) {
-      this.lastX = o.x; this.lastZ = o.z;
+    for (const [k, q] of this.sellers) if (!this.A.G.crowd?.list.includes(q.w)) { this.sellers.delete(k); this.hire(k, q.s, q.label); } // everybody was cleared away: back to work
+    if (Math.hypot(o.x - this.lastX, o.z - this.lastZ) > 22 || (this.again -= 1.1) <= 0) {
+      this.lastX = o.x; this.lastZ = o.z; this.again = 6;
       this.populate(o.x, o.z);
     }
     this.updateJam(o.x, o.z);

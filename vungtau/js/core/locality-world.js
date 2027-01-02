@@ -348,11 +348,13 @@ export class LocalityWorld {
     }
     return !this.inWater(p.x, p.z) && !this.inBuilding(p.x, p.z, rad);
   }
+  // pushes a circle out of walls and posts; returns the push direction, or null where it was free (as in world.js: the drivers ask this)
   resolve(p, rad = 0.65) {
     p.x = clamp(p.x, this.bounds.x0 + 30, this.bounds.x1 - 30);
     p.z = clamp(p.z, this.bounds.z0 + 30, this.bounds.z1 - 30);
+    const X0 = p.x, Z0 = p.z, street = this.nearRoad(p.x, p.z, -0.3); // a house is kept as a box: where its corner reaches over the carriageway the street stays open
     const gx = Math.floor(p.x / this.CELL), gz = Math.floor(p.z / this.CELL);
-    for (let ox = -1; ox <= 1; ox++) {
+    if (!street) for (let ox = -1; ox <= 1; ox++) {
       for (let oz = -1; oz <= 1; oz++) {
         const arr = this.bldGrid.get(this._keyOf(gx + ox, gz + oz));
         if (!arr) continue;
@@ -388,6 +390,7 @@ export class LocalityWorld {
         else { p.z = po.z + lim; }
       }
     }
+    const hx = p.x - X0, hz = p.z - Z0, l = Math.hypot(hx, hz); return l > 1e-5 ? [hx / l, hz / l] : null;
   }
   addWall(ax, az, bx, bz, top = 1.0) {
     if (!this.walls) this.walls = [];
@@ -677,25 +680,23 @@ export class LocalityWorld {
           const bx = ax0 + dx0 * t1, bz = az0 + dz0 * t1;
           const slen = len0 / segs;
           const gyA = this.raw(ax, az), gyB = this.raw(bx, bz);
-          const ay = gyA + 0.08, by = gyB + 0.08;
+          // the edges follow the ground beside them, never lower than the middle: on a slope the grass would cover half the street
+          const y = (x, z, gy, q) => Math.max(gy, this.raw(x + nxv * q, z + nzv * q)), a1 = y(ax, az, gyA, half) + 0.08, a2 = y(ax, az, gyA, -half) + 0.08, b1 = y(bx, bz, gyB, half) + 0.08, b2 = y(bx, bz, gyB, -half) + 0.08;
           const k = rPos.length / 3;
           rPos.push(
-            ax + nxv * half, ay, az + nzv * half,
-            ax - nxv * half, ay, az - nzv * half,
-            bx + nxv * half, by, bz + nzv * half,
-            bx - nxv * half, by, bz - nzv * half
+            ax + nxv * half, a1, az + nzv * half,
+            ax - nxv * half, a2, az - nzv * half,
+            bx + nxv * half, b1, bz + nzv * half,
+            bx - nxv * half, b2, bz - nzv * half
           );
           rUv.push(0, dist / 16, 1, dist / 16, 0, (dist + slen) / 16, 1, (dist + slen) / 16);
           rIdx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3);
 
-          const sk = swPos.length / 3;
-          swPos.push(
-            ax + nxv * swHalf, gyA + 0.04, az + nzv * swHalf,
-            ax - nxv * swHalf, gyA + 0.04, az - nzv * swHalf,
-            bx + nxv * swHalf, gyB + 0.04, bz + nzv * swHalf,
-            bx - nxv * swHalf, gyB + 0.04, bz - nzv * swHalf
-          );
-          swIdx.push(sk, sk + 2, sk + 1, sk + 1, sk + 2, sk + 3);
+          for (const e of [1, -1]) { // the pavement of each side: from the kerb outwards, lifted where the ground rises beside the street, or the grass would cover it
+            const sk = swPos.length / 3, edge = (x, z, gy, q) => swPos.push(x + nxv * q * e, y(x, z, gy, q * e) + 0.11, z + nzv * q * e);
+            edge(ax, az, gyA, half - 0.15); edge(ax, az, gyA, swHalf); edge(bx, bz, gyB, half - 0.15); edge(bx, bz, gyB, swHalf);
+            if (e > 0) swIdx.push(sk, sk + 1, sk + 2, sk + 1, sk + 3, sk + 2); else swIdx.push(sk, sk + 2, sk + 1, sk + 1, sk + 2, sk + 3);
+          }
           dist += slen;
         }
       }

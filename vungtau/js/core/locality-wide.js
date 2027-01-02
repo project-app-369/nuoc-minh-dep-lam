@@ -122,7 +122,7 @@ export class WideWorld extends LocalityWorld {
     return 1;
   }
   resolve(p, rad = .65) {
-    this._need(p.x, p.z); const seen = new Set();
+    this._need(p.x, p.z); const seen = new Set(), X0 = p.x, Z0 = p.z; // returns the push direction, or null where it was free: the drivers ask this
     for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const b of this.bldGrid.get(this.ck(p.x + i * 20, p.z + j * 20)) || []) {
       if (seen.has(b)) continue; seen.add(b); const u = p.x - b.x, v = p.z - b.z; let q = u * b.c + v * b.s, r = v * b.c - u * b.s; if (Math.abs(q) > b.w + rad || Math.abs(r) > b.d + rad) continue;
       const a = clamp(q, -b.w, b.w), c = clamp(r, -b.d, b.d), e = q - a, f = r - c, l = Math.hypot(e, f);
@@ -131,6 +131,7 @@ export class WideWorld extends LocalityWorld {
     }
     for (const t of this.treeAt.get(this.ck(p.x, p.z)) || []) { const u = p.x - t[0], v = p.z - t[1], l = Math.hypot(u, v), m = rad + .25; if (l < m && l > .001) { p.x = t[0] + u / l * m; p.z = t[1] + v / l * m; } }
     super.resolve(p, rad); // posts, walls and the edge of the map
+    const hx = p.x - X0, hz = p.z - Z0, l = Math.hypot(hx, hz); return l > 1e-5 ? [hx / l, hz / l] : null;
   }
   lowBarrierAt(p, rad, maxH) { const g = this.bldGrid; this.bldGrid = new Map(); try { return super.lowBarrierAt(p, rad, maxH); } finally { this.bldGrid = g; } } // houses are never low enough to climb
 

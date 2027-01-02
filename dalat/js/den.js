@@ -30,7 +30,7 @@ export class Lights {
     const s = Math.sin(o.a), c = Math.cos(o.a), nose = (o.spec?.half || 1) + (o.spec?.long || 0) + .7; let b = null; for (const J of this.near) { if (Math.abs(J.x - o.x) > far + 40 || Math.abs(J.z - o.z) > far + 40) continue; for (const a of J.arms) { if (!a.in || a.dx * s + a.dz * c < .7) continue; const ex = a.stop[0] - o.x, ez = a.stop[1] - o.z, d = ex * a.dx + ez * a.dz - nose, w = ex * a.dz - ez * a.dx; if (d < -2.2 || d > far || w > a.r.w / 2 + (d < 12 ? 1.6 : .4) || w < (a.r.o ? -a.r.w / 2 - 1.6 : -1)) continue; if (!b || d < b.d) b = { a, d }; } } return b;
   }
   limit(o) { // how fast it may go because of the light: 99 when it is free
-    const q = this.ahead(o); if (!q) return 99; const [c] = this.show(q.a.J, q.a.ph); if (c === 'g' || c === 'n') return 99; const v = Math.max(0, o.v || 0); if (q.d < -.9 || c === 'y' && q.d < v * v / 7 + .4) return 99; return q.d < .35 ? 0 : Math.min(99, (q.d - .2) * .62 + .15);
+    const q = this.ahead(o); if (!q) return 99; const [c] = this.show(q.a.J, q.a.ph); if (c === 'g' || c === 'n') return 99; const v = Math.max(0, o.v || 0); if (q.d < -.9 || c === 'y' && q.d < v * v / 7 + .4) return 99; return q.d < .35 ? 0 : Math.min((q.d - .2) * .9 + .15, Math.sqrt(5.4 * Math.max(0, q.d - .2))); // braking gently all the way (2.7 m/s²), not late and hard
   }
   foot(J, ph) { const [c, l] = this.show(J, ph); return c === 'n' || c === 'r' && l > this.held(ph) - 2 && l < this.held(ph) - .3; } // people cross this street while its traffic is held
   crossing(n) { return this.byNode ??= new Map(this.list.flatMap(J => J.arms.map(a => [a.n, J]))), this.byNode.get(n); }

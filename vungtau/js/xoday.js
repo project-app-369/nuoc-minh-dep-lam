@@ -55,9 +55,9 @@ export class Push {
     if (l <= .05 && !(t.up > 0) && Math.abs((t.to || 0) - t.tilt) < .02) { t.live = false; t.rest = 0; this.down(t); t.px = t.x; t.pz = t.z; }
   }
   // ---------- people on foot ----------
-  hit(o, vx, vz, strength = 1) { // somebody or something ran by this close: those beside it stagger away
+  hit(o, vx, vz, strength = 1) { // somebody or something ran into them: they stagger away
     const G = this.G, W = G.world, now = G.t, L = G.crowd?.list; if (!L || G.room) return;
-    for (const w of L) { if (w.lead || w.state === 'follow' || w.push > 0 || Math.abs(w.x - o.x) > 2.2 || Math.abs(w.z - o.z) > 2.2) continue; const d = Math.hypot(w.x - o.x, w.z - o.z); if (d > 1.25 || d < .01 || now < (this.nudgeT.get(w) || -99) + 2.2) continue; this.nudgeT.set(w, now); const sp = clamp(strength * .55, .35, 2.2); w.kick = { x: (w.x - o.x) / d * sp * 2.2, z: (w.z - o.z) / d * sp * 2.2 }; this.pushed ??= new Set(); this.pushed.add(w); if (strength > 1.4) { w.p?.setMood('ngac'); if (Math.random() < .55) this.A.bubble(w, pick(BUMP_NPC)); } }
+    for (const w of L) { if (w.lead || w.state === 'follow' || w.push > 0 || Math.abs(w.x - o.x) > 2.2 || Math.abs(w.z - o.z) > 2.2) continue; let ex = w.x - o.x, ez = w.z - o.z, R = .62; if (o.spec?.hit) { const s = Math.sin(o.a), c = Math.cos(o.a), h = o.spec.hit, f = clamp(ex * s + ez * c, h[0], h.at(-1)); ex -= s * f; ez -= c * f; R = o.spec.r + .3; } /* only those it touches */ const d = Math.hypot(ex, ez); if (d > R || d < .01 || now < (this.nudgeT.get(w) || -99) + 2.2) continue; this.nudgeT.set(w, now); const sp = clamp(strength * .55, .35, 2.2); w.kick = { x: ex / d * sp * 2.2, z: ez / d * sp * 2.2 }; this.pushed ??= new Set(); this.pushed.add(w); if (strength > 1.4) { w.p?.setMood('ngac'); if (Math.random() < .55) this.A.bubble(w, pick(BUMP_NPC)); } }
   }
   stagger(dt) { for (const w of this.pushed || []) { const K = w.kick; w.x += K.x * dt; w.z += K.z * dt; const q = Math.exp(-5 * dt); K.x *= q; K.z *= q; this.G.world.resolve(w, .32); if (Math.hypot(K.x, K.z) < .12) { w.kick = null; this.pushed.delete(w); } } }
   // ---------- every frame ----------

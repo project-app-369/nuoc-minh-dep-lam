@@ -19,7 +19,8 @@ import { Jams } from './ket.js';
 import { Reach } from './tamnhin.js';
 import { Bumps } from './vacham.js';
 import { shield, unshield } from './gan.js';
-import { Ne, laneOf, pullIn } from './ne.js';
+import { Ne } from './ne.js';
+import { makePilot } from './core/lai.js';
 import { Hitch } from './quagiang.js';
 import { Whistle } from './huytgio.js';
 import { Flyers } from './troibay.js';
@@ -348,22 +349,8 @@ function guide(dt) {
   if (off > 32 && !R.tail && G.t > (R.retry || 0)) { const a = G.auto; if (!setRoute({ x: R.x, z: R.z, n: R.n }, true)) R.retry = G.t + 4; else { G.route.retry = G.t + 4; G.auto = a; } return; }
   if (!R.shown || Math.abs(R.s - (R.drawn || 0)) > .6 || G.t - R.at0 > .22) drawRibbon(R); const q = G.nav.say(R); $('#route b').textContent = q.big; $('#route .say').textContent = q.text; $('#route small').textContent = `${R.n}, còn ${q.left}`; $('#route svg').style.transform = `rotate(${[0, 90, 180][Math.abs(q.dir)] * (q.dir < 0 ? -1 : 1)}deg)`; $('#auto').textContent = G.auto ? 'Tự lái: bật' : G.ride ? 'Tự lái' : 'Tự đi'; $('#auto').classList.toggle('on', G.auto);
 }
-function pilot(dt) { // steer along the route: returns controls for the vehicle, or a heading for walking
-  const R = G.route, v = G.ride, o = v || me; if (!v?.hired && (Math.hypot(input.mx, input.my) > .35 || input.brake)) { G.auto = false; toast('Bạn cầm lái rồi nhé'); guideT = 0; return null; } G.nav.follow(R, o.x, o.z);
-  if (!v) { const q = ne.walk(dt, R, me), p = q.p; if (q.end) R.done = true; if (q.closed && closed(R)) return null; stuck(dt, ne.fails > 6 ? 0 : 9, R); return { a: Math.atan2(p.x - me.x, p.z - me.z), go: 1, pace: 5 }; }
-  const r = G.world.nearestRoad(v.x, v.z), base = r ? laneOf(r.r, v.kind) : 0, end = R.len - R.s < 60 ? pullIn(G.world, R, v) : R.len;
-  let want = v.cap || (v.kind === 'bike' ? 11.5 : 12.5); if (v.lim) want = Math.min(want, (v.lim + EASY * .8) / KMH); for (const t of R.turns) if (t.s > R.s - 2 && t.s < R.s + 60) want = Math.min(want, Math.max(3.6, (t.s - R.s) * .28 + 3.2)); want = Math.min(want, R.len - R.s < 60 ? Math.max(0, (end - R.s) * .42) + (end - R.s > .5 ? .5 : 0) : 99); if (R.len - R.s < 60 && (end - R.s < .6 || end - R.s < 7 && (R.idle = Math.abs(v.v) < .35 ? (R.idle || 0) + dt : 0) > 3)) { if (Math.abs(v.v) < .4) R.docked = true; return { gas: clamp(-v.v * 1.2, -1, 1), turn: 0, stop: 1 }; } if (v.pause > 0) return { gas: clamp(-v.v * 1.2, -1, 1), turn: 0, stop: 1 }; if (v.halt) want = Math.min(want, v.rest > 0 ? 0 : Math.max(.6, (v.halt - R.s - 1) * .42));
-  if (passer.v !== v) { passer.off(); passer.v = v; } const all = solid(), P = passer.step(dt, v, R, r, base, want, all.filter(o => !o.red)), N = ne.drive(dt, R, v, P.lane, [...all, ...G.crowd.list], P.jam, want), da = wrap(Math.atan2(N.p.x - v.x, N.p.z - v.z) - v.a); if (N.closed && closed(R)) return { gas: 0, turn: 0 };
-  want = Math.min(P.go ? want + 1.2 : want, P.max, N.max) * (1 - Math.min(.65, Math.abs(da) * .8)); if (Math.abs(da) > .5) want = Math.min(want, 3); ne.dbg = [want, P.max, N.max]; const lit = G.den.limit(v), held = lit < 99 || ne.block?.red; want = Math.min(want, lit); const rest = v.rest > 0 || v.halt && want < .3 || held;
-  if (v.hired && !R.faced && R.s < 4 && Math.abs(v.v) < 3) { R.faced = true; if (Math.abs(da) > 1.5) { const f = R.along(Math.min(R.len, R.s + 3)), e = R.along(R.s); v.a = Math.atan2(f[0] - e[0], f[1] - e[1]); v.v = 0; } } // the driver has already turned round when you get on
-  if (Math.hypot(v.x - (ne.ax ?? 1e9), v.z - (ne.az ?? 0)) > 2.5 || rest || ne.block && ne.held < 25) { ne.ax = v.x; ne.az = v.z; ne.sat = 0; } else if ((ne.sat += dt) > 8) { ne.sat = 0; ne.back = 0; still = 99; stuck(dt, 0, R); return { gas: 0, turn: 0 }; }
-  if (ne.back > 0) { ne.back -= dt; return { gas: clamp((-2.2 - v.v) * .9, -1, 1), turn: clamp(da * 2.1, -1, 1) }; } ne.jam = !rest && !ne.block && Math.abs(v.v) < .4 ? (ne.jam || 0) + dt : 0; if (ne.jam > (Math.abs(da) > .9 ? .5 : 1.4)) { ne.jam = 0; ne.back = 1.6 + Math.random() * 1.2; ne.t = 2.9; } // nose against something: back out and try again
-  return { gas: clamp((want - v.v) * .7, -1, 1), turn: clamp(-da * 2.1, -1, 1) };
-}
-const ne = G.ne = new Ne({ G, me, bubble: (w, t) => bubble(w, t), horn: k => sound.horn(k) });
-function closed(R) { // this street is shut: remember it and go another way
-  const q = ne.blockedAt(), a = G.auto; ne.wall = 0; if (!q || (R.closed = (G.shuts || 0)) > 40 || !G.nav.close(q.x, q.z, R.drive)) return false; G.shuts = R.closed + 1; const ok = setRoute({ x: R.x, z: R.z, n: R.n }, true); G.auto = ok && a; return ok; }
-const passer = G.passer = new Pass(() => G.world); let still = 0; function stuck(dt, v, R) { still = v < .5 ? still + dt : 0; if (still < 9) return; still = 0; const o = G.ride || me, p = R.along(Math.min(R.len, R.s + 7)), q = R.along(Math.min(R.len, R.s + 9)); o.x = p[0]; o.z = p[1]; o.a = Math.atan2(q[0] - p[0], q[1] - p[1]); o.v = 1; if (G.ride) settle(o, 0, true); }
+const ne = G.ne = new Ne({ G, me, bubble: (w, t) => bubble(w, t), horn: k => sound.horn(k), stands: () => G.doithuong?.getObstacles?.() || [] });
+const passer = G.passer = new Pass(() => G.world), { pilot } = makePilot({ G, me, input, toast, world: () => G.world, solid, lit: v => G.den.limit(v), setRoute: p => setRoute(p, true), settle: v => settle(v, 0, true), hands: () => { toast('Bạn cầm lái rồi nhé'); guideT = 0; } });
 
 // ---------- keys: only your own vehicles, or one whose key you found ----------
 const VT_VNAME = { vtcart: 'xe điện du lịch', vtcyclo: 'xích lô', vtbus: 'xe buýt', vtvan: 'xe 16 chỗ', vtsedan: 'sedan', vtmpv: 'xe 7 chỗ', vthatch: 'hatchback', vttruck: 'xe tải', vtbike_city: 'xe tay ga', vtbike_retro: 'xe cổ', vtbike_sport: 'xe thể thao', vtbike_electric: 'xe máy điện' };
@@ -418,7 +405,7 @@ function stall() { // somewhere to buy something right here
 function lift(dt) {
   for (const o of solid()) if (shove(o, dt, G.world)) settle(o, dt); for (const o of G.vehicles) if (o.fell && o !== G.ride) o.lean.rotation.z += (1.32 * o.fell - o.lean.rotation.z) * ease(6, dt); const v = G.ride;
   G.can2 = null; if (v?.hired?.bus) { G.can2 = G.cong.second(v); return; } if (v?.hired) { if (G.route) G.can2 = { n: 'Tới nơi luôn', go: () => G.goi.skip() }; return; } if (v && !G.pass && Math.abs(v.v) < 2.5) { let b = null, bd = 3.6; for (const w of G.crowd.list) { const d = Math.hypot(w.x - v.x, w.z - v.z); if (d < bd && w.look.age !== 'be' && !w.local && !w.keep && w.state !== 'follow' && !(w.shy >= likes(w))) { bd = d; b = w; } } if (b) G.can2 = { n: `Chở ${b.name}`, go: () => bubble(b, invite(b)) }; }
-  if (!v && !G.can2) G.can2 = !G.room && !G.perch && !G.trip && G.mode === 'play' && (G.sao.offer() || (G.hitch.offer() || G.book.offer())) || G.nha.offer() || G.cong.offer() || G.bai.offer() || G.tap.offer() || G.sea.offer() || G.doithuong?.offer() || stall(); const P = G.pass; if (!P) return; const w = P.w; Object.assign(w, { x: P.v.x, z: P.v.z, y: P.v.y + (P.v.kind === 'bike' ? .25 : -.2), a: P.v.a }); P.t += dt; w.p.update(dt, { mode: P.v.kind === 'bike' ? 'pill' : 'seat' }); const d = Math.hypot(P.dest.x - w.x, P.dest.z - w.z), ends = d < P.reach || (P.near && !G.route); if (G.route?.n === P.dest.n) P.near = G.route.len - G.route.s < 40; if (ends && Math.abs(P.v.v) < 1.6) alight(true); else if (ends && !P.said) { P.said = 1; bubble(w, 'Tới nơi rồi, dừng ở đây nha!'); } else if (P.t > 22 && Math.random() < dt / 24) bubble(w, pick(T.RIDE)); if (Math.abs(P.v.v) > 17 && !P.fast) { P.fast = 1; w.p.setMood('ngac'); bubble(w, pick(T.FAST)); }
+  if (!v && !G.can2) G.can2 = !G.room && !G.perch && !G.trip && G.mode === 'play' && (G.sao.offer() || (G.hitch.offer() || G.book.offer())) || G.nha.offer() || G.cong.offer() || G.bai.offer() || G.tap.offer() || G.sea.offer() || G.doithuong?.offer() || G.phovt?.offer() || stall(); const P = G.pass; if (!P) return; const w = P.w; Object.assign(w, { x: P.v.x, z: P.v.z, y: P.v.y + (P.v.kind === 'bike' ? .25 : -.2), a: P.v.a }); P.t += dt; w.p.update(dt, { mode: P.v.kind === 'bike' ? 'pill' : 'seat' }); const d = Math.hypot(P.dest.x - w.x, P.dest.z - w.z), ends = d < P.reach || (P.near && !G.route); if (G.route?.n === P.dest.n) P.near = G.route.len - G.route.s < 40; if (ends && Math.abs(P.v.v) < 1.6) alight(true); else if (ends && !P.said) { P.said = 1; bubble(w, 'Tới nơi rồi, dừng ở đây nha!'); } else if (P.t > 22 && Math.random() < dt / 24) bubble(w, pick(T.RIDE)); if (Math.abs(P.v.v) > 17 && !P.fast) { P.fast = 1; w.p.setMood('ngac'); bubble(w, pick(T.FAST)); }
 }
 
 // ---------- words over heads ----------
