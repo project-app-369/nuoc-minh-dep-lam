@@ -27,6 +27,7 @@ import { attachColdWear } from '../coldwear.js';
 import { LocalityWorld } from './locality-world.js';
 import { WideWorld } from './locality-wide.js';
 import { VietnameseEverydayLife, VietnameseStreetLife } from './vn-life.js';
+import { ConstructionManager } from './vn-construction.js';
 import { VenueManager } from './vn-venues.js';
 import { ExpressionSystem } from './vn-expressions.js';
 import { CoreWeather } from './vn-weather.js';
@@ -483,7 +484,7 @@ export async function runLocality(env, plugin) {
     },
   };
 
-  let venues = null, evLife = null, streetLife = null, passport = null, stars = null, quests = null, specials = null, locAudio = null;
+  let venues = null, evLife = null, streetLife = null, construction = null, passport = null, stars = null, quests = null, specials = null, locAudio = null;
 
   // Unified A adapter compatible with EVERY core module
   const wear = L => {
@@ -837,6 +838,18 @@ export async function runLocality(env, plugin) {
     hotspots: lifeCfg.hotspots || [],
     peakStreetsRe: lifeCfg.peakStreetsRe,
     peakLabel: lifeCfg.peakLabel,
+    heightAt: (x, z) => W.height(x, z),
+  });
+  const defaultSites = cityId === 'dalat' ? [
+    { id: 'dl-hoabinh', name: 'Khách sạn Khu Hòa Bình', kind: 'mid5', x: -690, z: -260, a: 0.45 },
+    { id: 'dl-doicu', name: 'Biệt thự Đồi Cù', kind: 'house3', x: 240, z: -760, a: -0.7 },
+    { id: 'dl-tranphu', name: 'Trung tâm Du lịch Trần Phú', kind: 'mid5', x: -640, z: 820, a: 1.0 },
+  ] : [];
+  construction = G.congtrinh = new ConstructionManager(A, {
+    world: W,
+    scene,
+    store,
+    sites: lifeCfg.constructionSites || defaultSites,
     heightAt: (x, z) => W.height(x, z),
   });
 
@@ -1922,6 +1935,7 @@ export async function runLocality(env, plugin) {
     venues?.tick(dt, G.t);
     evLife?.tick(dt);
     streetLife?.tick(dt);
+    construction?.tick(dt);
     specials?.tick?.(dt, G.t);
     passport?.tick?.(dt, me);
     stars?.tick?.(dt, me);

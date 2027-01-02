@@ -1,4 +1,4 @@
-// dalat 02/01 15:08
+// dalat 02/01 15:20
 const FILES = {
   "data/dalat.json": "3c8807faff64e527",
   "fonts/be-vietnam-pro-LICENSE.txt": "6b7f8f73609a25ea",
@@ -42,7 +42,7 @@ const FILES = {
   "js/congdan.js": "b0dbdaa270ae469c",
   "js/congvien.js": "ff3d56524a50aa47",
   "js/contact.js": "ce84f41b7771d2cf",
-  "js/core/locality-runtime.js": "8d065a685a0593e2",
+  "js/core/locality-runtime.js": "03c8f03aa3892a43",
   "js/core/locality-world.js": "a9d3954fb656ad5a",
   "js/core/storage.js": "6f589465b1d792da",
   "js/core/vn-expressions.js": "d2b2509637e8bedf",
@@ -77,7 +77,7 @@ const FILES = {
   "js/facefit.js": "54a24c8caf2086f9",
   "js/feed.js": "1b43cb25d5543957",
   "js/fp.js": "d607524bc6dcc39d",
-  "js/game.js": "fc997c8d45eedced",
+  "js/game.js": "3b70bba652a768d5",
   "js/gan.js": "7fa534b364281a49",
   "js/gear.js": "028d74db77091d67",
   "js/geo.js": "ddb0f152b80f7a1d",
@@ -389,7 +389,7 @@ const FILES = {
   "vendor/face-api.js": "45c24e4982d31d1f",
   "vendor/face.json": "fa5e7fc81773d993",
   "vendor/firebase.js": "e7ceebb07b50b1d7",
-  "version.json": "b2e9d2d3fa3e2154",
+  "version.json": "4db3a46ff6a5ef8d",
   "js/core/vn-events.js": "4c14abf4c198ff7a",
   "js/core/dev-panel.js": "73b4c44bd9f74b49",
   "js/core/vn-vault.js": "7ee1f0089ca0784a",
@@ -417,7 +417,8 @@ const FILES = {
   "js/core/matdung.js": "6068766ace5b3631",
   "js/core/lai.js": "3228f9a08f25b91f",
   "js/core/trencao.js": "461d4dbfbaaf145a",
-  "js/core/vn-trees.js": "1f0610241a139103"
+  "js/core/vn-trees.js": "1f0610241a139103",
+  "js/core/vn-construction.js": "9faacad9ab6b103f"
 };
 const CORE_SHELL = new Set(["index.html","manifest.webmanifest","pwa.css","pwa.js","version.json","js/cities.js","js/city-profile.js","js/air.js","js/gio.js","js/input.js","js/sound.js","js/core/storage.js"]);
 const later = p => !(CORE_SHELL.has(p) || p.startsWith('icons/') || p.startsWith('fonts/'));
