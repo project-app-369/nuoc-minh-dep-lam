@@ -125,6 +125,36 @@ export class World {
     }
     if (!hit) return null; const l = Math.hypot(hx, hz) || 1; return [hx / l, hz / l];
   }
+  lowBarrierAt(p, rad = 0.72, maxH = 1.35) {
+    const i0 = Math.floor((p.x - this.x0) / CELL), j0 = Math.floor((p.z - this.z0) / CELL);
+    const fx = Math.sin(p.a || 0), fz = Math.cos(p.a || 0);
+    const gH = this.height(p.x, p.z);
+    let best = null, bd = rad + 0.45;
+    for (let i = i0 - 1; i <= i0 + 1; i++) for (let j = j0 - 1; j <= j0 + 1; j++) {
+      const c = this.cells.get(i * 4096 + j); if (!c) continue;
+      for (const s of c.s) {
+        const dx = s.bx - s.ax, dz = s.bz - s.az, len2 = dx * dx + dz * dz;
+        if (len2 < 0.04) continue;
+        const t = Math.min(1, Math.max(0, ((p.x - s.ax) * dx + (p.z - s.az) * dz) / len2));
+        const cx = s.ax + dx * t, cz = s.az + dz * t;
+        const ex = p.x - cx, ez = p.z - cz, d = Math.hypot(ex, ez);
+        if (d >= bd || d < 0.05) continue;
+        const h = s.top - gH;
+        if (h < 0.35 || h > maxH) continue;
+        const nx = -ex / d, nz = -ez / d;
+        if (fx * nx + fz * nz < 0.25) continue;
+        const landX = cx + nx * 1.15, landZ = cz + nz * 1.15;
+        if (!this.within(landX, landZ)) continue;
+        const landY = this.height(landX, landZ);
+        if (landY < -0.25) continue;
+        const probe = { x: landX, z: landZ };
+        if (this.resolve(probe, 0.32)) continue;
+        bd = d;
+        best = { cx, cz, topY: s.top, h, landX, landZ, landY };
+      }
+    }
+    return best;
+  }
   clear(a, b) { // how far along a -> b the view stays clear of buildings (0..1)
     let best = 1; const seen = new Set(), n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 5) || 1;
     for (let q = 0; q <= n; q++) { const i = Math.floor((a.x + (b.x - a.x) * q / n - this.x0) / CELL), j = Math.floor((a.z + (b.z - a.z) * q / n - this.z0) / CELL);

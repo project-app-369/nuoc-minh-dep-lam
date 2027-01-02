@@ -27,6 +27,7 @@ import { ExpressionSystem } from './vn-expressions.js';
 import { CoreWeather } from './vn-weather.js';
 import { SpecialEventManager } from './vn-events.js';
 import { DevPanel } from './dev-panel.js';
+import { VaultSystem } from './vn-vault.js';
 import { Nav } from '../nav.js';
 import { Ne, laneOf, pullIn } from '../ne.js';
 import { Pass } from '../vuot.js';
@@ -719,6 +720,7 @@ export async function runLocality(env, plugin) {
   G.hitch = new Hitch(A);
   G.ban = new Friends(A);
   G.night = new Night(A);
+  G.vault = new VaultSystem(A);
   G.goi?.syncButtons?.();
 
   // Build standardized #drawer
@@ -1840,26 +1842,36 @@ export async function runLocality(env, plugin) {
           if (G.auto) cam.yaw = wrap(cam.yaw + wrap(P.a - cam.yaw) * ease(2.0, dt));
         }
       }
-      const nx = me.x + vx * dt, nz = me.z + vz * dt;
-      if (!W.inWater(nx, nz)) { me.x = nx; me.z = nz; }
-      W.resolve(me, 0.5);
-      if (resolveLifeObstacles(me, 0.5)) W.resolve(me, 0.5);
-      me.v = Math.hypot(vx, vz);
-      if (me.v > 0.1) me.a = Math.atan2(vx, vz);
-      const gH = W.height(me.x, me.z) + (W.nearRoad(me.x, me.z, 0.4) ? 0.32 : 0.02);
-      const jumpHit = input.hit?.('Space') || (input.brake && !prevJump);
-      prevJump = !!input.brake;
-      if (jumpHit && !me.air) { me.vy = 4.6; me.air = true; }
-      if (me.air) {
-        me.vy -= 13 * dt;
-        me.y += me.vy * dt;
-        if (me.y <= gH && me.vy < 0) { me.y = gH; me.air = false; me.vy = 0; }
+      if (G.vault?.on) {
+        G.vault.step(dt);
+        me.doll.update(dt, { v: me.v, mode: 'vault', q: G.vault.q });
       } else {
-        me.y += (gH - me.y) * ease(20, dt);
+        const nx = me.x + vx * dt, nz = me.z + vz * dt;
+        if (!W.inWater(nx, nz)) { me.x = nx; me.z = nz; }
+        W.resolve(me, 0.5);
+        if (resolveLifeObstacles(me, 0.5)) W.resolve(me, 0.5);
+        me.v = Math.hypot(vx, vz);
+        if (me.v > 0.1) me.a = Math.atan2(vx, vz);
+        const gH = W.height(me.x, me.z) + (W.nearRoad(me.x, me.z, 0.4) ? 0.32 : 0.02);
+        const jumpHit = input.hit?.('Space') || (input.brake && !prevJump);
+        prevJump = !!input.brake;
+        const lowFence = (jumpHit || me.v > 1.6) ? G.vault?.find() : null;
+        if (lowFence && G.vault.start(lowFence)) {
+          me.doll.update(dt, { v: me.v, mode: 'vault', q: G.vault.q });
+        } else {
+          if (jumpHit && !me.air) { me.vy = 4.6; me.air = true; }
+          if (me.air) {
+            me.vy -= 13 * dt;
+            me.y += me.vy * dt;
+            if (me.y <= gH && me.vy < 0) { me.y = gH; me.air = false; me.vy = 0; }
+          } else {
+            me.y += (gH - me.y) * ease(20, dt);
+          }
+          me.doll.root.position.set(me.x, me.y, me.z);
+          me.doll.root.rotation.set(0, G.eye?.on ? cam.yaw : me.a, 0);
+          me.doll.update(dt, { v: me.v, air: me.air });
+        }
       }
-      me.doll.root.position.set(me.x, me.y, me.z);
-      me.doll.root.rotation.set(0, G.eye?.on ? cam.yaw : me.a, 0);
-      me.doll.update(dt, { v: me.v, air: me.air });
     }
 
     // Update camera (Reset Eye -> Drone override -> Kit camera -> First-Person Eye -> Third-Person chase)
@@ -1965,7 +1977,7 @@ export async function runLocality(env, plugin) {
       }
     }
     const personOffer = nearPerson ? { n: (nearPerson.seller || nearPerson.vai === 'banhang') ? `Mua đồ ăn, uống (${nearPerson.name || 'Quán'})` : `Nói chuyện với ${nearPerson.name || 'Người dân'}`, go: () => talkTo(nearPerson) } : null;
-    activeOffer = venues?.offer() || G.hitch?.offer?.() || G.cong?.offer?.() || passport?.offer?.() || evLife?.offer() || streetLife?.offer() || specials?.offer?.() || personOffer || null;
+    activeOffer = venues?.offer() || G.hitch?.offer?.() || G.cong?.offer?.() || passport?.offer?.() || evLife?.offer() || streetLife?.offer() || specials?.offer?.() || G.vault?.offer?.() || personOffer || null;
     if (activeOffer) {
       promptBtn.textContent = `${activeOffer.n} [E]`;
       promptBtn.hidden = false;

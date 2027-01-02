@@ -64,8 +64,8 @@ const FILES = {
   "js/congdan.js": "b0dbdaa270ae469c",
   "js/congvien.js": "ff3d56524a50aa47",
   "js/contact.js": "ce84f41b7771d2cf",
-  "js/core/locality-runtime.js": "70a629f949e4291e",
-  "js/core/locality-world.js": "47c29326443d3980",
+  "js/core/locality-runtime.js": "782b510cc62c0675",
+  "js/core/locality-world.js": "533d517cb4c97bd8",
   "js/core/storage.js": "6f589465b1d792da",
   "js/core/vn-brands.js": "d8e5ee01eb45c824",
   "js/core/vn-expressions.js": "d2b2509637e8bedf",
@@ -100,7 +100,7 @@ const FILES = {
   "js/facefit.js": "54a24c8caf2086f9",
   "js/feed.js": "1b43cb25d5543957",
   "js/fp.js": "a72046aad37b5000",
-  "js/game.js": "6ed83f1a51370903",
+  "js/game.js": "3918e90d74add38a",
   "js/gan.js": "7fa534b364281a49",
   "js/gear.js": "ff5d9547c73758bb",
   "js/geo.js": "ddb0f152b80f7a1d",
@@ -150,7 +150,7 @@ const FILES = {
   "js/osm.js": "fa51b6ca2862ff68",
   "js/out.js": "0b9d0b370a454ea2",
   "js/people.js": "95c45e64068c052d",
-  "js/person.js": "25f3c239b88c968e",
+  "js/person.js": "951cf2f0888c15b7",
   "js/phaohoa.js": "00682d1101d2e6f5",
   "js/phovt.js": "550358f4593d786a",
   "js/phuong.js": "0430186477dbc616",
@@ -369,7 +369,7 @@ const FILES = {
   "js/vt3d/yardwall.js": "302752bc46ef2bb9",
   "js/vuot.js": "ec9bf12539521c9c",
   "js/weather.js": "b580dbfe9d7325f5",
-  "js/world.js": "bfd99e3419d53dba",
+  "js/world.js": "fcd9d7ccc78dcf90",
   "js/xelon.js": "28a1198cab825332",
   "js/xepho.js": "8b193d0a44fc08df",
   "js/xeviet.js": "1b45da76cb6b5d90",
@@ -622,7 +622,8 @@ const FILES = {
   "vendor/firebase.js": "e7ceebb07b50b1d7",
   "version.json": "5ac378b9c2c618bd",
   "js/core/vn-events.js": "5ac15556cdc234ee",
-  "js/core/dev-panel.js": "f6685b2d5b543ba2"
+  "js/core/dev-panel.js": "f6685b2d5b543ba2",
+  "./js/core/vn-vault.js": "7ee1f0089ca0784a"
 };
 const CORE_SHELL = new Set(["index.html","manifest.webmanifest","pwa.css","pwa.js","version.json","js/cities.js","js/city-profile.js","js/air.js","js/gio.js","js/input.js","js/sound.js","js/core/storage.js"]);
 const later = p => !(CORE_SHELL.has(p) || p.startsWith('icons/') || p.startsWith('fonts/'));

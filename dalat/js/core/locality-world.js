@@ -363,6 +363,13 @@ export class LocalityWorld {
         }
       }
     }
+    for (const w of this.walls || []) {
+      const dx = w.bx - w.ax, dz = w.bz - w.az, len2 = dx * dx + dz * dz;
+      if (len2 < 0.01) continue;
+      const t = clamp(((p.x - w.ax) * dx + (p.z - w.az) * dz) / len2, 0, 1);
+      const cx = w.ax + dx * t, cz = w.az + dz * t, ex = p.x - cx, ez = p.z - cz, d = Math.hypot(ex, ez);
+      if (d < rad && d > 0.001) { p.x += (ex / d) * (rad - d); p.z += (ez / d) * (rad - d); }
+    }
     for (const po of this.posts) {
       const dx = p.x - po.x, dz = p.z - po.z, d = Math.hypot(dx, dz), lim = po.r + rad;
       if (d < lim) {
@@ -370,6 +377,55 @@ export class LocalityWorld {
         else { p.z = po.z + lim; }
       }
     }
+  }
+  addWall(ax, az, bx, bz, top = 1.0) {
+    if (!this.walls) this.walls = [];
+    this.walls.push({ ax, az, bx, bz, top });
+  }
+  lowBarrierAt(p, rad = 0.72, maxH = 1.35) {
+    const fx = Math.sin(p.a || 0), fz = Math.cos(p.a || 0);
+    const gH = this.raw(p.x, p.z);
+    let best = null, bd = rad + 0.45;
+    for (const w of this.walls || []) {
+      const dx = w.bx - w.ax, dz = w.bz - w.az, len2 = dx * dx + dz * dz;
+      if (len2 < 0.04) continue;
+      const t = clamp(((p.x - w.ax) * dx + (p.z - w.az) * dz) / len2, 0, 1);
+      const cx = w.ax + dx * t, cz = w.az + dz * t, ex = p.x - cx, ez = p.z - cz, d = Math.hypot(ex, ez);
+      if (d >= bd || d < 0.05) continue;
+      const h = w.top - gH;
+      if (h < 0.35 || h > maxH) continue;
+      const nx = -ex / d, nz = -ez / d;
+      if (fx * nx + fz * nz < 0.25) continue;
+      const landX = cx + nx * 1.15, landZ = cz + nz * 1.15;
+      if (!this.within(landX, landZ) || this.inWater(landX, landZ) || this.inBuilding(landX, landZ, 0.32)) continue;
+      bd = d;
+      best = { cx, cz, topY: w.top, h, landX, landZ, landY: this.height(landX, landZ) };
+    }
+    if (best) return best;
+    const gx = Math.floor(p.x / this.CELL), gz = Math.floor(p.z / this.CELL);
+    for (let ox = -1; ox <= 1; ox++) {
+      for (let oz = -1; oz <= 1; oz++) {
+        const arr = this.bldGrid.get(this._keyOf(gx + ox, gz + oz));
+        if (!arr) continue;
+        for (const b of arr) {
+          if (p.x < b.x0 - bd || p.x > b.x1 + bd || p.z < b.z0 - bd || p.z > b.z1 + bd) continue;
+          const h = b.top - gH;
+          if (h < 0.35 || h > maxH) continue;
+          const cx = clamp(p.x, b.x0, b.x1), cz = clamp(p.z, b.z0, b.z1);
+          const ex = p.x - cx, ez = p.z - cz, d = Math.hypot(ex, ez);
+          if (d >= bd || d < 0.05) continue;
+          const nx = -ex / d, nz = -ez / d;
+          if (fx * nx + fz * nz < 0.25) continue;
+          const thick = Math.abs(nx) > Math.abs(nz) ? (b.x1 - b.x0) : (b.z1 - b.z0);
+          if (thick > 1.8) continue;
+          const landX = cx + nx * (thick + 1.05), landZ = cz + nz * (thick + 1.05);
+          if (!this.within(landX, landZ) || this.inWater(landX, landZ) || this.inBuilding(landX, landZ, 0.32)) continue;
+          bd = d;
+          best = { cx, cz, topY: b.top, h, landX, landZ, landY: this.height(landX, landZ) };
+        }
+      }
+    }
+    return best;
   }
   inPost(x, z, rad = 0.7) {
     for (const po of this.posts) {

@@ -112,6 +112,7 @@ export class Person {
     } else if (s.mode === 'xom') { // on a stool a hand high, forearms over the knees
       lift = -this.hip * .57; set('tL', -1.72, 0, .32); set('tR', -1.72, 0, -.32); set('sL', 1.72); set('sR', 1.72); set('spine', .24 + br); set('chest', .1); set('aL', -.78 + Math.sin(t * 1.3) * .12, 0, .02); set('aR', -.78 - Math.sin(t * 1.3) * .12, 0, -.02); set('fL', -.5, 0, -.3); set('fR', -.5, 0, .3); set('head', -.05, Math.sin(t * .4) * .5);
     } else if (s.mode === 'zip') { const q = Math.sin(t * 1.7) * .08; set('tL', -1.15 + q, 0, .05); set('tR', -1.05 - q, 0, -.05); set('sL', .9); set('sR', 1.05); set('spine', -.1); set('aL', -2.75, 0, .12); set('aR', -2.75, 0, -.12); set('fL', -.3); set('fR', -.3); set('head', -.05, Math.sin(t * .5) * .4);
+    } else if (s.mode === 'vault') { const u = Math.max(0, Math.min(1, s.q || 0)), a = Math.sin(u * Math.PI); set('spine', .35 * a); set('chest', .18 * a); set('aL', -1.15 * a - .25, 0, .28 * a); set('aR', -1.15 * a - .25, 0, -.28 * a); set('fL', -.65 * a); set('fR', -.65 * a); set('tL', -1.45 * a); set('sL', 1.65 * a); set('tR', -.95 * a); set('sR', 1.35 * a); set('head', .18 * a);
     } else if (s.air) { set('tL', -.75); set('sL', 1.1); set('tR', .1); set('sR', .75); set('aL', -.5, 0, .7); set('aR', -.5, 0, -.7); set('fL', -.7); set('fR', -.7); }
     else {
       const C = CLIP[L.f ? 'f' : 'm']; if (C) { // the step follows the ground covered, so the feet do not slide
