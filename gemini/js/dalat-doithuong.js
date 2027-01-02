@@ -2,7 +2,7 @@
 // - Bảng màu hoa 4 mùa Đà Lạt theo tháng thật (dalatSeasonFlowerPalette).
 // - Đạp vịt Hồ Xuân Hương (tự lái thuyền thiên nga trên mặt hồ, 30.000 đ/lượt).
 // - Chợ đêm Âm Phủ (18:00–23:00 quanh Chợ Đà Lạt).
-// - Đêm nhạc Acoustic Lâm Viên tại (28, 336) (+10% sức khỏe).
+// - Đêm nhạc Acoustic Lâm Viên ở Lâm Viên (+10% sức khỏe).
 // - Easter Eggs: hơi thở khói trắng (< 12°C), cầu vồng sau mưa phùn, Săn 20 quả thông vàng (dalat.pinecones).
 // Không dùng emoji, tối ưu tam giác/InstancedMesh, không cấp phát rác trong update(dt).
 import { carried } from './core/camera.js';
@@ -38,26 +38,26 @@ export function dalatSeasonInfo(monthIdx = new Date().getMonth()) {
 
 // 20 curated golden pinecone spots around central Da Lat (no GPS arrows; riddle hints only)
 export const DALAT_PINECONES = [
-  { id: 'pc-01', x: -12, z: 334, hint: 'Gần bậc thang Quảng trường Lâm Viên nhìn ra hồ.' },
-  { id: 'pc-02', x: 46, z: 318, hint: 'Bên rìa phía đông Quảng trường Lâm Viên.' },
-  { id: 'pc-03', x: -122, z: 248, hint: 'Gần bến thuyền thiên nga bờ nam Hồ Xuân Hương.' },
-  { id: 'pc-04', x: -245, z: 215, hint: 'Dọc lối đi bộ ven bờ nam đường Trần Quốc Toản.' },
-  { id: 'pc-05', x: -498, z: 82, hint: 'Gần mỏm đất trắng bên Thủy Tạ.' },
-  { id: 'pc-06', x: -675, z: 158, hint: 'Đầu Cầu Ông Đạo nối Chợ Đà Lạt ra bờ hồ.' },
-  { id: 'pc-07', x: -822, z: -112, hint: 'Góc bậc thang khu Chợ Đà Lạt.' },
+  { id: 'pc-01', x: -101, z: 363, hint: 'Gần bậc thang Quảng trường Lâm Viên nhìn ra hồ.' },
+  { id: 'pc-02', x: -43, z: 347, hint: 'Bên rìa phía đông Quảng trường Lâm Viên.' },
+  { id: 'pc-03', x: -114, z: 261, hint: 'Gần bến thuyền thiên nga bờ nam Hồ Xuân Hương.' },
+  { id: 'pc-04', x: -239, z: 252, hint: 'Dọc lối đi bộ ven bờ nam đường Trần Quốc Toản.' },
+  { id: 'pc-05', x: -364, z: 239, hint: 'Gần mỏm đất trắng bên Thủy Tạ.' },
+  { id: 'pc-06', x: -792, z: 232, hint: 'Đầu Cầu Ông Đạo nối Chợ Đà Lạt ra bờ hồ.' },
+  { id: 'pc-07', x: -900, z: -148, hint: 'Góc bậc thang khu Chợ Đà Lạt.' },
   { id: 'pc-08', x: -772, z: -22, hint: 'Ven phố đi bộ Nguyễn Thị Minh Khai.' },
-  { id: 'pc-09', x: -846, z: 562, hint: 'Khoảng sân gần tháp chuông Nhà thờ Con Gà.' },
-  { id: 'pc-10', x: -882, z: 590, hint: 'Sau bức tường hồng đất hướng đồi tây.' },
-  { id: 'pc-11', x: -315, z: -488, hint: 'Rìa thảm cỏ xanh trên sườn Đồi Cù.' },
-  { id: 'pc-12', x: -260, z: -535, hint: 'Dưới tán thông cao phía bắc Đồi Cù.' },
-  { id: 'pc-13', x: 342, z: -746, hint: 'Trước cổng hoa Vườn hoa Thành phố Đà Lạt.' },
-  { id: 'pc-14', x: 382, z: -780, hint: 'Góc bồn hoa cẩm tú cầu phía đông vườn hoa.' },
-  { id: 'pc-15', x: 1038, z: -22, hint: 'Sân trước 3 chóp mái cổ Ga Đà Lạt.' },
-  { id: 'pc-16', x: 1072, z: 12, hint: 'Cuối sân ga phía đường ray cũ.' },
-  { id: 'pc-17', x: 1118, z: -296, hint: 'Trước dãy hành lang gạch đỏ cong Cao đẳng Sư phạm.' },
-  { id: 'pc-18', x: 1152, z: -328, hint: 'Dưới bóng tháp chuông Cao đẳng Sư phạm.' },
-  { id: 'pc-19', x: 245, z: 268, hint: 'Bờ đông nam Hồ Xuân Hương dưới hàng thông.' },
-  { id: 'pc-20', x: -165, z: -265, hint: 'Bờ bắc Hồ Xuân Hương nhìn thẳng sang Lâm Viên.' },
+  { id: 'pc-09', x: -835, z: 626, hint: 'Khoảng sân gần tháp chuông Nhà thờ Con Gà.' },
+  { id: 'pc-10', x: -871, z: 654, hint: 'Sau bức tường hồng đất hướng đồi tây.' },
+  { id: 'pc-11', x: -110, z: -500, hint: 'Rìa thảm cỏ xanh trên sườn Đồi Cù.' },
+  { id: 'pc-12', x: -60, z: -555, hint: 'Dưới tán thông cao phía bắc Đồi Cù.' },
+  { id: 'pc-13', x: 422, z: -871, hint: 'Trước cổng hoa Vườn hoa Thành phố Đà Lạt.' },
+  { id: 'pc-14', x: 462, z: -905, hint: 'Góc bồn hoa cẩm tú cầu phía đông vườn hoa.' },
+  { id: 'pc-15', x: 960, z: 23, hint: 'Sân trước 3 chóp mái cổ Ga Đà Lạt.' },
+  { id: 'pc-16', x: 997.2, z: 60.2, hint: 'Cuối sân ga phía đường ray cũ.' },
+  { id: 'pc-17', x: 788, z: -339, hint: 'Trước dãy hành lang gạch đỏ cong Cao đẳng Sư phạm.' },
+  { id: 'pc-18', x: 748, z: -392, hint: 'Dưới bóng tháp chuông Cao đẳng Sư phạm.' },
+  { id: 'pc-19', x: 244, z: 272, hint: 'Bờ đông nam Hồ Xuân Hương dưới hàng thông.' },
+  { id: 'pc-20', x: -177, z: -256, hint: 'Bờ bắc Hồ Xuân Hương nhìn thẳng sang Lâm Viên.' },
 ];
 
 const CSS = `
@@ -179,21 +179,28 @@ export function createDaLatSliceOfLife({ root, heightAt, realMap, store, sound, 
   // ============================================================================
   // 1. Đạp vịt Hồ Xuân Hương — Bến bờ nam (-109, 245)
   // ============================================================================
-  const DOCK = { x: -109, z: 245 };
+  const DOCK = { x: -109, z: 257.5 }; // head of the steps, on the bank
   const dockY = heightAt ? heightAt(DOCK.x, DOCK.z) : 0;
   const woodMat = new THREE.MeshStandardMaterial({ color: '#7a5234', roughness: 0.86 });
-  const pier = new THREE.Mesh(new THREE.BoxGeometry(5.5, 0.35, 8.5), woodMat);
-  pier.position.set(DOCK.x, Math.max(0.42, dockY + 0.18), DOCK.z - 4.2);
-  group.add(pier);
+  { // steps down the bank to a low landing stage: planks on posts, rails, mooring posts; the ticket hut stands on the bank
+    const top = dockY, low = 1, run = 11, n = Math.max(4, Math.ceil((top - low) / 0.3)), put = (w, h, d, x, y, z, m = woodMat) => { const q = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); q.position.set(DOCK.x + x, y, DOCK.z + z); q.castShadow = q.receiveShadow = true; group.add(q); return q; };
+    const plank = new THREE.MeshStandardMaterial({ color: '#a88058', roughness: 0.86 }), white = new THREE.MeshStandardMaterial({ color: '#f2efe4', roughness: 0.7 }), green = new THREE.MeshStandardMaterial({ color: '#4c7f6b', roughness: 0.75 }), M = new THREE.Matrix4();
+    const many = (geo, m, list) => { const q = new THREE.InstancedMesh(geo, m, list.length); list.forEach((p, i) => q.setMatrixAt(i, M.makeTranslation(DOCK.x + p[0], p[1], DOCK.z + p[2]))); q.castShadow = q.receiveShadow = true; q.frustumCulled = false; group.add(q); };
+    many(new THREE.BoxGeometry(3, 0.12, run / n + 0.06), plank, Array.from({ length: n }, (_, i) => [0, top - (i + 1) * (top - low) / n, -(i + 0.5) * run / n]));
+    many(new THREE.BoxGeometry(5.5, 0.12, 0.44), plank, Array.from({ length: 18 }, (_, i) => [0, low, -run - 0.25 - i * 0.48])); put(5.3, 0.16, 8.6, 0, low - 0.14, -run - 4.3);
+    const L = Math.hypot(run, top - low), A = -Math.atan2(top - low, run), posts = []; for (const e of [-1, 1]) { const side = put(0.14, 0.3, L, e * 1.5, (top + low) / 2 - 0.2, -run / 2); side.rotation.x = A; const rail = put(0.1, 0.1, L, e * 1.5, (top + low) / 2 + 1, -run / 2, white); rail.rotation.x = A; for (let i = 0; i <= 5; i++) posts.push([e * 1.5, top - i * (top - low) / 5 + 0.1, -i * run / 5]); for (let i = 0; i < 5; i++) posts.push([e * 2.65, low + 0.1, -run - 0.3 - i * 2]); put(0.1, 0.1, 8.2, e * 2.65, low + 1.1, -run - 4.3, white); put(0.08, 0.08, 8.2, e * 2.65, low + 0.65, -run - 4.3, white); put(0.26, 1.4, 0.26, e * 1.5, low + 0.3, -run - 8.5); }
+    many(new THREE.BoxGeometry(0.16, 2, 0.16), white, posts);
+    const hy = heightAt(DOCK.x + 5, DOCK.z + 2.5); put(2.2, 3, 1.8, 5, hy + 0.9, 2.5, white); put(1.5, 0.9, 0.1, 5, hy + 1.55, 3.42, new THREE.MeshStandardMaterial({ color: '#3c5a66', roughness: 0.4 })); put(2.3, 0.12, 0.5, 5, hy + 1, 3.6, plank); const roof = new THREE.Mesh(new THREE.ConeGeometry(2, 1, 4).rotateY(Math.PI / 4), green); roof.position.set(DOCK.x + 5, hy + 2.9, DOCK.z + 2.5); roof.castShadow = true; group.add(roof);
+  }
 
   const dockSign = makeSignSprite('Bến đạp vịt · 30.000 đ', 'rgba(26, 78, 98, 0.9)', 4.5);
-  dockSign.position.set(DOCK.x, Math.max(2.9, dockY + 2.8), DOCK.z - 1.5);
+  dockSign.position.set(DOCK.x, dockY + 3.2, DOCK.z);
   group.add(dockSign);
 
   // Find a valid water start position just north of the dock
-  let boatStartX = DOCK.x, boatStartZ = DOCK.z - 18;
+  let boatStartX = DOCK.x, boatStartZ = DOCK.z - 34;
   if (realMap?.inLake) {
-    for (let dz = 10; dz <= 60; dz += 4) {
+    for (let dz = 32; dz <= 80; dz += 4) {
       if (realMap.inLake(DOCK.x, DOCK.z - dz)) {
         boatStartZ = DOCK.z - dz;
         break;
@@ -246,7 +253,7 @@ export function createDaLatSliceOfLife({ root, heightAt, realMap, store, sound, 
     swanBoat.rotation.y = boatState.a;
     if (me) {
       me.x = DOCK.x;
-      me.z = DOCK.z + 1.5;
+      me.z = DOCK.z + 2;
       me.y = heightAt ? heightAt(me.x, me.z) : 0;
       me.a = 0;
       me.v = 0;
@@ -296,9 +303,9 @@ export function createDaLatSliceOfLife({ root, heightAt, realMap, store, sound, 
   }
 
   // ============================================================================
-  // 2. Chợ đêm Âm Phủ (18:00–23:00) quanh Chợ Đà Lạt (-839, -100)
+  // 2. Chợ đêm Âm Phủ (18:00–23:00) trên phố đi bộ Nguyễn Thị Minh Khai
   // ============================================================================
-  const MARKET = { x: -839, z: -100 };
+  const MARKET = { x: -914, z: 38 };
   const nightMarketGroup = new THREE.Group();
   nightMarketGroup.name = 'cho-dem-am-phu';
   group.add(nightMarketGroup);
@@ -388,9 +395,9 @@ export function createDaLatSliceOfLife({ root, heightAt, realMap, store, sound, 
   let nightMarketOpen = false;
 
   // ============================================================================
-  // 3. Đêm nhạc Acoustic Lâm Viên — Sân khấu gỗ + đèn dây tại (28, 336)
+  // 3. Đêm nhạc Acoustic Lâm Viên — Sân khấu gỗ + đèn dây ở Lâm Viên
   // ============================================================================
-  const STAGE = { x: 28, z: 336 };
+  const STAGE = { x: -61, z: 365 };
   const stageY = heightAt ? heightAt(STAGE.x, STAGE.z) : 0;
   const stageGroup = new THREE.Group();
   stageGroup.name = 'acoustic-lam-vien';

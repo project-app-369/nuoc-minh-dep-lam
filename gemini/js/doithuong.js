@@ -22,7 +22,7 @@ const SPOTS = [
   // Bán vé số dạo (em bé, cụ già, người khuyết tật đi xe lăn)
   { id: 'veso-be-truoc', kind: 'veso', who: 'be', n: 'Em bé bán vé số Bãi Trước', x: -46, z: 112, a: -1.2 },
   { id: 'veso-gia-sau', kind: 'veso', who: 'gia', n: 'Cụ già bán vé số Thùy Vân', x: 2456, z: -102, a: .85 },
-  { id: 'veso-xe-cho', kind: 'veso', who: 'xe', n: 'Cô chú bán vé số (xe lăn) gần Chợ', x: 1152, z: -338, a: .3 },
+  { id: 'veso-xe-cho', kind: 'veso', who: 'xe', n: 'Cô chú bán vé số (xe lăn) gần Chợ', x: 1152, z: -341, a: -2.78 },
   { id: 'veso-gia-np', kind: 'veso', who: 'gia', n: 'Cụ già bán vé số Mũi Nghinh Phong', x: 1172, z: 2212, a: .2 },
 ];
 

@@ -29,8 +29,17 @@ function pointInPoly(x, z, pts) {
   return inside;
 }
 
-export function loadSharedTex(path, rx = 1, ry = 1) {
-  const t = new THREE.TextureLoader().load(path);
+// The shared detail pictures are mid grey (made for Vung Tau's shader). Used as a plain colour map they would darken every wall to a fifth, so `bright` lifts them to near white first.
+export function loadSharedTex(path, rx = 1, ry = 1, bright = 0) {
+  const t = new THREE.TextureLoader().load(path, t => {
+    if (!bright) return;
+    const im = t.image, c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
+    const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+    const d = g.getImageData(0, 0, c.width, c.height), q = d.data;
+    const M = [0, 0, 0]; for (let i = 0; i < q.length; i += 4) for (let k = 0; k < 3; k++) M[k] += q[i + k] * 4 / q.length;
+    for (let i = 0; i < q.length; i += 4) for (let k = 0; k < 3; k++) q[i + k] = Math.min(255, Math.max(0, bright + (q[i + k] - M[k]) * 0.85));
+    g.putImageData(d, 0, 0); t.image = c; t.needsUpdate = true;
+  });
   t.colorSpace = THREE.SRGBColorSpace;
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.repeat.set(rx, ry);
@@ -110,6 +119,7 @@ export class LocalityWorld {
     this.roadGrid = new Map();
     this.mainRoadKinds = new Set(['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'residential', 'unclassified', 'living_street', 'pedestrian']);
 
+    this._prepare?.(opts);
     const { x0, x1, z0, z1 } = this.meta;
     this.x0 = x0; this.z0 = z0; this.x1 = x1; this.z1 = z1;
     this.bounds = { x0, x1, z0, z1 };
@@ -164,9 +174,9 @@ export class LocalityWorld {
     }
 
     this.texAsphalt = loadSharedTex('./tex/streets/asphalt.webp', 1, 1);
-    this.texGrass = loadSharedTex('./tex/streets/grass.webp', 24, 24);
-    this.texPlaster = loadSharedTex('./tex/buildings/plaster.webp', 2, 2);
-    this.texRoofTile = loadSharedTex('./tex/buildings/roof_tile.webp', 3, 2);
+    this.texGrass = loadSharedTex('./tex/streets/grass.webp', 24, 24, 226);
+    this.texPlaster = loadSharedTex('./tex/buildings/plaster.webp', 2, 2, 232);
+    this.texRoofTile = loadSharedTex('./tex/buildings/roof_tile.webp', 3, 2, 222);
     this.texRoadLine = this._makeRoadTex();
     this.texFacade = this._makeFacadeTex();
     this.waterMat = new THREE.MeshStandardMaterial({
@@ -639,7 +649,7 @@ export class LocalityWorld {
       shape.closePath();
       const g = new THREE.ShapeGeometry(shape);
       g.rotateX(-Math.PI / 2);
-      const wy = w.n === this.mainWaterName ? 0.3 : Math.max(0.2, this.raw(w.p[0], w.p[1]) + 0.15);
+      const wy = w.y !== undefined ? w.y : w.n === this.mainWaterName ? 0.3 : Math.max(0.2, this.raw(w.p[0], w.p[1]) + 0.15);
       const mesh = new THREE.Mesh(g, this.waterMat);
       mesh.position.y = wy;
       mesh.receiveShadow = true;
@@ -1050,7 +1060,7 @@ export class LocalityWorld {
 
   _ensureMapBase() {
     if (this._mapBase) return this._mapBase;
-    const S = 12;
+    const S = this._mapTint ? 25 : 12;
     const { x0, x1, z0, z1 } = this.bounds;
     const w = Math.max(16, Math.round((x1 - x0) / S));
     const h = Math.max(16, Math.round((z1 - z0) / S));
@@ -1094,6 +1104,7 @@ export class LocalityWorld {
           const u = (t - 0.68) / 0.32;
           r = mix(246, 152, u); g = mix(232, 184, u); b = mix(192, 124, u);
         }
+        if (this._mapTint) [r, g, b] = this._mapTint(wx, wz, [r, g, b]);
         const o = (j * w + i) * 4;
         D[o] = clamp(r + shade, 0, 255);
         D[o + 1] = clamp(g + shade, 0, 255);
@@ -1105,7 +1116,7 @@ export class LocalityWorld {
     // Green areas (parks, woods, golf courses)
     q.globalAlpha = 0.72;
     const GREEN = { park: '#b9d08b', wood: '#9dbf73', water: '#7fb9c4', wetland: '#a9c9a4', golf_course: '#c0d894', cemetery: '#cdd3b0', grass: '#c6d69a', scrub: '#b6cb8c', field: '#d4d9a6' };
-    for (const gr of this.green) {
+    for (const gr of this._mapTint ? [] : this.green) {
       if (!gr.p || gr.p.length < 6) continue;
       q.beginPath();
       for (let i = 0; i < gr.p.length; i += 2) q[i ? 'lineTo' : 'moveTo']((gr.p[i] - x0) / S, (gr.p[i + 1] - z0) / S);

@@ -1,6 +1,6 @@
 // Da Lat signature experiences (Stage 4):
 // 1. Horse-drawn tourist carriage (xe ngựa) looping along Tran Quoc Toan lakeside road (25.000 đ/ride).
-// 2. Vintage steam train coach seating at Ga Da Lat (1056, -11) with whistle trigger.
+// 2. Vintage steam train coach seating at Ga Da Lat (978, 33) with whistle trigger.
 // 3. 3D 05:00 Cloud-Hunting Scenic Mode (Đồi Đa Phú / Đồi Thiên Phúc Đức / Đồi chè Cầu Đất)
 //    with drifting cloud sea, sunrise tint, photo scoring (+25.000 đ) & quest hook.
 import { carried } from './core/camera.js';
@@ -119,7 +119,7 @@ export function createDaLatExperiences({ root, heightAt, realMap, profile, store
   }
   carts.forEach(place);
 
-  // ---------- 2. Vintage Train Coach Seat at Ga Da Lat (1056, -11) ----------
+  // ---------- 2. Vintage Train Coach Seat at Ga Da Lat (978, 33) ----------
   let onTrain = false;
   let trainSavedPos = null;
   function boardTrain() {
@@ -234,8 +234,8 @@ export function createDaLatExperiences({ root, heightAt, realMap, profile, store
     cloudMode = true;
     setHour?.(6.2);
     cloudGroup.visible = true;
-    const baseH = Math.max(68, heightAt(-327, -509) + 52);
-    cloudGroup.position.set(-327, baseH, -509);
+    const baseH = Math.max(68, heightAt(-96, -539) + 52);
+    cloudGroup.position.set(-96, baseH, -539);
     renderCloudUI();
     cloudUi.hidden = false;
     const sp = cloudSpots[cloudSpotIdx];
@@ -324,9 +324,9 @@ export function createDaLatExperiences({ root, heightAt, realMap, profile, store
       return true;
     }
     if (onTrain) {
-      const y = heightAt(1056, -11); // from across the track: engine and coach, the three gables behind
-      camera.position.set(1020, y + 4.4, -9 + Math.sin(animT * 0.14) * 9);
-      camera.lookAt(1044, y + 5.8, -12 + Math.sin(animT * 0.14) * 3);
+      const u = Math.sin(animT * 0.14) * 9, y = heightAt(978, 33); // from across the track: engine and coach, the three gables behind
+      camera.position.set(1010 + u * 0.54, y + 4.4, 12.5 + u * 0.84);
+      camera.lookAt(990.5 + u * 0.18, y + 5.4, 25 + u * 0.28);
       return true;
     }
     if (riding && cam) { // behind the carriage, and the player may still look around
@@ -349,7 +349,7 @@ export function createDaLatExperiences({ root, heightAt, realMap, profile, store
         action: () => boardCarriage(c),
       })),
       {
-        id: 'ga-train-seat', x: 1056, z: -11, r: 15,
+        id: 'ga-train-seat', x: 992, z: 24, r: 15,
         label: 'Lên toa tàu cổ Ga Đà Lạt',
         action: boardTrain,
       },

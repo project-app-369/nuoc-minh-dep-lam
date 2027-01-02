@@ -25,7 +25,7 @@ export const DALAT_QUESTS = [
     tag: 'Khám phá, tính giờ',
     summary: 'Dạo một vòng Hồ Xuân Hương qua Thủy Tạ và bến bờ nam đón làn sương sớm cao nguyên.',
     reward: 80000,
-    guide: { x: -512, z: 66, n: 'Thủy Tạ — Hồ Xuân Hương', sub: 'Bờ tây Hồ Xuân Hương' },
+    guide: { x: -371, z: 234, n: 'Thủy Tạ — Hồ Xuân Hương', sub: 'Bờ tây Hồ Xuân Hương' },
     objectives: [
       { event: 'visit_landmark', match: { id: 'thuy-ta' }, target: 1, label: 'Ghé Thủy Tạ ven bờ tây Hồ Xuân Hương' },
       { event: 'visit_landmark', match: { id: 'ho-xuan-huong' }, target: 1, label: 'Ghé bến bờ nam Hồ Xuân Hương' },
@@ -38,7 +38,7 @@ export const DALAT_QUESTS = [
     tag: 'Ngủ dậy, săn mây',
     summary: 'Chọn điểm đón sáng săn mây 05:00 (Đồi Đa Phú / Thiên Phúc Đức / Cầu Đất) để ngắm biển mây bình minh.',
     reward: 100000,
-    guide: { x: -327, z: -509, n: 'Đồi Cù & Điểm săn mây', sub: 'Mở mục Săn mây trong ngăn kéo' },
+    guide: { x: -96, z: -539, n: 'Đồi Cù & Điểm săn mây', sub: 'Mở mục Săn mây trong ngăn kéo' },
     objectives: [
       { event: 'sky_spot', target: 1, label: 'Chọn điểm đón sáng săn mây 05:00' },
     ],
@@ -50,7 +50,7 @@ export const DALAT_QUESTS = [
     tag: 'Du lịch, trải nghiệm',
     summary: 'Ghé thăm Ga Đà Lạt với 3 chóp mái Art Deco nổi tiếng và đóng dấu hộ chiếu tuyến tàu cổ.',
     reward: 110000,
-    guide: { x: 1056, z: -11, n: 'Ga Đà Lạt', sub: 'Nhà ga 3 chóp mái cổ kính' },
+    guide: { x: 956, z: 46, n: 'Ga Đà Lạt', sub: 'Nhà ga 3 chóp mái cổ kính' },
     objectives: [
       { event: 'visit_landmark', match: { id: 'ga-da-lat' }, target: 1, label: 'Tới tham quan và đóng dấu tại Ga Đà Lạt' },
     ],
@@ -62,7 +62,7 @@ export const DALAT_QUESTS = [
     tag: 'Khám phá, ngắm cảnh',
     summary: 'Trải nghiệm ngắm cảnh từ mặt nước Hồ Xuân Hương bằng thuyền thiên nga và nhìn về đồi thông phía nam.',
     reward: 120000,
-    guide: { x: -109, z: 245, n: 'Bến đạp vịt Hồ Xuân Hương', sub: 'Thuê thuyền thiên nga ngắm cảnh' },
+    guide: { x: -109, z: 259, n: 'Bến đạp vịt Hồ Xuân Hương', sub: 'Thuê thuyền thiên nga ngắm cảnh' },
     objectives: [
       { event: 'boat_ride', target: 1, label: 'Thuê thuyền thiên nga đạp vịt trên Hồ Xuân Hương' },
     ],
@@ -74,7 +74,7 @@ export const DALAT_QUESTS = [
     tag: 'Thu thập, giao hàng',
     summary: 'Mua hộp dâu tây Đà Lạt tươi rồi mang tới khu vực Chợ Đà Lạt – Chợ đêm Âm Phủ.',
     reward: 130000,
-    guide: { x: -839, z: -100, n: 'Chợ Đà Lạt & Chợ đêm Âm Phủ', sub: 'Khu Hòa Bình' },
+    guide: { x: -931, z: -113, n: 'Chợ Đà Lạt & Chợ đêm Âm Phủ', sub: 'Khu Hòa Bình' },
     objectives: [
       { event: 'buy_vendor', target: 1, label: 'Mua dâu tây hoặc đặc sản tại gánh hàng rong' },
       { event: 'visit_landmark', match: { id: 'cho-da-lat' }, target: 1, label: 'Mang tới Chợ Đà Lạt / Chợ đêm Âm Phủ' },
@@ -87,7 +87,7 @@ export const DALAT_QUESTS = [
     tag: 'Lái xe đường đèo',
     summary: 'Lái xe giữ làn an toàn qua trục đồi tây Nhà thờ Con Gà hướng cửa ngõ Đèo Prenn.',
     reward: 140000,
-    guide: { x: -860, z: 575, n: 'Nhà thờ Con Gà — Trục hướng Đèo Prenn', sub: 'Đồi tây trung tâm' },
+    guide: { x: -855, z: 597, n: 'Nhà thờ Con Gà — Trục hướng Đèo Prenn', sub: 'Đồi tây trung tâm' },
     objectives: [
       { event: 'visit_landmark', match: { id: 'nha-tho-con-ga' }, target: 1, label: 'Chạy qua Nhà thờ Con Gà trên trục đồi tây' },
     ],
@@ -99,7 +99,7 @@ export const DALAT_QUESTS = [
     tag: 'Đối thoại, chụp ảnh',
     summary: 'Tìm gặp hai chú cún bông Alaska & Samoyed tại Quảng trường Lâm Viên và chụp ảnh kỷ niệm.',
     reward: 90000,
-    guide: { x: 11, z: 324, n: 'Góc chụp hình với cún', sub: 'Quảng trường Lâm Viên' },
+    guide: { x: -78, z: 353, n: 'Góc chụp hình với cún', sub: 'Quảng trường Lâm Viên' },
     objectives: [
       { event: 'take_dog_photo', target: 1, label: 'Chụp hình cùng cún Alaska & Samoyed tại Lâm Viên' },
     ],
@@ -111,7 +111,7 @@ export const DALAT_QUESTS = [
     tag: 'Chụp ảnh, sưu tầm',
     summary: 'Ghé Vườn hoa Thành phố và Đồi Cù để chiêm ngưỡng sắc hoa 4 mùa của cao nguyên Đà Lạt.',
     reward: 150000,
-    guide: { x: 359, z: -763, n: 'Vườn hoa TP Đà Lạt', sub: 'Cổng hoa & vườn cẩm tú cầu' },
+    guide: { x: 456, z: -888, n: 'Vườn hoa TP Đà Lạt', sub: 'Cổng hoa & vườn cẩm tú cầu' },
     objectives: [
       { event: 'visit_landmark', match: { id: 'vuon-hoa-tp' }, target: 1, label: 'Tham quan Vườn hoa Thành phố Đà Lạt' },
       { event: 'visit_landmark', match: { id: 'doi-cu' }, target: 1, label: 'Ngắm cảnh hoa & rừng thông tại Đồi Cù' },
@@ -124,7 +124,7 @@ export const DALAT_QUESTS = [
     tag: 'Thám hiểm ngoại ô',
     summary: 'Khám phá rừng thông phía đông Cao đẳng Sư phạm và sưu tầm ít nhất 1 Quả thông vàng Đà Lạt.',
     reward: 160000,
-    guide: { x: 1133, z: -310, n: 'Cao đẳng Sư phạm Đà Lạt', sub: 'Dãy nhà gạch đỏ giữa rừng thông' },
+    guide: { x: 800, z: -378, n: 'Cao đẳng Sư phạm Đà Lạt', sub: 'Dãy nhà gạch đỏ giữa rừng thông' },
     objectives: [
       { event: 'visit_landmark', match: { id: 'su-pham' }, target: 1, label: 'Ghé Cao đẳng Sư phạm Đà Lạt' },
       { event: 'pinecone_find', target: 1, label: 'Nhặt 1 Quả thông vàng trên đường dạo bộ' },
@@ -137,7 +137,7 @@ export const DALAT_QUESTS = [
     tag: 'Kết nối, sự kiện',
     summary: 'Ghé góc sân khấu gỗ Quảng trường Lâm Viên nghe nhạc Acoustic hoặc giao lưu cùng nhân vật đặc biệt.',
     reward: 130000,
-    guide: { x: 28, z: 336, n: 'Sân khấu Acoustic Lâm Viên', sub: 'Quảng trường Lâm Viên' },
+    guide: { x: -61, z: 365, n: 'Sân khấu Acoustic Lâm Viên', sub: 'Quảng trường Lâm Viên' },
     objectives: [
       { event: 'acoustic_listen', altEvents: ['star_meet'], target: 1, label: 'Ngồi nghe nhạc Acoustic Lâm Viên (hoặc gặp 1 nhân vật đặc biệt)' },
     ],
@@ -149,7 +149,7 @@ export const DALAT_QUESTS = [
     tag: 'Kết truyện',
     summary: 'Hành trình trọn vẹn tại Đà Lạt: gặp một nhân vật nổi tiếng phố núi, chọn điểm săn mây và đạp vịt trên Hồ Xuân Hương.',
     reward: 250000,
-    guide: { x: 11, z: 321, n: 'Trung tâm Quảng trường Lâm Viên', sub: 'Hành trình kết truyện Đà Lạt' },
+    guide: { x: -78, z: 335, n: 'Trung tâm Quảng trường Lâm Viên', sub: 'Hành trình kết truyện Đà Lạt' },
     objectives: [
       { event: 'star_meet', target: 1, label: 'Giao lưu với 1 nhân vật nổi tiếng ghé Đà Lạt' },
       { event: 'sky_spot', target: 1, label: 'Chọn điểm đón sáng săn mây 05:00' },

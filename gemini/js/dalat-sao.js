@@ -20,7 +20,7 @@ export const DALAT_STARS = [
   // ---------- Nhóm 1: Thường gặp (5) ----------
   {
     id: 'be-dau-rung', num: 1, name: 'Bé Dâu Rừng', role: 'Reviewer ăn vặt chợ đêm',
-    rarity: 'thuong', place: 'Chợ Đà Lạt', x: -835, z: -92, a: 0.4, h0: 18, h1: 22,
+    rarity: 'thuong', place: 'Chợ Đà Lạt', x: -919, z: -134, a: 0.4, h0: 18, h1: 22,
     rumor: 'Người đi chợ đêm kháo nhau có cô bạn cầm sổ tay hay đứng gần khu bánh tráng nướng Chợ Đà Lạt lúc tối.',
     quote: 'Trời se lạnh mà cắn miếng bánh tráng nướng giòn rụm thì hết sẩy!',
     gift: 'Cài tóc quả dâu', gameType: 'quiz', gameName: 'Đoán đúng topping bánh tráng nướng',
@@ -31,7 +31,7 @@ export const DALAT_STARS = [
   },
   {
     id: 'anh-ba-guitar', num: 2, name: 'Anh Ba Guitar', role: 'Nhạc sĩ acoustic đường phố',
-    rarity: 'thuong', place: 'Quảng trường Lâm Viên', x: 24, z: 332, a: -2.6, h0: 17, h1: 21,
+    rarity: 'thuong', place: 'Quảng trường Lâm Viên', x: -65, z: 361, a: -2.6, h0: 17, h1: 21,
     rumor: 'Chiều muộn ở Quảng trường Lâm Viên thường nghe tiếng đàn thùng ấm áp vọng từ góc sân khấu gỗ.',
     quote: 'Giữa sương Đà Lạt, chỉ cần ba hợp âm mộc là ai cũng thành người quen.',
     gift: 'Đàn ukulele mini đeo lưng', gameType: 'rhythm', gameName: 'Vỗ tay giữ nhịp 3 đoạn nhạc',
@@ -39,7 +39,7 @@ export const DALAT_STARS = [
   },
   {
     id: 'suong-mai-lens', num: 3, name: 'Sương Mai Lens', role: 'Nhiếp ảnh gia ảnh phim',
-    rarity: 'thuong', place: 'Thủy Tạ / Bờ hồ Xuân Hương', x: -508, z: 72, a: 1.4, h0: 5, h1: 8,
+    rarity: 'thuong', place: 'Thủy Tạ / Bờ hồ Xuân Hương', x: -371, z: 234, a: 1.4, h0: 5, h1: 8,
     rumor: 'Sáng sớm mặt hồ còn bảng lảng sương, có người mang máy phim cổ đứng canh nắng ở mỏm Thủy Tạ.',
     quote: 'Sương mặt hồ chỉ đẹp nhất trong mười lăm phút đầu khi nắng vừa chạm nước.',
     gift: 'Máy ảnh film cổ đeo cổ', gameType: 'quiz', gameName: 'Chọn góc lấy nét mặt hồ đúng sương',
@@ -50,7 +50,7 @@ export const DALAT_STARS = [
   },
   {
     id: 'ut-ca-phe-phin', num: 4, name: 'Út Cà Phê Phin', role: 'Chủ tiệm rang xay vui tính',
-    rarity: 'thuong', place: 'Khu Hòa Bình', x: -782, z: -26, a: 0.8, h0: 7, h1: 11,
+    rarity: 'thuong', place: 'Khu Hòa Bình', x: -781, z: -25, a: 0.8, h0: 7, h1: 11,
     rumor: 'Sáng ở Khu Hòa Bình thoang thoảng mùi cà phê mới rang, nghe đâu Út hay pha mời khách dạo phố.',
     quote: 'Cà phê phố núi phải đợi từng giọt rơi chậm như nhịp sống Đà Lạt vậy đó.',
     gift: 'Ly giữ nhiệt gốm nâu', gameType: 'quiz', gameName: 'Canh đúng độ nhiệt pha phin',
@@ -61,7 +61,7 @@ export const DALAT_STARS = [
   },
   {
     id: 'cau-bay-xe-ngua', num: 5, name: 'Cậu Bảy Xe Ngựa', role: 'Người kể chuyện phố núi',
-    rarity: 'thuong', place: 'Đường Trần Quốc Toản', x: -135, z: 238, a: 2.8, h0: 9, h1: 15,
+    rarity: 'thuong', place: 'Đường Trần Quốc Toản', x: -123, z: 262, a: 2.8, h0: 9, h1: 15,
     rumor: 'Dọc đường Trần Quốc Toản gần bến hồ, có người đội mũ nỉ hay kể chuyện xưa về những con dốc Đà Lạt.',
     quote: 'Đà Lạt lạ lắm, đi loanh quanh con dốc nào rồi cũng quay về thấy mặt Hồ Xuân Hương.',
     gift: 'Mũ cao bồi nỉ nâu', gameType: 'quiz', gameName: 'Đố vui tên dốc và tên đường Đà Lạt',
@@ -74,7 +74,7 @@ export const DALAT_STARS = [
   // ---------- Nhóm 2: Thỉnh thoảng (5) ----------
   {
     id: 'ky-su-dinh', num: 6, name: 'Kỹ sư Đinh Tàu Cổ', role: 'Người sưu tầm đầu máy hơi nước',
-    rarity: 'thinh', place: 'Ga Đà Lạt', x: 1048, z: -6, a: -1.5, h0: 8, h1: 12,
+    rarity: 'thinh', place: 'Ga Đà Lạt', x: 969, z: 43, a: -1.5, h0: 8, h1: 12,
     rumor: 'Buổi sáng có người mặc áo khoác kỹ sư hay đứng ngắm 3 chóp mái cổ ở sân Ga Đà Lạt.',
     quote: 'Ba chóp mái nhà ga này gợi dáng đỉnh LangBiang, nhìn gần mới thấy nét Art Deco tinh tế.',
     gift: 'Mũ trưởng tàu cổ', gameType: 'rhythm', gameName: 'Kéo còi tàu đúng nhịp 3 hồi',
@@ -82,7 +82,7 @@ export const DALAT_STARS = [
   },
   {
     id: 'chi-tu-dan-len', num: 7, name: 'Chị Tư Đan Len', role: 'Nghệ nhân đan móc chợ đêm',
-    rarity: 'thinh', place: 'Phố bậc thang Chợ Đà Lạt', x: -824, z: -84, a: 0.2, h0: 18, h1: 22,
+    rarity: 'thinh', place: 'Phố bậc thang Chợ Đà Lạt', x: -916, z: -134, a: 0.2, h0: 18, h1: 22,
     rumor: 'Tối trời se lạnh, gần bậc thang Chợ Đà Lạt có chị nghệ nhân vừa đan áo len vừa trò chuyện với du khách.',
     quote: 'Mỗi mũi len đều tay sẽ giữ ấm trọn mùa sương cao nguyên.',
     gift: 'Nón len quả bông 2 màu', gameType: 'quiz', gameName: 'Ghép đúng mảng màu len ấm',
@@ -93,7 +93,7 @@ export const DALAT_STARS = [
   },
   {
     id: 'may-trang-vlog', num: 8, name: 'Mây Trắng Vlogger', role: 'Vlogger cắm trại săn mây',
-    rarity: 'thinh', place: 'Đồi Cù / Điểm ngắm mây', x: -322, z: -498, a: 0.1, h0: 5, h1: 7,
+    rarity: 'thinh', place: 'Đồi Cù / Điểm ngắm mây', x: -115, z: -501, a: 0.1, h0: 5, h1: 7,
     rumor: 'Rạng sáng có người dựng chân máy trên sườn Đồi Cù chờ biển sương tan dưới thung lũng.',
     quote: 'Chịu khó dậy lúc năm giờ sáng, cao nguyên sẽ thưởng cho bạn cả một biển mây trắng.',
     gift: 'Đèn lồng cắm trại mini', gameType: 'quiz', gameName: 'Chọn hướng gió dựng lều',
@@ -104,7 +104,7 @@ export const DALAT_STARS = [
   },
   {
     id: 'hoa-si-bich-hoa', num: 9, name: 'Họa sĩ Bích Họa', role: 'Họa sĩ vẽ màu nước phố cổ',
-    rarity: 'thinh', place: 'Nhà thờ Con Gà', x: -854, z: 568, a: 0.9, h0: 14, h1: 17,
+    rarity: 'thinh', place: 'Nhà thờ Con Gà', x: -841, z: 628, a: 0.9, h0: 14, h1: 17,
     rumor: 'Đầu giờ chiều nắng xiên nhẹ, có người đặt giá vẽ màu nước trước tháp chuông Nhà thờ Con Gà.',
     quote: 'Nắng chiều Đà Lạt làm bức tường hồng đất của nhà thờ ấm lên như tranh cũ.',
     gift: 'Bảng màu vẽ đeo hông', gameType: 'quiz', gameName: 'Pha đúng tông màu hồng đất và xanh thông',
@@ -115,7 +115,7 @@ export const DALAT_STARS = [
   },
   {
     id: 'nhim-cun-bong', num: 10, name: 'Nhím Cún Bông', role: 'Huấn luyện viên cún Alaska',
-    rarity: 'thinh', place: 'Quảng trường Lâm Viên', x: 18, z: 318, a: -2.9, h0: 16, h1: 20,
+    rarity: 'thinh', place: 'Quảng trường Lâm Viên', x: -71, z: 347, a: -2.9, h0: 16, h1: 20,
     rumor: 'Cuối chiều bên Nụ hoa Atiso hay có bạn trẻ chơi đùa cùng hai bé cún lông xù rất ngoan.',
     quote: 'Tụi nhỏ khoái trời mát lắm, chỉ cần khen nhẹ là vẫy đuôi chạy vòng vòng ngay.',
     gift: 'Ba lô hình dấu chân cún', gameType: 'rhythm', gameName: 'Ra hiệu cho cún bắt tay đúng nhịp',
@@ -125,7 +125,7 @@ export const DALAT_STARS = [
   // ---------- Nhóm 3: Hiếm (4) ----------
   {
     id: 'thay-khoi', num: 11, name: 'Thầy Khôi Thực Vật', role: 'Nhà nghiên cứu hoa ôn đới',
-    rarity: 'hiem', place: 'Vườn hoa TP Đà Lạt', x: 356, z: -754, a: 3.0, h0: 7, h1: 10,
+    rarity: 'hiem', place: 'Vườn hoa TP Đà Lạt', x: 436, z: -879, a: 3.0, h0: 7, h1: 10,
     rumor: 'Sáng sớm trong Vườn hoa Thành phố thỉnh thoảng thấy vị thầy mang sổ ghi chép quan sát cẩm tú cầu.',
     quote: 'Mỗi mùa ở Đà Lạt lại khoác lên phố một bảng màu hoa khác nhau.',
     gift: 'Kính lúp đồng cổ', gameType: 'quiz', gameName: 'Nhận diện 3 loài hoa đặc trưng Đà Lạt',
@@ -137,7 +137,7 @@ export const DALAT_STARS = [
   },
   {
     id: 'nang-tho-phuong-tim', num: 12, name: 'Nàng Thơ Phượng Tím', role: 'Ca sĩ indie giọng trầm',
-    rarity: 'hiem', place: 'Cao đẳng Sư phạm Đà Lạt', x: 1124, z: -302, a: -2.1, h0: 15, h1: 18,
+    rarity: 'hiem', place: 'Cao đẳng Sư phạm Đà Lạt', x: 789, z: -342, a: -2.1, h0: 15, h1: 18,
     rumor: 'Chiều muộn bên dãy nhà gạch đỏ cong của Cao đẳng Sư phạm đôi khi vang lên giai điệu indie dịu nhẹ.',
     quote: 'Dãy hành lang gạch đỏ cong này lúc nắng chiều đổ bóng đẹp như một bản ballad.',
     gift: 'Mũ nồi tím nhạt', gameType: 'quiz', gameName: 'Hoàn thành câu hát gieo vần',
@@ -184,7 +184,7 @@ export const DALAT_STARS = [
   },
   {
     id: 'thu-linh-jeep', num: 16, name: 'Thủ lĩnh Jeep Suối Vàng', role: 'Người dẫn đoàn khám phá rừng',
-    rarity: 'rat', place: 'Hành lang Tây Bắc / Hướng Làng Cù Lần', x: -1540, z: -860, a: 1.1, h0: 10, h1: 15,
+    rarity: 'rat', place: 'Hành lang Tây Bắc / Hướng Làng Cù Lần', x: -1543, z: -860, a: 1.1, h0: 10, h1: 15,
     rumor: 'Giữa trưa ở cửa ngõ tây bắc hướng đi Suối Vàng – Làng Cù Lần đôi khi gặp người dẫn đoàn dã ngoại rất am hiểu rừng thông.',
     quote: 'Vào rừng thông cứ đi chậm lại, nghe tiếng suối và giữ sạch từng bước chân.',
     gift: 'La bàn đồng rừng thông', gameType: 'quiz', gameName: 'Chọn lộ trình vượt suối an toàn',
@@ -195,7 +195,7 @@ export const DALAT_STARS = [
   },
   {
     id: 'cu-dao-duc-chuong', num: 17, name: 'Cụ Đạo Đúc Chuông', role: 'Nghệ nhân âm thanh cao nguyên',
-    rarity: 'rat', place: 'Đồi Thông Phía Nam / Hướng Tuyền Lâm', x: -960, z: 1240, a: 0.3, h0: 6, h1: 9,
+    rarity: 'rat', place: 'Đồi Thông Phía Nam / Hướng Tuyền Lâm', x: -959, z: 1237, a: 0.3, h0: 6, h1: 9,
     rumor: 'Sáng sớm phía nam hướng đi Thiền viện Trúc Lâm – Tuyền Lâm thỉnh thoảng có cụ nghệ nhân dừng chân lắng nghe gió thông.',
     quote: 'Tiếng chuông hay không phải tiếng vang to nhất, mà là tiếng ngân dài làm lòng người lắng lại.',
     gift: 'Chuông gió gỗ thông', gameType: 'rhythm', gameName: 'Cảm nhận 4 nhịp ngân chuông cao nguyên',
@@ -216,7 +216,7 @@ export const DALAT_STARS = [
   // ---------- Nhóm 5: Huyền thoại (2) ----------
   {
     id: 'nhac-truong-rung-thong', num: 19, name: 'Nhạc trưởng Rừng Thông', role: 'Nghệ sĩ violin biểu diễn giữa sương',
-    rarity: 'huyen', place: 'Đồi Thông Bắc / Hướng Thiên Phúc Đức', x: -460, z: -1180, a: 0.2, h0: 5, h1: 6,
+    rarity: 'huyen', place: 'Đồi Thông Bắc / Hướng Thiên Phúc Đức', x: -463, z: -1185, a: 0.2, h0: 5, h1: 6,
     rumor: 'Rất hiếm khi vào bình minh sương dày phía bắc thành phố, người ta nghe tiếng violin vang lên giữa đồi thông.',
     quote: 'Giữa biển mây sớm, rừng thông chính là khán phòng đẹp nhất.',
     gift: 'Hộp đàn violin cổ đeo lưng', gameType: 'rhythm', gameName: 'Bắt nhịp 5 nốt đàn trong biển mây',

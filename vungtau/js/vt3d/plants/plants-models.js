@@ -326,7 +326,7 @@ export const TREES = {
     limb: (t, s) => ({ at: .85 + t * .15, a: t * 7 * .7854 + s() * .3, up: .62 + (s() - .5) * .3, len: 4.9 + s(), pull: V(0, -1, 0), bend: .5, girth: .15 }),
     leaf: { name: 'phuong', n: 5, size: 1.55, spread: .75, flat: .8, droop: .35, tint: vary([.38, .49, 1]), farN: 1, farSize: 1.8 }, shade: { own: .45, hub: .25, whole: .5, up: .75, dark: .5 },
     more: (b, r, lod, hubs) => hubs.forEach(([h], i) => {  // scarlet flowers sit on top of the crown
-      if (lod || r() < .88) return;
+      if (r() < (lod ? .6 : .88)) return;
       for (let k = 0; k < (lod ? 1 : 4); k++) { const a = r() * 6.28, s = (lod ? .95 : .55) * (.7 + r() * .6), d = dir(a, .5 + r() * .7), p = h.clone().add(V((r() - .5) * 1.1, .28 + r() * .2, (r() - .5) * 1.1)).addScaledVector(d, -s / 2); b.card(p, d, V(-sin(a), 0, cos(a)), s, s, 'giay', { tint: [1.65, .72, .1], hub: h, segs: 1, phase: r() }); }
     }) }),
   su: lod => grow(lod, 61, { street: true, trunk: 2.6, girth: .2, tip: .85, bark: SMOOTH, wood: [1.05, 1, .95], limbs: 10, subs: 6, subFrom: .3, subLen: .42, subUp: .4, crook: .26, top: 2,

@@ -23,6 +23,7 @@ import { Smooth } from '../muot.js';
 import { reach } from '../chat.js';
 import { attachColdWear } from '../coldwear.js';
 import { LocalityWorld } from './locality-world.js';
+import { WideWorld } from './locality-wide.js';
 import { VietnameseEverydayLife, VietnameseStreetLife } from './vn-life.js';
 import { VenueManager } from './vn-venues.js';
 import { ExpressionSystem } from './vn-expressions.js';
@@ -88,12 +89,14 @@ export async function runLocality(env, plugin) {
   show(`Tải bản đồ ${cityName}`, 0.08);
   const res = await fetch(P.dataUrl);
   if (!res.ok) throw new Error(`${P.dataUrl} HTTP ${res.status}`);
-  const mapData = await res.json();
+  const grab = async (u, as) => { const q = await fetch(u); if (!q.ok) throw new Error(`${u} HTTP ${q.status}`); return q[as](); };
+  const [mapData, wide, houses] = await Promise.all([res.json(), P.wideUrl ? grab(P.wideUrl, 'json') : null, P.houseUrl ? grab(P.houseUrl, 'arrayBuffer') : null]);
 
   show(`Dựng địa hình, đường phố và nhà cửa ${cityName}`, 0.30);
   await wait(0);
 
-  const W = G.world = new LocalityWorld(mapData, {
+  const W = G.world = new (wide ? WideWorld : LocalityWorld)(mapData, {
+    wide, houses,
     profile: P,
     clearZones: plugin.clearZones || [],
     mainWaterName: plugin.mainWaterName || '',
@@ -133,6 +136,7 @@ export async function runLocality(env, plugin) {
   const safeSp = W.findSafeSpot(me.x, me.z, 0.75);
   me.x = safeSp.x; me.z = safeSp.z;
   me.y = W.height(me.x, me.z);
+  W.scene ??= scene; W.settle?.(me.x, me.z, 2500);
   me.a = sp.a ?? 0;
   const byCity = store.get('homeByCity', null), ownDoor = store.get('made', 0) ? byCity?.[cityId] : null;
   if (ownDoor?.c && Number.isFinite(ownDoor.x) && Number.isFinite(ownDoor.z) && W.within(ownDoor.x, ownDoor.z) && !W.inWater(ownDoor.x, ownDoor.z)) { // whoever has a home here starts at its door
@@ -286,7 +290,7 @@ export async function runLocality(env, plugin) {
     const hF = W.height(v.x + fwdX * 1.15, v.z + fwdZ * 1.15);
     const hB = W.height(v.x - fwdX * 1.15, v.z - fwdZ * 1.15);
     const pitch = -Math.atan2(hF - hB, 2.3);
-    v.y = W.height(v.x, v.z) + (W.nearRoad(v.x, v.z, 0.5) ? 0.32 : 0.06);
+    v.y = W.height(v.x, v.z) + (W.nearRoad(v.x, v.z, 0.5) ? (W.roadLift ?? 0.32) : 0.06);
     v.root.position.set(v.x, v.y, v.z);
     v.root.rotation.order = 'YXZ';
     v.root.rotation.set(clamp(pitch, -0.35, 0.35), v.a, v.tilt || 0);
@@ -1418,7 +1422,7 @@ export async function runLocality(env, plugin) {
     g.restore();
   }
   function zoomMap(factor) {
-    M.k = clamp(M.k * factor, 0.04, 1.8);
+    M.k = clamp(M.k * factor, W.meta.step > 60 ? 0.012 : 0.04, 1.8);
     drawCityMap();
   }
   function toggleMap(open) {
@@ -1494,7 +1498,8 @@ export async function runLocality(env, plugin) {
     const pad = G.ride ? (G.ride.kind === 'car' ? 1.25 : 0.85) : 0.75;
     const safe = W.findSafeSpot(p.x, p.z, pad);
     me.x = safe.x; me.z = safe.z;
-    me.y = W.height(safe.x, safe.z) + (W.nearRoad(safe.x, safe.z, 0.4) ? 0.32 : 0.02);
+    W.settle?.(me.x, me.z, 500); // a place far away: lay its ground before standing there
+    me.y = W.height(safe.x, safe.z) + (W.nearRoad(safe.x, safe.z, 0.4) ? (W.roadLift ?? 0.32) : 0.02);
     me.v = 0; me.vy = 0; me.air = false;
     const dx = p.x - safe.x, dz = p.z - safe.z;
     if (Math.hypot(dx, dz) > 0.5) {
@@ -1515,7 +1520,7 @@ export async function runLocality(env, plugin) {
   if (zallBtn) zallBtn.onclick = () => {
     const b = W.bounds;
     M.x = (b.x0 + b.x1) / 2; M.z = (b.z0 + b.z1) / 2;
-    M.k = clamp(Math.min((mapEl.clientWidth || 720) / (b.x1 - b.x0), (mapEl.clientHeight || 520) / (b.z1 - b.z0)) * 0.92, 0.04, 1.5);
+    M.k = clamp(Math.min((mapEl.clientWidth || 720) / (b.x1 - b.x0), (mapEl.clientHeight || 520) / (b.z1 - b.z0)) * 0.92, W.meta.step > 60 ? 0.012 : 0.04, 1.5);
     drawCityMap();
   };
   if (kindsEl) kindsEl.onclick = e => {
@@ -1565,7 +1570,7 @@ export async function runLocality(env, plugin) {
       if (ptrs.size === 2) {
         const [a, b] = [...ptrs.values()];
         const d = Math.hypot(b.x - a.x, b.y - a.y);
-        if (pinchD > 0) M.k = clamp(M.k * (d / pinchD), 0.04, 1.8);
+        if (pinchD > 0) M.k = clamp(M.k * (d / pinchD), W.meta.step > 60 ? 0.012 : 0.04, 1.8);
         pinchD = d; moved = 99; drawCityMap();
       } else if (ptrs.size === 1 && dragStart) {
         const dx = e.clientX - dragStart.x, dy = e.clientY - dragStart.y;
@@ -1886,7 +1891,7 @@ export async function runLocality(env, plugin) {
         if (resolveLifeObstacles(me, 0.5)) W.resolve(me, 0.5);
         me.v = Math.hypot(vx, vz);
         if (me.v > 0.1) me.a = Math.atan2(vx, vz);
-        const gH = W.height(me.x, me.z) + (W.nearRoad(me.x, me.z, 0.4) ? 0.32 : 0.02);
+        const gH = W.height(me.x, me.z) + (W.nearRoad(me.x, me.z, 0.4) ? (W.roadLift ?? 0.32) : 0.02);
         const jumpHit = input.hit?.('Space') || (input.brake && !prevJump);
         prevJump = !!input.brake;
         const lowFence = (jumpHit || me.v > 1.6) ? G.vault?.find() : null;
@@ -1999,7 +2004,7 @@ export async function runLocality(env, plugin) {
       G.room ? 0 : (G.mode === 'title' ? 0.35 : 0.25),
       G.t
     );
-    W.update(G.t);
+    W.update(G.t, G.room ? null : camera.position);
 
     // Evaluate contextual interaction prompt (passport stamp, venues, hitch, transit, street/everyday life, nearby person)
     let nearPerson = null;

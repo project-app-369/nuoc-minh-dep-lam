@@ -28,9 +28,9 @@ const ANCHORS = {
     food: { x: 1450, z: 220, n: 'Công viên Bãi Sau' },
   },
   dalat: {
-    church: { x: -860, z: 575, n: 'Nhà thờ Con Gà' },
-    center: { x: 11, z: 278, n: 'Quảng trường Lâm Viên' },
-    flower: { x: 11, z: 278, n: 'Quảng trường Lâm Viên & Hồ Xuân Hương' },
+    church: { x: -836, z: 601, n: 'Nhà thờ Con Gà' },
+    center: { x: -78, z: 318, n: 'Quảng trường Lâm Viên' },
+    flower: { x: -78, z: 318, n: 'Quảng trường Lâm Viên & Hồ Xuân Hương' },
   },
 };
 

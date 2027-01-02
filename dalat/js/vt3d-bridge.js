@@ -4,6 +4,7 @@
 // and night emissive glow (AIR.night).
 import * as THREE from 'three';
 import { AIR } from './air.js';
+import { setBack } from './luisau.js';
 
 export const VT3D_DX = 897.4;
 export const VT3D_DZ = 830.1;
@@ -38,6 +39,7 @@ async function buildSiteMesh(W, state, site, build, small) {
   const g = cv.getContext('2d');
   g.fillStyle = '#fff';
   g.fillRect(0, 0, size, Math.max(2, 8 * k));
+  g.fillRect(0, size - Math.max(2, 8 * k), size, Math.max(2, 8 * k)); // plain faces read v=0, the bottom row: without this they came out black
 
   let px = 0, py = 8, row = 0, seed = 1;
   for (const c of id) seed = Math.imul(seed ^ c.charCodeAt(0), 16777619);
@@ -66,7 +68,7 @@ async function buildSiteMesh(W, state, site, build, small) {
     },
     paint(w, h, draw) {
       if (px + w + 8 > 2048) { px = 0; py += row + 8; row = 0; }
-      if (py + h > 2048) return [0.5, 1, 0.5, 1];
+      if (py + h > 2038) return [0.5, 1, 0.5, 1];
       const x = px + 4, y = py;
       px += w + 8;
       row = Math.max(row, h);
@@ -144,7 +146,7 @@ async function buildSiteMesh(W, state, site, build, small) {
 
     for (let i = 0; i < p.count; i++) {
       v.fromBufferAttribute(p, i).applyMatrix4(mat);
-      b.P.push(X + v.x, Y + v.y, Z + v.z);
+      const at = setBack(id, { x: X + v.x, z: Z + v.z }); b.P.push(at.x, Y + v.y, at.z); // fronts kept behind the pavement
       v.fromBufferAttribute(nn, i).applyMatrix3(n3).normalize();
       b.N.push(v.x, v.y, v.z);
       const a = uv ? uv.getX(i) : 0;
@@ -203,11 +205,12 @@ async function buildSiteMesh(W, state, site, build, small) {
 
   if (!state.collided) {
     state.collided = true;
-    for (const [wx, wz, wr] of posts) W.addPost(wx, wz, wr);
+    const back = (x, z) => setBack(id, { x, z });
+    for (const [wx, wz, wr] of posts) { const p = back(wx, wz); W.addPost(p.x, p.z, wr); }
     for (const ring of boxes) {
       for (let i = 0; i < ring.length; i += 2) {
         const j = (i + 2) % ring.length;
-        W.addWall(ring[i], ring[i + 1], ring[j], ring[j + 1], Y + 12);
+        const p = back(ring[i], ring[i + 1]), q = back(ring[j], ring[j + 1]); W.addWall(p.x, p.z, q.x, q.z, Y + 12);
       }
     }
     const clearR = Math.min(Math.max(site.r ?? 45, 24), keepRoad ? 38 : 96);
@@ -234,6 +237,7 @@ function disposeSite(state) {
   state.built.tex.dispose();
   state.built = null;
   state.seen?.delete(state.id);
+  state.off?.();
 }
 
 export async function initVt3dLandmarks(W) {
@@ -274,7 +278,7 @@ export async function initVt3dLandmarks(W) {
       }
       if (!s.built && s.want) {
         s.built = await buildSiteMesh(W, s, s.modPlan, s.modBuild, small);
-        if (s.built) seen.add(s.id);
+        if (s.built) { seen.add(s.id); W.skyline?.(s.id, true); s.off = () => W.skyline?.(s.id, false); }
       }
     } catch (e) {
       console.warn('[vt3d] failed to stream:', s.id, e);

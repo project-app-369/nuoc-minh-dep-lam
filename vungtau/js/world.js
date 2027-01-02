@@ -83,6 +83,12 @@ export class World {
     for (const { box, ring, id } of this._vtGrid.get(Math.floor(x / 64) * 100003 + Math.floor(z / 64)) || []) if (TWINS.has(id) && x >= box[0] && x <= box[1] && z >= box[2] && z <= box[3] && inside(ring, x, z)) return id;
     return null;
   }
+  // The plain boxes of the skyline are for afar. Where a js/vt3d model stands now, its box goes: it stuck out as a dark glass block.
+  skyline(id, near) {
+    if (!this.towers) return; const A = this.towers.geometry.attributes.position, n = A.count / this.tall.length, Y = this._ty ??= A.array.slice();
+    if (!this._tid) { this._tid = new Map(); this.tall.forEach(([x, z], i) => { for (const { box, ring, id: k } of this._vtGrid.get(Math.floor(x / 64) * 100003 + Math.floor(z / 64)) || []) if (x >= box[0] && x <= box[1] && z >= box[2] && z <= box[3] && inside(ring, x, z)) this._tid.has(k) ? this._tid.get(k).push(i) : this._tid.set(k, [i]); }); }
+    const L = this._tid.get(id); if (!L) return; for (const i of L) for (let q = i * n; q < (i + 1) * n; q++) A.array[q * 3 + 1] = near ? -60 : Y[q * 3 + 1]; A.needsUpdate = true;
+  }
   vt3dTaken(x, z) {
     if (this.bare?.some(c => Math.hypot(c[0] - x, c[1] - z) < c[2])) return true; // gardens where no ordinary house may stand
     if (!this._vtGrid.size) return false;
@@ -515,7 +521,7 @@ export class World {
     const far = document.createElement('canvas'); far.width = nx * 2; far.height = nz * 2; const f = far.getContext('2d'); f.drawImage(c, 0, 0, nx * 2, nz * 2); const P = (x, z) => [(x - this.x0) / this.g.s * 2 + 1, (z - this.z0) / this.g.s * 2 + 1]; for (const a of this.mapAreas) if (['water', 'golf_course', 'park'].includes(a[0])) { f.beginPath(); for (let i = 1; i < a.length; i += 2) f[i > 1 ? 'lineTo' : 'moveTo'](...P(a[i], a[i + 1])); f.fillStyle = AREA[a[0]] || '#86a452'; f.fill(); }
     f.strokeStyle = 'rgba(196,186,170,.55)'; f.lineWidth = 3; for (const r of this.roads) if (!FOOT.has(r.k) && r.k !== 'service') { f.beginPath(); r.pts.forEach((p, i) => f[i ? 'lineTo' : 'moveTo'](...P(p[0], p[1]))); f.stroke(); }
     const t = new THREE.CanvasTexture(far); t.colorSpace = THREE.SRGBColorSpace; const m = new THREE.MeshLambertMaterial({ map: t }); this.farGround = new Map(); for (const k of this.regs) { const [i, j] = k.split('_').map(Number), o = this.groundMesh(i, j, 4, m, false); this.farGround.set(k, o); this.root.add(o); }
-    const T = new Geo(), v = new View(T, LAYER.glass); for (const [x, z, w, n] of this.tall) v.box(x, this.height(x, z), z, w * .78, n * 3.4 - 1, w * .78, .3, WALL[(x & 3) * 3]); this.towers = new THREE.Mesh(T.build(), this.mat); this.root.add(this.towers);
+    const T = new Geo(), v = new View(T, LAYER.glass); this.tall = this.tall.filter(([x, z]) => !(x === 772 && z === -1900 || x === 1522 && z === -3482)); /* two schools, not towers */ for (const [x, z, w, n] of this.tall) v.box(x, this.height(x, z), z, w * .78, n * 3.4 - 1, w * .78, .3, WALL[(x & 3) * 3]); this.towers = new THREE.Mesh(T.build(), this.mat); this.root.add(this.towers);
     this.sky(); this.fleet(); this.cur = null; buildLandmarks(this);
   }
   chunk(k) {
