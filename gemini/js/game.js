@@ -1,4 +1,5 @@
 // Game loop: walking, riding, driving, camera, people, map and on-screen text.
+import { setThin } from './hoa.js';
 import { carried } from './core/camera.js';
 import { onArc, keepOn } from './thangtam.js';
 import * as THREE from 'three';
@@ -132,6 +133,7 @@ THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fra
 const SH = device === 'phone' ? 44 : device === 'tablet' ? 54 : 60; Object.assign(sun.shadow.camera, { left: -SH, right: SH, top: SH, bottom: -SH, near: 10, far: 420 }); sun.shadow.bias = -.00035; sun.shadow.normalBias = .035;
 
 const G = { mode: 'title', t: 0, world: null, room: null, perch: null, vehicles: [], ride: null, route: null, auto: false, busy: false, visited: new Set(store.get('visited', [])), quality: store.get('quality', 'auto'), device, view: { far: 1200, near: 200, k: 1, labels: true }, peers: new Map() };
+setThin(G.quality === 'low');
 const input = new Input(canvas, $('#stick'), document.querySelectorAll('[data-key]'), $('#wheel'), document.querySelectorAll('[data-foot]')), sound = new Sound(); sound.on = store.get('sound', true);
 const mine = { id: store.get('id', null) || crypto.randomUUID().slice(0, 13), name: store.get('name', ''), look: cleanLook((o => o.m === 'nam1' && o.print === undefined && !o.topC && !o.botC && !o.skin && !o.hairC ? { ...o, ...HERO, scale: o.scale, build: o.build } : o)(store.get('look', HERO))), likes: store.get('likes', {}), veh: store.get('xe', null) }; { const v = mine.veh || {}, ok = (o, L, d) => ({ k: L.some(q => q.id === o?.k) ? o.k : d[0], c: PAINTS.includes(o?.c) ? o.c : d[1] }); mine.veh = { bike: ok(v.bike, BIKES, ['evo', '#c8232c']), car: ok(v.car, CARS, ['vf3', '#3f7f6b']) }; }
 if (!store.get('boquai', 0)) { // the starting backpack and shirt: the red straps and the tall collar looked like a scarf
