@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Model View theo Việt Nam (7 Vùng miền)</title>
+<style>
+  :root{--bg:#f4efe6;--card:#fffdf9;--ink:#1b2832;--muted:#5e6c77;--line:#e3d9c8;--accent:#0e6b5e;--accent-soft:#e4f2ef;--gold:#b97714;--gold-soft:#fdf3dc}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+  header{background:linear-gradient(120deg,#123c42,#1b5954);color:#fff8ee;padding:24px 20px}
+  header h1{margin:0 0 6px;font-size:1.5rem}
+  header p{margin:0;opacity:.9;font-size:.92rem}
+  main{max-width:1280px;margin:0 auto;padding:20px}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:18px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+  .card .num{font-size:1.5rem;font-weight:700;color:var(--accent)}
+  .card .lbl{font-size:.82rem;color:var(--muted)}
+  .ref-box{background:#fbf6ec;border:1px solid #e2d2b5;border-left:4px solid var(--gold);border-radius:10px;padding:12px 16px;margin-bottom:18px;font-size:.9rem}
+  .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+  input[type=search],select{padding:10px 14px;border:1px solid var(--line);border-radius:10px;font-size:.94rem;background:var(--card);color:var(--ink)}
+  input[type=search]{flex:1;min-width:240px}
+  .tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+  .tab{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:7px 12px;border-radius:999px;font-size:.82rem;cursor:pointer}
+  .tab.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(285px,1fr));gap:14px}
+  .item{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px;transition:transform .15s,box-shadow .15s}
+  .item:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(18,60,66,.08)}
+  .item-top{display:flex;gap:12px;align-items:center}
+  .thumb{width:64px;height:64px;border-radius:10px;border:1px solid var(--line);background:#e8f1f3;display:grid;place-items:center;flex-shrink:0;cursor:pointer;padding:0}
+  .thumb svg{width:54px;height:54px}
+  .item h3{margin:0;font-size:1rem;line-height:1.3}
+  .sub{font-size:.8rem;color:var(--muted);margin-top:2px}
+  .note{font-size:.85rem;color:#3d4c57;margin:0;flex:1}
+  .item-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:8px;border-top:1px solid var(--line)}
+  .badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:.75rem;font-weight:600}
+  .b-in{background:#dff3ea;color:#0e6b46}
+  .b-ref{background:var(--gold-soft);color:#995c0a}
+  .b-plan{background:#e8eef5;color:#2c527a}
+  .view-btn{border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:600;font-size:.82rem;padding:6px 12px;border-radius:8px;cursor:pointer}
+  .view-btn:hover{background:var(--accent);color:#fff}
+  .modal-backdrop{position:fixed;inset:0;background:rgba(12,26,34,.7);display:none;align-items:center;justify-content:center;padding:18px;z-index:100}
+  .modal-backdrop.open{display:flex}
+  .modal{background:var(--card);border-radius:16px;width:min(780px,100%);overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.35);border:1px solid var(--line)}
+  .modal-head{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;background:#123c42;color:#fff8ee}
+  .modal-head h2{margin:0;font-size:1.08rem}
+  .modal-close{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:600}
+  .viewer-stage{position:relative;height:390px;background:radial-gradient(circle at 50% 35%,#d9ecef 0%,#b7d3dc 55%,#96b8c4 100%);cursor:grab;user-select:none}
+  .viewer-stage:active{cursor:grabbing}
+  .viewer-stage canvas{width:100%;height:100%;display:block}
+  .viewer-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:12px 18px;border-top:1px solid var(--line);background:#f9f4eb;font-size:.85rem}
+  .viewer-tools button{border:1px solid var(--line);background:#fff;padding:6px 12px;border-radius:8px;cursor:pointer;font-weight:600}
+  .viewer-tools button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+</style>
+</head>
+<body>
+<header><h1>Model View theo Việt Nam (7 Vùng miền)</h1><p>Tổng hợp 60 công trình nổi tiếng khắp 7 vùng miền Việt Nam · Kèm Thumbnail & 3D Model Viewer 360°</p>
+<nav style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">
+  <a href="./index.html" style="padding:6px 12px;border-radius:999px;text-decoration:none;font-size:.84rem;font-weight:600;background:rgba(255,255,255,.15);color:#fff8ee">Model theo Game (Full)</a>
+  <a href="./vietnam.html" style="padding:6px 12px;border-radius:999px;text-decoration:none;font-size:.84rem;font-weight:600;background:#f5c22c;color:#123c42">Model theo Việt Nam (7 vùng)</a>
+  <a href="./vungtau.html" style="padding:6px 12px;border-radius:999px;text-decoration:none;font-size:.84rem;font-weight:600;background:rgba(255,255,255,.15);color:#fff8ee">Game Vũng Tàu (vt3d)</a>
+  <a href="./mientay.html" style="padding:6px 12px;border-radius:999px;text-decoration:none;font-size:.84rem;font-weight:600;background:rgba(255,255,255,.15);color:#fff8ee">Miền Tây (Ref Cửu Long)</a>
+  <a href="../gemini/" style="margin-left:auto;padding:6px 12px;border-radius:999px;text-decoration:none;font-size:.84rem;font-weight:600;background:#0e6b5e;color:#fff">Vào Game 3D →</a>
+</nav></header>
+<main>
+  <section class="cards">
+    <div class="card"><div class="num">60</div><div class="lbl">Tổng số công trình</div></div>
+    <div class="card"><div class="num">14</div><div class="lbl">Đã có trong game</div></div>
+    <div class="card"><div class="num">9</div><div class="lbl">Học hỏi Ref Miền Tây</div></div>
+    <div class="card"><div class="num">37</div><div class="lbl">Mở rộng toàn quốc</div></div>
+    <div class="card"><div class="num">7</div><div class="lbl">Vùng địa lý Việt Nam</div></div>
+  </section>
+
+  <section class="ref-box">
+    <strong>Bài học kỹ thuật từ Ref Miền Tây (<code>duancuulong.com</code>):</strong>
+    3-LOD Blender + procedural cho công trình sông nước (Làng bè Châu Đốc, Chợ nổi Long Xuyên, Rừng tràm Trà Sư); giữ địa hình chuẩn tỉ lệ thật và phóng nhẹ nhà/cây xa (×2); sinh nhà &amp; cây bám đường/kênh/độ dốc; tích hợp phương tiện thủy (ghe xuồng ba lá, tam bản).
+  </section>
+
+  <section class="controls">
+    <input id="q" type="search" placeholder="Tìm tên công trình, tỉnh/thành phố, kiến trúc...">
+    <select id="st">
+      <option value="all">Mọi trạng thái</option>
+      <option value="in-game">Đã có trong game (14)</option>
+      <option value="ref-mekong">Ref Miền Tây (9)</option>
+      <option value="planned">Kế hoạch mở rộng (37)</option>
+    </select>
+  </section>
+
+  <div class="tabs" id="tabs">
+    <button class="tab active" data-reg="all">Tất cả vùng miền (60)</button><button class="tab" data-reg="mekong">Miền Tây (ĐBSCL) (12)</button><button class="tab" data-reg="southeast">Đông Nam Bộ (10)</button><button class="tab" data-reg="highlands">Tây Nguyên (10)</button><button class="tab" data-reg="southcentral">Nam Trung Bộ (8)</button><button class="tab" data-reg="northcentral">Bắc Trung Bộ (6)</button><button class="tab" data-reg="redriver">ĐB Sông Hồng (8)</button><button class="tab" data-reg="northern">Miền núi phía Bắc (6)</button>
+  </div>
+
+  <div id="count" style="font-size:.86rem;color:var(--muted);margin-bottom:10px"></div>
+  <section class="grid" id="grid"></section>
+</main>
+
+<div class="modal-backdrop" id="modal" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-head">
+      <h2 id="mTitle">3D Model Viewer</h2>
+      <button class="modal-close" id="mClose">Đóng</button>
+    </div>
+    <div class="viewer-stage" id="stage"><canvas id="vCanvas"></canvas></div>
+    <div class="viewer-tools">
+      <span id="mInfo"></span>
+      <div style="display:flex;gap:8px">
+        <button id="btnSpin" class="on">Tự xoay</button>
+        <button id="btnReset">Góc mặc định</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const MODELS = [{"id":"dl-lang-be-chaudoc","region":"mekong","regionName":"Miền Tây (ĐBSCL)","province":"An Giang","name":"Làng bè nổi Châu Đốc","status":"ref-mekong","statusLabel":"Ref Miền Tây (Cửu Long)","shape":"floating","color":"#3d8299","accent":"#c96c45","floors":1,"note":"Nhà bè gỗ nổi trên ngã ba sông Hậu, 3-LOD Blender + procedural"},{"id":"dl-cho-noi-longxuyen","region":"mekong","regionName":"Miền Tây (ĐBSCL)","province":"An Giang / Cần Thơ","name":"Chợ nổi Long Xuyên & Cái Răng","status":"ref-mekong","statusLabel":"Ref Miền Tây (Cửu Long)","shape":"boat-market","color":"#2b7a8c","accent":"#e5a91a","floors":1,"note":"Cụm ghe thuyền tụ họp buôn bán kèm cây bẹo treo nông sản"},{"id":"dl-rung-tram-trasu","region":"mekong","regionName":"Miền Tây (ĐBSCL)","province":"An Giang","name":"Rừng tràm Trà Sư & Cầu tre","status":"ref-mekong","statusLabel":"Ref Miền Tây (Cửu Long)","shape":"forest","color":"#2f6d46","accent":"#8fc26d","floors":1,"note":"Rừng tràm ngập nước, thảm bèo xanh và cầu tre xuyên rừng"},{"id":"dl-mieu-ba-chuaxu","region":"mekong","regionName":"Miền Tây (ĐBSCL)","province":"An Giang","name":"Miếu Bà Chúa Xứ Núi Sam","status":"ref-mekong","statusLabel":"Ref Miền Tây (Cửu Long)","shape":"temple","color":"#c44536","accent":"#f0b83a","floors":2,"note":"Mái ngói xanh/đỏ nhiều tầng phong cách cổ truyền Nam Bộ"},{"id":"dl-chua-khmer-tapa","region":"mekong","regionName":"Miền Tây (ĐBSCL)","province":"An Giang","name":"Chùa Khmer Tà Pạ / Xà Tón","status":"ref-mekong","statusLabel":"Ref Miền Tây (Cửu Long)","shape":"khmer","color":"#e5a91a","accent":"#a82c24","floors":3,"note":"Chánh điện mái cong 3 tầng nhọn chóp vàng son rực rỡ"},{"id":"dl-thanh-duong-mubarak","region":"mekong","regionName":"Miền Tây (ĐBSCL)","province":"An Giang","name":"Thánh đường Hồi giáo Mubarak","status":"ref-mekong","statusLabel":"Ref Miền Tây (Cửu Long)","shape":"dome","color":"#f2f0ea","accent":"#2a8569","floors":2,"note":"Kiến trúc vòm hành tây trắng – xanh ngọc đặc trưng người Chăm Châu Giang"},{"id":"dl-doi-tuc-dup","region":"mekong","regionName":"Miền Tây (ĐBSCL)","province":"An Giang","name":"Đồi Tức Dụp & Cánh đồng Thốt Nốt","status":"ref-mekong","statusLabel":"Ref Miền Tây (Cửu Long)","shape":"palm-hill","color":"#5c8a47","accent":"#8e7d6a","floors":2,"note":"Núi đá granite Bảy Núi kết hợp hàng cây thốt nốt đặc hữu"},{"id":"dl-nha-san-nambo","region":"mekong","regionName":"Miền Tây (ĐBSCL)","province":"ĐBSCL","name":"Nhà sàn ven kênh & Nhà cổ Nam Bộ","status":"ref-mekong","statusLabel":"Ref Miền Tây (Cửu Long)","shape":"stilt","color":"#8a5a3c","accent":"#b85038","floors":1,"note":"Nhà gỗ sàn cao tránh mùa nước nổi, mái ngói âm dương"},{"id":"dl-ghe-xuong-bala","region":"mekong","regionName":"Miền Tây (ĐBSCL)","province":"ĐBSCL","name":"Ghe tam bản & Xuồng ba lá","status":"ref-mekong","statusLabel":"Ref Miền Tây (Cửu Long)","shape":"boat","color":"#784f32","accent":"#d8a648","floors":1,"note":"Phương tiện thủy truyền thống dùng cho chế độ Đi ghe"},{"id":"mt-cau-my-thuan","region":"mekong","regionName":"Miền Tây (ĐBSCL)","province":"Tiền Giang – Vĩnh Long","name":"Cầu dây văng Mỹ Thuận / Cần Thơ","status":"planned","statusLabel":"Kế hoạch mở rộng","shape":"cable-bridge","color":"#cfd8df","accent":"#2b7a96","floors":4,"note":"Tháp cầu chữ H/A cao vượt sông Tiền, sông Hậu"},{"id":"mt-ben-ninh-kieu","region":"mekong","regionName":"Miền Tây (ĐBSCL)","province":"Cần Thơ","name":"Bến Ninh Kiều & Cầu đi bộ Cần Thơ","status":"planned","statusLabel":"Kế hoạch mở rộng","shape":"promenade","color":"#2b7a96","accent":"#e5a91a","floors":1,"note":"Công viên ven sông Hậu và cầu đi bộ uốn lượn hình chữ S"},{"id":"mt-nha-cong-tu-bl","region":"mekong","regionName":"Miền Tây (ĐBSCL)","province":"Bạc Liêu","name":"Nhà Công tử Bạc Liêu","status":"planned","statusLabel":"Kế hoạch mở rộng","shape":"villa","color":"#f3e7ce","accent":"#8e4532","floors":2,"note":"Biệt thự Pháp cổ đầu thế kỷ 20 bề thế"},{"id":"vt-tuong-chua-kito","region":"southeast","regionName":"Đông Nam Bộ","province":"Vũng Tàu","name":"Tượng Chúa Kitô Vua (Núi Nhỏ)","status":"in-game","statusLabel":"Đã có trong game","shape":"statue","color":"#f4f2ec","accent":"#628a58","floors":6,"note":"Tượng sải tay trên đỉnh Núi Nhỏ, ngắm toàn cảnh Bãi Sau"},{"id":"vt-hai-dang","region":"southeast","regionName":"Đông Nam Bộ","province":"Vũng Tàu","name":"Ngọn Hải đăng Vũng Tàu","status":"in-game","statusLabel":"Đã có trong game","shape":"lighthouse","color":"#f7f5f0","accent":"#d8342b","floors":5,"note":"Tháp hải đăng trắng tròn trên đỉnh Núi Nhỏ kèm chùm sáng xoay"},{"id":"vt-bach-dinh","region":"southeast","regionName":"Đông Nam Bộ","province":"Vũng Tàu","name":"Bạch Dinh (Villa Blanche)","status":"in-game","statusLabel":"Đã có trong game","shape":"villa","color":"#f6f2e8","accent":"#c05336","floors":3,"note":"Biệt thự cổ sườn núi Bãi Trước mái ngói đỏ"},{"id":"vt-thich-ca-phat-dai","region":"southeast","regionName":"Đông Nam Bộ","province":"Vũng Tàu","name":"Thích Ca Phật Đài","status":"in-game","statusLabel":"Đã có trong game","shape":"temple","color":"#e6d8bd","accent":"#d99a26","floors":3,"note":"Quần thể chùa và tượng Phật lớn trên sườn Núi Lớn"},{"id":"vt-the-ship-acb","region":"southeast","regionName":"Đông Nam Bộ","province":"Vũng Tàu","name":"The Ship & Cụm cao ốc Bãi Trước","status":"in-game","statusLabel":"Đã có trong game","shape":"tower","color":"#8ab4cc","accent":"#2c5da8","floors":6,"note":"82 landmark vt3d + 268 nhà tiêu biểu Việt Nam"},{"id":"vt-den-tho-liet-si","region":"southeast","regionName":"Đông Nam Bộ","province":"Vũng Tàu","name":"Đền Thờ Liệt Sĩ & Công viên Thỏ Trắng","status":"in-game","statusLabel":"Đã có trong game","shape":"monument","color":"#e5dac3","accent":"#c83e32","floors":3,"note":"Đài tưởng niệm trung tâm Bãi Sau"},{"id":"sg-dinh-doc-lap","region":"southeast","regionName":"Đông Nam Bộ","province":"TP.HCM","name":"Dinh Độc Lập (Hội trường Thống Nhất)","status":"planned","statusLabel":"Kế hoạch mở rộng","shape":"palace","color":"#ede7da","accent":"#4e7a51","floors":3,"note":"Kiến trúc hiện đại kết hợp rèm hoa đá chữ Thọ"},{"id":"sg-nha-tho-duc-ba","region":"southeast","regionName":"Đông Nam Bộ","province":"TP.HCM","name":"Nhà thờ Đức Bà & Bưu điện Trung tâm","status":"planned","statusLabel":"Kế hoạch mở rộng","shape":"cathedral","color":"#b5563c","accent":"#3d5866","floors":5,"note":"Hai tháp chuông gạch trần đỏ đặc trưng trung tâm Sài Gòn"},{"id":"sg-cho-ben-thanh","region":"southeast","regionName":"Đông Nam Bộ","province":"TP.HCM","name":"Chợ Bến Thành","status":"planned","statusLabel":"Kế hoạch mở rộng","shape":"market","color":"#ecd8a6","accent":"#b84b34","floors":2,"note":"Tháp đồng hồ cửa Nam và 4 cửa Đông-Tây-Nam-Bắc"},{"id":"sg-landmark-81","region":"southeast","regionName":"Đông Nam Bộ","province":"TP.HCM","name":"Tòa nhà Landmark 81 & Cầu Thủ Thiêm","status":"planned","statusLabel":"Kế hoạch mở rộng","shape":"skyscraper","color":"#7eb2cf","accent":"#d8ebf5","floors":8,"note":"Cụm tháp kính bó tre cao nhất Việt Nam ven sông Sài Gòn"},{"id":"dl-lam-vien","region":"highlands","regionName":"Tây Nguyên","province":"Đà Lạt","name":"Quảng trường Lâm Viên & Nụ hoa Atiso","status":"in-game","statusLabel":"Đã có trong game","shape":"bud","color":"#2b9c78","accent":"#f5c22c","floors":3,"note":"Khối kính xoắn hình nụ Atiso và hoa Dã Quỳ bên Hồ Xuân Hương"},{"id":"dl-cho-da-lat","region":"highlands","regionName":"Tây Nguyên","province":"Đà Lạt","name":"Chợ Đà Lạt & Cầu thang đá Hòa Bình","status":"in-game","statusLabel":"Đã có trong game","shape":"market","color":"#ebd0b0","accent":"#c05336","floors":3,"note":"Cầu thang đá 14 bậc, sạp hàng ngoài trời kèm dù che & đèn vàng"},{"id":"dl-nha-tho-con-ga","region":"highlands","regionName":"Tây Nguyên","province":"Đà Lạt","name":"Nhà thờ Con Gà (Chính tòa Đà Lạt)","status":"in-game","statusLabel":"Đã có trong game","shape":"cathedral","color":"#e6b8a2","accent":"#7a4d3c","floors":5,"note":"Tháp chuông cao hồng phấn trên đồi Trần Phú"},{"id":"dl-ga-da-lat","region":"highlands","regionName":"Tây Nguyên","province":"Đà Lạt","name":"Ga Đà Lạt (3 mái chóp nhọn)","status":"in-game","statusLabel":"Đã có trong game","shape":"station","color":"#f2c95c","accent":"#9e3e2b","floors":2,"note":"3 mái chóp tam giác mô phỏng 3 đỉnh LangBiang + toa tàu cổ"},{"id":"dl-thuy-ta","region":"highlands","regionName":"Tây Nguyên","province":"Đà Lạt","name":"Thủy Tạ & Hồ Xuân Hương","status":"in-game","statusLabel":"Đã có trong game","shape":"floating","color":"#f7f5ef","accent":"#2f7c96","floors":2,"note":"Nhà hàng trắng vươn ra mặt hồ với thuyền thiên nga"},{"id":"dl-truc-lam","region":"highlands","regionName":"Tây Nguyên","province":"Đà Lạt","name":"Thiền viện Trúc Lâm & Đồi Robin","status":"in-game","statusLabel":"Đã có trong game","shape":"temple","color":"#a84732","accent":"#3d704a","floors":2,"note":"Chính điện mái cong ẩn giữa rừng thông Đồi Phượng Hoàng"},{"id":"dl-dinh-bao-dai","region":"highlands","regionName":"Tây Nguyên","province":"Đà Lạt","name":"Dinh III (Dinh Bảo Đại) & Đồi Cù","status":"in-game","statusLabel":"Đã có trong game","shape":"villa","color":"#f2e6c9","accent":"#6d7c68","floors":2,"note":"Biệt điện mái bằng phong cách Art Deco giữa đồi thông"},{"id":"dl-lang-cu-lan","region":"highlands","regionName":"Tây Nguyên","province":"Đà Lạt","name":"Làng Cù Lần & Đèo Prenn","status":"in-game","statusLabel":"Đã có trong game","shape":"stilt","color":"#8f5e3c","accent":"#4d7f4e","floors":2,"note":"Nhà gỗ mái tranh bên suối và cung đèo thông quanh co"},{"id":"tn-nha-rong","region":"highlands","regionName":"Tây Nguyên","province":"Kon Tum / Gia Lai","name":"Nhà Rông Tây Nguyên","status":"planned","statusLabel":"Kế hoạch mở rộng","shape":"rong","color":"#8c5a32","accent":"#c9a66b","floors":4,"note":"Mái tranh hình lưỡi búa vươn cao vút trên sàn gỗ"},{"id":"tn-bao-tang-caphe","region":"highlands","regionName":"Tây Nguyên","province":"Buôn Ma Thuột","name":"Bảo tàng Thế giới Cà phê","status":"planned","statusLabel":"Kế hoạch mở rộng","shape":"rong","color":"#3b322c","accent":"#8e6244","floors":3,"note":"Khối nhà dài uốn cong cách điệu từ kiến trúc nhà dài Ê Đê"},{"id":"ntb-chua-cau","region":"southcentral","regionName":"Nam Trung Bộ","province":"Hội An","name":"Chùa Cầu Hội An","status":"planned","statusLabel":"Kế hoạch mở rộng","shape":"bridge-roof","color":"#b54a36","accent":"#6b4e38","floors":2,"note":"Cầu gỗ mái ngói âm dương bắc qua lạch sông Hoài"},{"id":"ntb-pho-co-hoian","region":"southcentral","regionName":"Nam Trung Bộ","province":"Hội An","name":"Phố cổ Hội An (Nhà tường vàng)","status":"planned","statusLabel":"Kế hoạch mở rộng","shape":"house","color":"#e5b83b","accent":"#8e3d2c","floors":2,"note":"Dãy nhà ống cổ tường vàng nghệ, đèn lồng rực rỡ"},{"id":"ntb-cau-rong","region":"southcentral","regionName":"Nam Trung Bộ","province":"Đà Nẵng","name":"Cầu Rồng Đà Nẵng","status":"planned","statusLabel":"Kế hoạch mở rộng","shape":"dragon-bridge","color":"#f2b824","accent":"#2b7a96","floors":3,"note":"Vòm thép uốn lượn hình rồng thời Lý bắc qua sông Hàn"},{"id":"ntb-cau-vang","region":"southcentral","regionName":"Nam Trung Bộ","province":"Đà Nẵng","name":"Cầu Vàng Bà Nà Hills","status":"planned","statusLabel":"Kế hoạch mở rộng","shape":"promenade","color":"#e6b83c","accent":"#8d8982","floors":3,"note":"Cầu đi bộ mạ vàng nâng đỡ bởi đôi bàn tay đá khổng lồ"},{"id":"ntb-my-son","region":"southcentral","regionName":"Nam Trung Bộ","province":"Quảng Nam","name":"Thánh địa Mỹ Sơn","status":"planned","statusLabel":"Kế hoạch mở rộng","shape":"cham","color":"#b5563c","accent":"#5a7f46","floors":4,"note":"Quần thể tháp Chăm gạch nung chạm khắc cổ giữa thung lũng"},{"id":"ntb-ponagar","region":"southcentral","regionName":"Nam Trung Bộ","province":"Nha Trang","name":"Tháp Bà Ponagar","status":"planned","statusLabel":"Kế hoạch mở rộng","shape":"cham","color":"#bd5238","accent":"#d89b48","floors":4,"note":"Tháp Chăm tầng bậc bên cửa sông Cái Nha Trang"},{"id":"ntb-nghinh-phong","region":"southcentral","regionName":"Nam Trung Bộ","province":"Phú Yên","name":"Tháp Nghinh Phong","status":"planned","statusLabel":"Kế hoạch mở rộng","shape":"tower","color":"#c8c4bc","accent":"#2b7a96","floors":6,"note":"Hai khối cột đá bazan xếp tầng lấy cảm hứng Gành Đá Đĩa"},{"id":"ntb-eo-gio","region":"southcentral","regionName":"Nam Trung Bộ","province":"Quy Nhơn","name":"Làng chài Nhơn Lý & Eo Gió","status":"planned","statusLabel":"Kế hoạch mở rộng","shape":"promenade","color":"#d8c49c","accent":"#25708a","floors":2,"note":"Con đường đi bộ ven vách đá ôm lấy biển xanh"},{"id":"btb-ngo-mon","region":"northcentral","regionName":"Bắc Trung Bộ","province":"Huế","name":"Ngọ Môn & Đại Nội Huế","status":"planned","statusLabel":"Kế hoạch mở rộng","shape":"palace","color":"#a83c32","accent":"#e5b83b","floors":3,"note":"Lầu Ngũ Phụng hai tầng mái hoàng lưu ly trên nền thành đá"},{"id":"btb-thien-mu","region":"northcentral","regionName":"Bắc Trung Bộ","province":"Huế","name":"Chùa Thiên Mụ (Tháp Phước Duyên)","status":"planned","statusLabel":"Kế hoạch mở rộng","shape":"pagoda","color":"#b55644","accent":"#d9b56c","floors":7,"note":"Tháp bát giác 7 tầng bên bờ bắc sông Hương"},{"id":"btb-cau-truong-tien","region":"northcentral","regionName":"Bắc Trung Bộ","province":"Huế","name":"Cầu Trường Tiền","status":"planned","statusLabel":"Kế hoạch mở rộng","shape":"truss-bridge","color":"#cfd6dc","accent":"#2b7a96","floors":2,"note":"6 nhịp giàn thép vòng cung màu bạc bắc qua sông Hương"},{"id":"btb-lang-khai-dinh","region":"northcentral","regionName":"Bắc Trung Bộ","province":"Huế","name":"Lăng Khải Định","status":"planned","statusLabel":"Kế hoạch mở rộng","shape":"monument","color":"#787d82","accent":"#c9a45c","floors":4,"note":"Kiến trúc giao thoa Á-Âu với bậc thang rồng chầu uy nghi"},{"id":"btb-hien-luong","region":"northcentral","regionName":"Bắc Trung Bộ","province":"Quảng Trị","name":"Cầu Hiền Lương & Kỳ đài","status":"planned","statusLabel":"Kế hoạch mở rộng","shape":"truss-bridge","color":"#3b78b8","accent":"#e5b83b","floors":2,"note":"Cầu thép lịch sử sơn hai màu xanh – vàng bắc qua sông Bến Hải"},{"id":"btb-lang-sen","region":"northcentral","regionName":"Bắc Trung Bộ","province":"Nghệ An","name":"Làng Sen Kim Liên","status":"planned","statusLabel":"Kế hoạch mở rộng","shape":"stilt","color":"#9c7348","accent":"#4d7f4e","floors":1,"note":"Nhà tranh 5 gian đơn sơ giữa lũy tre xanh xứ Nghệ"},{"id":"sh-khue-van-cac","region":"redriver","regionName":"ĐB Sông Hồng","province":"Hà Nội","name":"Khuê Văn Các (Văn Miếu – Quốc Tử Giám)","status":"planned","statusLabel":"Tham chiếu Quốc Tử Giám","shape":"temple","color":"#a8342a","accent":"#e5b83b","floors":2,"note":"Gác vuông 8 mái cửa sổ tròn tỏa tia nắng biểu tượng Thủ đô"},{"id":"sh-chua-mot-cot","region":"redriver","regionName":"ĐB Sông Hồng","province":"Hà Nội","name":"Chùa Một Cột (Diên Hựu Tự)","status":"planned","statusLabel":"Kế hoạch mở rộng","shape":"one-pillar","color":"#a8342a","accent":"#7a756c","floors":2,"note":"Đài Liên Hoa vươn lên từ một cột đá giữa hồ sen vuông"},{"id":"sh-thap-rua","region":"redriver","regionName":"ĐB Sông Hồng","province":"Hà Nội","name":"Tháp Rùa & Cầu Thê Húc (Hồ Gươm)","status":"planned","statusLabel":"Kế hoạch mở rộng","shape":"pagoda","color":"#d8cfa8","accent":"#c8342b","floors":3,"note":"Tháp cổ 3 tầng giữa gò Rùa cùng cầu gỗ sơn son cong vút"},{"id":"sh-lang-bac","region":"redriver","regionName":"ĐB Sông Hồng","province":"Hà Nội","name":"Lăng Chủ tịch Hồ Chí Minh","status":"planned","statusLabel":"Kế hoạch mở rộng","shape":"monument","color":"#8f9296","accent":"#628a58","floors":3,"note":"Khối đá granite vuông 3 tầng tam cấp giữa Quảng trường Ba Đình"},{"id":"sh-cot-co-hanoi","region":"redriver","regionName":"ĐB Sông Hồng","province":"Hà Nội","name":"Cột cờ Hà Nội (Hoàng thành Thăng Long)","status":"planned","statusLabel":"Kế hoạch mở rộng","shape":"flagtower","color":"#c86a42","accent":"#d8342b","floors":4,"note":"3 tầng đế tháp gạch cổ và thân bát giác vươn cao"},{"id":"sh-nha-hat-lon","region":"redriver","regionName":"ĐB Sông Hồng","province":"Hà Nội","name":"Nhà hát Lớn Hà Nội","status":"planned","statusLabel":"Kế hoạch mở rộng","shape":"villa","color":"#f2e4b8","accent":"#3d5866","floors":3,"note":"Kiến trúc Tân cổ điển Pháp mái vòm đá xám"},{"id":"sh-trang-an","region":"redriver","regionName":"ĐB Sông Hồng","province":"Ninh Bình","name":"Quần thể Tràng An & Chùa Bái Đính","status":"planned","statusLabel":"Kế hoạch mở rộng","shape":"palm-hill","color":"#4d7f4e","accent":"#2b7a96","floors":4,"note":"Núi đá vôi karst trùng điệp soi bóng dòng Ngô Đồng"},{"id":"sh-ha-long","region":"redriver","regionName":"ĐB Sông Hồng","province":"Quảng Ninh","name":"Vịnh Hạ Long (Hòn Trống Mái)","status":"planned","statusLabel":"Kế hoạch mở rộng","shape":"palm-hill","color":"#6b7570","accent":"#1e6e88","floors":4,"note":"Đảo đá vôi biểu tượng giữa vịnh biển di sản"},{"id":"mb-lung-cu","region":"northern","regionName":"Miền núi phía Bắc","province":"Hà Giang","name":"Cột cờ Lũng Cú (Đỉnh Núi Rồng)","status":"planned","statusLabel":"Kế hoạch mở rộng","shape":"flagtower","color":"#b59c78","accent":"#d8342b","floors":5,"note":"Tháp bát giác chạm trống đồng Đông Sơn tại cực Bắc Tổ quốc"},{"id":"mb-nha-tho-sapa","region":"northern","regionName":"Miền núi phía Bắc","province":"Sa Pa (Lào Cai)","name":"Nhà thờ Đá Sa Pa","status":"planned","statusLabel":"Kế hoạch mở rộng","shape":"cathedral","color":"#8f9499","accent":"#a84732","floors":4,"note":"Kiến trúc Gothic xây bằng đá đẽo giữa sương mù Sa Pa"},{"id":"mb-fansipan","region":"northern","regionName":"Miền núi phía Bắc","province":"Sa Pa (Lào Cai)","name":"Đỉnh Fansipan & Quần thể tâm linh","status":"planned","statusLabel":"Kế hoạch mở rộng","shape":"monument","color":"#787d82","accent":"#c05336","floors":5,"note":"Nóc nhà Đông Dương 3.143m với tháp đồng & đại tượng Phật"},{"id":"mb-mu-cang-chai","region":"northern","regionName":"Miền núi phía Bắc","province":"Yên Bái","name":"Ruộng bậc thang Mù Cang Chải","status":"planned","statusLabel":"Kế hoạch mở rộng","shape":"terrace","color":"#c9a63b","accent":"#5c8a47","floors":3,"note":"Các tầng ruộng uốn lượn theo sườn núi mùa lúa chín"},{"id":"mb-nha-trinh-tuong","region":"northern","regionName":"Miền núi phía Bắc","province":"Hà Giang / Lào Cai","name":"Nhà trình tường đất vùng cao","status":"planned","statusLabel":"Kế hoạch mở rộng","shape":"stilt","color":"#c49662","accent":"#6d5c4e","floors":1,"note":"Tường đất nện dày giữ ấm mùa đông, mái ngói âm dương"},{"id":"mb-ban-gioc","region":"northern","regionName":"Miền núi phía Bắc","province":"Cao Bằng","name":"Thác Bản Giốc","status":"planned","statusLabel":"Kế hoạch mở rộng","shape":"waterfall","color":"#4d7f4e","accent":"#cbeaf5","floors":4,"note":"Thác nước nhiều tầng đổ xuống dòng Quây Sơn xanh ngọc"}];
+let activeReg = 'all';
+const qEl = document.getElementById('q');
+const stEl = document.getElementById('st');
+const gridEl = document.getElementById('grid');
+const countEl = document.getElementById('count');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function makeThumb(m, idx) {
+  let svg = '';
+  if (m.shape === 'cable-bridge' || m.shape === 'truss-bridge' || m.shape === 'dragon-bridge') {
+    svg = '<svg viewBox="0 0 56 56"><rect x="4" y="34" width="48" height="4" fill="#5b6975"/><path d="M16 12v26M40 12v26" stroke="'+m.color+'" stroke-width="3"/><path d="M16 14L6 34M16 14L26 34M40 14L30 34M40 14L50 34" stroke="'+m.accent+'" stroke-width="1.5"/></svg>';
+  } else if (m.shape === 'khmer' || m.shape === 'temple' || m.shape === 'pagoda' || m.shape === 'cham') {
+    svg = '<svg viewBox="0 0 56 56"><rect x="14" y="32" width="28" height="16" fill="'+m.color+'"/><polygon points="10,32 28,20 46,32" fill="'+m.accent+'"/><polygon points="16,22 28,10 40,22" fill="'+m.accent+'"/><line x1="28" y1="4" x2="28" y2="12" stroke="'+m.accent+'" stroke-width="2.5"/></svg>';
+  } else if (m.shape === 'floating' || m.shape === 'boat-market' || m.shape === 'boat') {
+    svg = '<svg viewBox="0 0 56 56"><rect x="4" y="36" width="48" height="14" rx="4" fill="#3a8ba6"/><path d="M10 34h36l-4 6H14z" fill="'+m.color+'"/><rect x="18" y="20" width="20" height="14" fill="'+m.accent+'"/></svg>';
+  } else if (m.shape === 'forest' || m.shape === 'palm-hill' || m.shape === 'terrace' || m.shape === 'waterfall') {
+    svg = '<svg viewBox="0 0 56 56"><path d="M6 46L22 18L36 34L44 22L52 46z" fill="'+m.color+'"/><rect x="4" y="42" width="48" height="8" fill="'+m.accent+'"/></svg>';
+  } else if (m.shape === 'rong' || m.shape === 'station' || m.shape === 'one-pillar') {
+    svg = '<svg viewBox="0 0 56 56"><rect x="20" y="34" width="16" height="14" fill="#8c5a32"/><polygon points="12,34 28,8 44,34" fill="'+m.color+'"/></svg>';
+  } else if (m.shape === 'statue' || m.shape === 'lighthouse' || m.shape === 'flagtower' || m.shape === 'skyscraper' || m.shape === 'tower') {
+    svg = '<svg viewBox="0 0 56 56"><rect x="22" y="10" width="12" height="36" rx="2" fill="'+m.color+'"/><rect x="14" y="40" width="28" height="8" fill="'+m.accent+'"/></svg>';
+  } else {
+    svg = '<svg viewBox="0 0 56 56"><rect x="10" y="24" width="36" height="22" rx="2" fill="'+m.color+'"/><polygon points="8,24 28,12 48,24" fill="'+m.accent+'"/></svg>';
+  }
+  return '<button class="thumb" data-idx="'+idx+'" title="Xem 3D">'+svg+'</button>';
+}
+
+let filtered = [];
+function render() {
+  const q = qEl.value.trim().toLowerCase();
+  const st = stEl.value;
+  filtered = MODELS.filter(m =>
+    (activeReg === 'all' || m.region === activeReg) &&
+    (st === 'all' || m.status === st) &&
+    (!q || (m.name + ' ' + m.province + ' ' + m.regionName + ' ' + m.note).toLowerCase().includes(q))
+  );
+  countEl.textContent = 'Đang hiển thị ' + filtered.length + ' / ' + MODELS.length + ' công trình';
+  gridEl.innerHTML = filtered.map((m, i) => {
+    const bCls = m.status === 'in-game' ? 'b-in' : m.status === 'ref-mekong' ? 'b-ref' : 'b-plan';
+    return '<article class="item"><div class="item-top">' + makeThumb(m, i) + '<div><h3>' + esc(m.name) + '</h3><div class="sub">' + esc(m.province) + ' · ' + esc(m.regionName) + '</div></div></div><p class="note">' + esc(m.note) + '</p><div class="item-foot"><span class="badge ' + bCls + '">' + esc(m.statusLabel) + '</span><button class="view-btn" data-idx="' + i + '">Xem 3D</button></div></article>';
+  }).join('');
+}
+
+document.getElementById('tabs').addEventListener('click', e => {
+  const b = e.target.closest('.tab'); if (!b) return;
+  document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+  b.classList.add('active'); activeReg = b.dataset.reg; render();
+});
+qEl.addEventListener('input', render);
+stEl.addEventListener('change', render);
+
+// 3D Software Renderer
+const modal = document.getElementById('modal');
+const stage = document.getElementById('stage');
+const cvs = document.getElementById('vCanvas');
+const ctx = cvs.getContext('2d');
+let cur = null, yaw = 0.65, pitch = 0.42, zoom = 1.0, autoSpin = true, drag = null;
+
+function boxFaces(cx, cy, cz, w, h, d, col) {
+  const hw = w/2, hh = h/2, hd = d/2;
+  const pts = [
+    [cx-hw, cy-hh, cz-hd], [cx+hw, cy-hh, cz-hd], [cx+hw, cy+hh, cz-hd], [cx-hw, cy+hh, cz-hd],
+    [cx-hw, cy-hh, cz+hd], [cx+hw, cy-hh, cz+hd], [cx+hw, cy+hh, cz+hd], [cx-hw, cy+hh, cz+hd]
+  ];
+  return [[0,1,2,3,1],[4,7,6,5,.92],[0,4,5,1,.65],[3,2,6,7,1.12],[0,3,7,4,.82],[1,5,6,2,.88]].map(([a,b,c,d2,sh]) => ({
+    pts: [pts[a],pts[b],pts[c],pts[d2]], col, shade: sh
+  }));
+}
+function shadeHex(hex, f) {
+  const n = parseInt(hex.slice(1), 16);
+  const r = Math.min(255, Math.max(0, Math.round(((n>>16)&255)*f)));
+  const g = Math.min(255, Math.max(0, Math.round(((n>>8)&255)*f)));
+  const b = Math.min(255, Math.max(0, Math.round((n&255)*f)));
+  return 'rgb('+r+','+g+','+b+')';
+}
+function buildFaces(m, t) {
+  const f = [];
+  const baseCol = (m.shape === 'floating' || m.shape === 'boat-market' || m.shape === 'boat' || m.shape === 'one-pillar') ? '#3a8ba6' : '#8fb896';
+  f.push(...boxFaces(0, -0.25, 0, 5.6, 0.5, 5.6, baseCol));
+  if (m.shape === 'cable-bridge' || m.shape === 'truss-bridge' || m.shape === 'dragon-bridge') {
+    f.push(...boxFaces(0, 0.5, 0, 4.8, 0.25, 1.1, '#6c7680'));
+    f.push(...boxFaces(-1.3, 1.6, 0, 0.35, 3.0, 1.0, m.color));
+    f.push(...boxFaces(1.3, 1.6, 0, 0.35, 3.0, 1.0, m.color));
+    f.push(...boxFaces(0, 1.2, 0, 2.2, 0.55, 0.4, m.accent));
+  } else if (m.shape === 'khmer' || m.shape === 'temple' || m.shape === 'pagoda' || m.shape === 'cham') {
+    const tiers = Math.min(5, m.floors || 3);
+    for (let i = 0; i < tiers; i++) {
+      const s = 2.4 - i * 0.42;
+      f.push(...boxFaces(0, 0.5 + i * 0.85, 0, s, 0.8, s, i % 2 ? m.accent : m.color));
+    }
+    f.push(...boxFaces(0, 0.5 + tiers * 0.85, 0, 0.35, 0.9, 0.35, '#f0c03c'));
+  } else if (m.shape === 'floating' || m.shape === 'boat-market' || m.shape === 'boat') {
+    const bob = Math.sin(t * 2.0) * 0.08;
+    f.push(...boxFaces(-0.9, 0.25 + bob, -0.4, 1.6, 0.35, 0.8, '#784f32'));
+    f.push(...boxFaces(-0.9, 0.65 + bob, -0.4, 1.1, 0.5, 0.7, m.accent));
+    f.push(...boxFaces(0.9, 0.35 - bob, 0.6, 1.8, 0.4, 0.9, m.color));
+  } else if (m.shape === 'statue' || m.shape === 'lighthouse' || m.shape === 'flagtower' || m.shape === 'skyscraper' || m.shape === 'tower') {
+    const h = Math.min(4.6, 1.2 + (m.floors || 4) * 0.55);
+    f.push(...boxFaces(0, 0.4, 0, 2.2, 0.8, 2.2, m.accent));
+    f.push(...boxFaces(0, 0.8 + h * 0.5, 0, 1.1, h, 1.1, m.color));
+    if (m.shape === 'statue') f.push(...boxFaces(0, 0.8 + h * 0.75, 0, 3.0, 0.35, 0.35, m.color));
+  } else if (m.shape === 'rong') {
+    f.push(...boxFaces(0, 0.6, 0, 1.8, 1.2, 2.4, '#8c5a32'));
+    f.push(...boxFaces(0, 2.2, 0, 2.1, 2.2, 2.6, m.color));
+    f.push(...boxFaces(0, 3.6, 0, 1.0, 1.1, 2.0, m.accent));
+  } else {
+    const h = 1.0 + (m.floors || 2) * 0.55;
+    f.push(...boxFaces(0, h * 0.5, 0, 2.6, h, 1.9, m.color));
+    f.push(...boxFaces(0, h + 0.25, 0, 2.9, 0.45, 2.15, m.accent));
+  }
+  return f;
+}
+
+function drawViewer(now) {
+  requestAnimationFrame(drawViewer);
+  if (!modal.classList.contains('open') || !cur) return;
+  const t = now * 0.001;
+  if (autoSpin && !drag) yaw += 0.01;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = stage.clientWidth, h = stage.clientHeight;
+  if (cvs.width !== w * dpr || cvs.height !== h * dpr) { cvs.width = w * dpr; cvs.height = h * dpr; }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+
+  const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+  const proj = ([x, y, z]) => {
+    const x1 = x * cy - z * sy;
+    const z1 = x * sy + z * cy;
+    const y2 = (y - 1.2) * cp - z1 * sp;
+    const z2 = (y - 1.2) * sp + z1 * cp + 8.6 / zoom;
+    const s = (Math.min(w, h) * 0.95) / Math.max(1.5, z2);
+    return [w * 0.5 + x1 * s, h * 0.56 - y2 * s, z2];
+  };
+  const polys = buildFaces(cur, t).map(f => {
+    const p2 = f.pts.map(proj);
+    const zAvg = p2.reduce((a, p) => a + p[2], 0) / p2.length;
+    return { p2, zAvg, col: shadeHex(f.col, f.shade) };
+  }).sort((a, b) => b.zAvg - a.zAvg);
+  for (const q of polys) {
+    ctx.beginPath();
+    q.p2.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+    ctx.closePath();
+    ctx.fillStyle = q.col;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,.14)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+}
+
+gridEl.addEventListener('click', e => {
+  const b = e.target.closest('[data-idx]'); if (!b) return;
+  cur = filtered[Number(b.dataset.idx)]; if (!cur) return;
+  document.getElementById('mTitle').textContent = cur.name + ' (' + cur.province + ')';
+  document.getElementById('mInfo').textContent = cur.regionName + ' · ' + cur.statusLabel + ' · ' + cur.note;
+  modal.classList.add('open'); modal.setAttribute('aria-hidden', 'false');
+});
+document.getElementById('mClose').onclick = () => { modal.classList.remove('open'); modal.setAttribute('aria-hidden', 'true'); };
+modal.addEventListener('click', e => { if (e.target === modal) document.getElementById('mClose').click(); });
+document.getElementById('btnSpin').onclick = e => { autoSpin = !autoSpin; e.target.classList.toggle('on', autoSpin); };
+document.getElementById('btnReset').onclick = () => { yaw = 0.65; pitch = 0.42; zoom = 1.0; };
+stage.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, yaw, pitch }; });
+window.addEventListener('pointermove', e => {
+  if (!drag) return;
+  yaw = drag.yaw + (e.clientX - drag.x) * 0.01;
+  pitch = Math.max(-0.2, Math.min(1.25, drag.pitch + (e.clientY - drag.y) * 0.008));
+});
+window.addEventListener('pointerup', () => { drag = null; });
+stage.addEventListener('wheel', e => { e.preventDefault(); zoom = Math.max(0.5, Math.min(2.2, zoom - e.deltaY * 0.001)); }, { passive: false });
+
+render();
+requestAnimationFrame(drawViewer);
+</script>
+</body>
+</html>
