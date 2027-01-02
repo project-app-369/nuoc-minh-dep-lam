@@ -192,6 +192,7 @@ export class CoreWeather {
     this.slip = 0;
   }
 
+  light() { this.applyLighting(); }
   back() {
     if (!this.own) return;
     this.own = 0;

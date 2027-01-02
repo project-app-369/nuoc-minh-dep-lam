@@ -28,6 +28,10 @@ import { CoreWeather } from './vn-weather.js';
 import { SpecialEventManager } from './vn-events.js';
 import { DevPanel } from './dev-panel.js';
 import { Nav } from '../nav.js';
+import { Ne, laneOf, pullIn } from '../ne.js';
+import { Pass } from '../vuot.js';
+import { spot, pickItem, path } from '../mouse.js';
+import { KMH, EASY } from '../speed.js';
 import { Crowd } from '../people.js';
 import { SPEC } from '../drive.js';
 import { Band } from '../nhac.js';
@@ -139,6 +143,8 @@ export async function runLocality(env, plugin) {
   G.trip = null;
   G.perch = null;
   G.nav = new Nav(W);
+  G.ne = new Ne({ G, me, bubble: (w, t) => bubble(w, t), horn: k => sound.horn?.(k) });
+  G.passer = new Pass(() => W);
   if (!W.lights) {
     const jList = [];
     for (const [k, pts] of W.cross || []) {
@@ -385,8 +391,56 @@ export async function runLocality(env, plugin) {
   }));
 
   // Simple jobs adapter for Kit phone app
+  if (!document.getElementById('core-deal-css')) {
+    const st = document.createElement('style');
+    st.id = 'core-deal-css';
+    st.textContent = `#deal{position:fixed;z-index:5;left:50%;bottom:calc(150px + var(--b));transform:translateX(-50%);width:min(440px,calc(100vw - 24px));padding:14px 16px;border-radius:16px;background:var(--cream);box-shadow:0 6px 26px rgba(16,58,74,.45)}#deal[hidden]{display:none}#deal b{font-size:18px}#deal p{margin:4px 0 10px}#deal div{display:flex;flex-wrap:wrap;gap:8px}#deal div button{flex:1 1 100%;display:flex;align-items:center;gap:10px;min-height:46px;padding:4px 14px;border-radius:11px;background:#f6e2b9;color:var(--ink);font-weight:700;text-align:left}#deal i{flex:none;width:20px;height:20px;box-sizing:border-box;border-radius:50%;border:2px solid var(--ink)}#deal [aria-checked=true]{background:#fff;box-shadow:inset 0 0 0 2px var(--ink)}#deal [aria-checked=true] i{border-width:6px}#deal .ok{display:block;width:100%;min-height:48px;margin-top:12px;border-radius:11px;background:#2f9e62;color:#fff;font-weight:700}#deal .ok:disabled{background:rgba(16,58,74,.16);color:rgba(16,58,74,.6)}@media(max-height:460px){#deal{bottom:calc(12px + var(--b));max-height:calc(100vh - 24px);overflow:auto;padding:10px 14px}#deal p{margin:2px 0 8px}#deal div{flex-wrap:nowrap}#deal:has(button:nth-child(4)) div{flex-wrap:wrap}#deal div button{flex:1 1 0}#deal .ok{margin-top:8px}}`;
+    document.head.append(st);
+  }
+  const lifeCard = document.getElementById('deal') || (() => {
+    const c = document.createElement('div');
+    c.id = 'deal';
+    c.hidden = true;
+    c.setAttribute('role', 'dialog');
+    (document.getElementById('hud') || document.body).append(c);
+    return c;
+  })();
+
   const lifeAdapter = {
     busy: false,
+    card: lifeCard,
+    unask: null,
+    ask(who, text, B) {
+      const c = lifeCard, L = [];
+      let on = -1;
+      c.innerHTML = '<b></b><p></p><div role="radiogroup"></div><button type="button" class="ok" disabled>Xác nhận</button>';
+      c.children[0].textContent = who;
+      c.children[1].textContent = text;
+      c.children[2].setAttribute('aria-label', text);
+      const ok = c.children[3];
+      const pick = i => { on = i; L.forEach((b, k) => b.setAttribute('aria-checked', k === i)); ok.disabled = false; };
+      const done = () => { if (on < 0 || c.hidden) return; const f = B[on][1]; this.unask?.(); c.hidden = true; f?.(); };
+      B.forEach(([n], i) => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', false);
+        b.innerHTML = '<i></i><span></span>'; b.children[1].textContent = n;
+        b.onclick = () => pick(i); L.push(b); c.children[2].append(b);
+      });
+      ok.onclick = done;
+      this.unask?.();
+      const key = e => {
+        if (c.hidden || /INPUT|TEXTAREA|SELECT/.test(e.target?.tagName || '')) return;
+        const n = +(/^(?:Digit|Numpad)([1-9])$/.exec(e.code)?.[1] || 0);
+        if (n && n <= B.length) pick(n - 1);
+        else if (/Enter$/.test(e.code) && on >= 0 && !c.contains(e.target)) done();
+        else return;
+        e.preventDefault(); e.stopImmediatePropagation();
+      };
+      addEventListener('keydown', key, true);
+      this.unask = () => { removeEventListener('keydown', key, true); this.unask = null; };
+      c.classList.remove('two');
+      c.hidden = false;
+    },
     jobs: () => [
       ['giao', 'Giao đồ đặc sản', 'Chạy quanh phố giao hàng (+45.000đ)'],
       ['don', 'Dọn rác công viên', 'Góp phần giữ phố sạch đẹp (+30.000đ)'],
@@ -419,6 +473,21 @@ export async function runLocality(env, plugin) {
     me.doll.setLook(clean);
   };
 
+  const watchBook = store.get('ngam_at', {});
+  const watchApi = {
+    book: { at: watchBook },
+    open: () => sky?.open?.(),
+    visit: async (spotObj, _dawn, cb) => {
+      if (spotObj) {
+        const sSpot = W.findSafeSpot ? W.findSafeSpot(spotObj.x, spotObj.z, 26) : { x: spotObj.x, z: spotObj.z };
+        me.x = sSpot.x; me.z = sSpot.z; me.y = W.height(me.x, me.z); me.v = 0;
+        if (spotObj.id) { watchBook[spotObj.id] = 1; store.set('ngam_at', watchBook); }
+      }
+      cb?.();
+      toast(`Chào bình minh tại ${spotObj?.n || cityName}!`);
+    },
+  };
+
   const A = {
     cityId,
     cityName,
@@ -443,11 +512,10 @@ export async function runLocality(env, plugin) {
     cau: () => ({ open: () => toast('Câu nói hay đang đồng bộ ở phiên bản tới.') }),
     clip: () => ({ open: () => toast('Clip 15 giây đang đồng bộ ở phiên bản tới.') }),
     checkin: () => ({ open: () => passport?.open?.() }),
-    ban: () => ({ open: () => toast('Chế độ chơi đơn an toàn trên kênh này.') }),
     goi: () => G.goi,
     sukien: () => ({ open: () => stars?.open?.() }),
-    ngam: () => ({ open: () => sky?.open?.() }),
-    watch: () => ({ open: () => sky?.open?.() }),
+    ngam: () => watchApi,
+    watch: () => watchApi,
     fest: () => null,
     ban: () => G.ban,
     night: () => G.night,
@@ -464,7 +532,7 @@ export async function runLocality(env, plugin) {
     mount, dismount, stow, unstow, repaintVeh,
     setRoute: (p, autoStart) => setRoute(p, autoStart),
     stopRoute: () => stopRoute(),
-    stopGo: () => {},
+    stopGo: () => stopGo(),
     openMap: on => toggleMap(on),
     pickMap: o => openPickMap(o),
     fade: async (title, fn) => {
@@ -668,6 +736,7 @@ export async function runLocality(env, plugin) {
       ['muaxeb', 'M3 16v-4l3-1 3-4h6l3 4 3 1v4M9 16h6M6.5 16.5a2 2 0 1 0 .01 0M17.5 16.5a2 2 0 1 0 .01 0', 'Cửa hàng xe', () => G.muaxe.open()],
       ['bookb', 'M6 3h12v18H6zM12 7.5a3.2 3.2 0 1 0 .01 0M9.5 17h5', 'Hộ chiếu', () => passport?.open?.()],
       ['homeb', 'M3 11l9-8 9 8M5.5 9.5V21h13V9.5M10 21v-6h4v6', 'Nhà', () => G.nha.open()],
+      ['sleepb', 'M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z', 'Về ngủ', () => G.night?.home?.()],
       ['giangb', 'M4 20l5-5M9 15l3-9a1.6 1.6 0 0 1 3 1l-1.5 5h5.5a1.8 1.8 0 0 1 1.7 2.4l-2 5a2.5 2.5 0 0 1-2.3 1.6H11', 'Quá giang', () => G.hitch.start()],
     ]) {
       if (document.getElementById(id)) continue;
@@ -781,7 +850,7 @@ export async function runLocality(env, plugin) {
   let activeOffer = null;
   promptBtn.onclick = () => { if (activeOffer?.go) activeOffer.go(); };
 
-  // Live #route HUD & smart auto-drive ("Tự lái")
+  // Live #route HUD, 3D ahead guide (ribbon + beacon), click-to-move, & smart obstacle-avoiding pilot
   const routeEl = document.getElementById('route');
   const routeTitle = routeEl?.querySelector('b');
   const routeSay = routeEl?.querySelector('.say');
@@ -791,47 +860,381 @@ export async function runLocality(env, plugin) {
   const stopBtn = document.getElementById('stop');
   const kmhEl = document.getElementById('kmh');
   const speedEl = document.getElementById('speed');
-  let routeT = 0;
+  const tipEl = document.getElementById('tip');
+  let routeT = 0, guideT = 0, hoverT = 0, still = 0;
+
+  // Click target ring + 3D navigation ribbon + destination beacon
+  const clickMark = new THREE.Mesh(
+    new THREE.RingGeometry(0.28, 0.48, 28).rotateX(-Math.PI / 2),
+    new THREE.MeshBasicMaterial({ color: '#4d98ff', transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide })
+  );
+  clickMark.visible = false;
+  clickMark.t = 0;
+  scene.add(clickMark);
+
+  const ribbon = (() => {
+    const c = document.createElement('canvas'); c.width = 64; c.height = 128;
+    const g = c.getContext('2d');
+    g.fillStyle = 'rgba(58,136,238,.36)'; g.fillRect(10, 0, 44, 128);
+    g.strokeStyle = 'rgba(255,255,255,.78)'; g.lineWidth = 8; g.lineJoin = 'round';
+    g.beginPath(); g.moveTo(20, 82); g.lineTo(32, 46); g.lineTo(44, 82); g.stroke();
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace; t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
+    const m = new THREE.Mesh(
+      new THREE.BufferGeometry(),
+      new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: 0.65, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 })
+    );
+    m.frustumCulled = false; m.visible = false; m.renderOrder = 2;
+    return m;
+  })();
+  const beacon = new THREE.Mesh(
+    new THREE.CylinderGeometry(1.3, 1.3, 72, 20, 1, true).translate(0, 36, 0),
+    new THREE.MeshBasicMaterial({ color: '#4d98ff', transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide, fog: false })
+  );
+  beacon.visible = false;
+  scene.add(ribbon, beacon);
 
   function formatDist(m) {
     return m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${Math.round(m)} m`;
   }
+  const place = () => G.room || W;
+  const flat = () => G.room ? 0 : undefined;
+  const groundAt = (x, z) => G.room ? 0 : W.height(x, z);
+  const solid = () => G.crowd?.all ? G.crowd.all() : G.vehicles;
+
+  function wayFree(x, z) {
+    const P = place();
+    if (!P.within(x, z) || P.resolve({ x, z }, 0.36)) return false;
+    if (G.room) return true;
+    if (W.inWater(x, z)) return false;
+    for (const o of G.vehicles) {
+      if (!o.spec) continue;
+      const s = Math.sin(o.a || 0), c = Math.cos(o.a || 0), ex = x - o.x, ez = z - o.z;
+      const f = clamp(ex * s + ez * c, -(o.spec.half || 1), o.spec.half || 1);
+      if (Math.hypot(ex - s * f, ez - c * f) < (o.kind === 'car' ? 1.2 : 0.66)) return false;
+    }
+    return true;
+  }
+
+  function planClick(g) {
+    const q = g.item?.o || g;
+    g.px = q.x; g.pz = q.z; g.i = 0; g.t = 0;
+    if (G.room?.tight) { g.way = [[q.x, q.z]]; return true; }
+    g.way = path(place(), me, q, wayFree);
+    if (!g.way?.length && Math.hypot(q.x - me.x, q.z - me.z) < 40) g.way = [[q.x, q.z]];
+    return !!g.way?.length;
+  }
+
+  function showMark(p) {
+    (G.room?.scene || scene).add(clickMark);
+    const y = G.room ? 0.04 : W.height(p.x, p.z) + 0.14;
+    clickMark.position.set(p.x, y, p.z);
+    clickMark.scale.setScalar(1.7);
+    clickMark.t = 0;
+    clickMark.visible = true;
+  }
+
+  function stopGo() {
+    G.go = null;
+    clickMark.visible = false;
+  }
+
+  function unstick() {
+    stopGo();
+    if (G.trip) { G.trip = null; return; }
+    if (G.room) { me.x = G.room.start?.x || 0; me.z = G.room.start?.z || 0; me.y = 0; return; }
+    G.perch = null;
+    const o = G.ride || me, r = W.nearestRoad(o.x, o.z);
+    if (r) { o.x = r.x; o.z = r.z; o.a = r.a; }
+    o.v = 0;
+    if (G.ride) updateVehicleSlope(o, 0.016);
+    else me.y = W.height(o.x, o.z);
+    cam.yaw = o.a;
+  }
+
+  function things() {
+    const L = [];
+    const add = (o, h, r, use, act, n, y = o.y ?? groundAt(o.x, o.z), door = false) => L.push({ o, x: o.x, y, z: o.z, h, r, use, act, n, door });
+    for (const w of G.room ? (G.folk || []) : (G.crowd?.list || [])) {
+      add(w, 1.75, 0.45, 2.2, () => talkTo(w), `Nói chuyện với ${w.name || 'Người dân'}`);
+    }
+    for (const v of G.vehicles) {
+      if (v.own && !v.kept) add(v, v.kind === 'bike' ? 1.2 : 1.5, v.kind === 'bike' ? 0.8 : 1.7, v.kind === 'bike' ? 1.7 : 2.5, () => mount(v), v.kind === 'bike' ? 'Lên xe máy' : 'Lên ô tô');
+    }
+    for (const d of venues?.list || []) {
+      if (Math.hypot(d.x - me.x, d.z - me.z) < 90) add(d, 2.6, 1.4, 2.4, () => venues.enter(d.id), `Vào ${d.name}`, W.height(d.x, d.z), true);
+    }
+    return L;
+  }
+
+  function clicked(c) {
+    if (G.ride) {
+      if (c.touch || G.ride.hired) return;
+      const p = spot(c.x, c.y, camera, W, undefined, 600);
+      if (p && setRoute({ x: p.x, z: p.z, n: 'điểm bạn bấm' }, true)) {
+        G.auto = true; guideT = 0; showMark(p);
+      }
+      return;
+    }
+    if (c.touch && Math.hypot(input.sx, input.sy) > 0.1) return;
+    const list = things();
+    const item = pickItem(c.x, c.y, camera, place(), list);
+    const p = item || spot(c.x, c.y, camera, place(), flat(), 140);
+    if (!p) return;
+    const g = { x: p.x, z: p.z, item, run: c.run || (G.go?.run && Math.hypot(G.go.x - p.x, G.go.z - p.z) < 2), still: 0, tries: 0 };
+    if (item && Math.hypot(item.x - me.x, item.z - me.z) < item.use) {
+      stopGo(); item.act(); return;
+    }
+    if (!planClick(g)) { stopGo(); toast('Chỗ này không đi tới được'); return; }
+    G.auto = false; G.go = g;
+    const e = item ? p : { x: g.way.at(-1)[0], z: g.way.at(-1)[1] };
+    showMark(e);
+  }
+
+  function stroll(dt) {
+    const g = G.go;
+    if (!g) return null;
+    if (Math.hypot(input.mx || 0, input.my || 0) > 0.2) { stopGo(); return null; }
+    const o = g.item?.o, d = Math.hypot((o || g).x - me.x, (o || g).z - me.z);
+    if (o && d < g.item.use) {
+      const f = g.item.act; stopGo(); f?.(); return null;
+    }
+    g.t += dt;
+    if (o && g.t > 0.5 && Math.hypot(o.x - g.px, o.z - g.pz) > 0.6) {
+      if (!planClick(g)) { stopGo(); return null; }
+      clickMark.position.x = o.x; clickMark.position.z = o.z;
+    }
+    g.still = me.v < 0.5 || Math.hypot(me.x - (g.ox ?? 1e9), me.z - (g.oz ?? 0)) < dt * 0.4 ? g.still + dt : 0;
+    g.ox = me.x; g.oz = me.z;
+    if (g.still > 0.9) { g.still = 0; if (++g.tries > 2 || !planClick(g)) { stopGo(); return null; } }
+    let w = g.way[g.i];
+    while (w && Math.hypot(w[0] - me.x, w[1] - me.z) < (g.i < g.way.length - 1 ? 0.45 : 0.25)) w = g.way[++g.i];
+    if (!w) { stopGo(); return null; }
+    const l = g.way.slice(g.i + 1).reduce((s, q, i) => s + Math.hypot(q[0] - g.way[g.i + i][0], q[1] - g.way[g.i + i][1]), Math.hypot(w[0] - me.x, w[1] - me.z));
+    const fast = g.run || (!G.room && l > 14) || input.run;
+    return { a: Math.atan2(w[0] - me.x, w[1] - me.z), go: Math.min(1, 0.35 + l * 0.6), pace: fast ? 6 : 3.4 };
+  }
+
+  function hover(dt) {
+    if (clickMark.visible) {
+      clickMark.t += dt;
+      clickMark.scale.setScalar(1 + 0.7 * Math.exp(-clickMark.t * 7));
+      if (G.ride && clickMark.t > 1.2) clickMark.visible = false;
+    }
+    if ((hoverT -= dt) > 0) return;
+    hoverT = 0.1;
+    const h = input.hover;
+    const q = h && G.mode === 'play' && !G.ride && !G.busy ? pickItem(h[0], h[1], camera, place(), things()) : null;
+    const cur = q ? 'pointer' : '';
+    if (renderer.domElement.style.cursor !== cur) renderer.domElement.style.cursor = cur;
+    if (tipEl) {
+      tipEl.hidden = !q;
+      if (q) {
+        if (tipEl.textContent !== q.n) tipEl.textContent = q.n;
+        tipEl.style.transform = `translate(${Math.min(innerWidth - 190, h[0] + 16)}px,${h[1] + 18}px)`;
+      }
+    }
+  }
+
+  function drawRibbon(R) {
+    if (!R?.P || R.P.length < 2) { ribbon.geometry.setIndex([]); return; }
+    const P = [], U = [], I = [];
+    const L = G.ne && R.at ? G.ne.ribbon(R, 7.2) : R.P.slice(0, 8);
+    let s = 0;
+    while (L.length > 2 && s < 1.5) { s += Math.hypot(L[1][0] - L[0][0], L[1][1] - L[0][1]); L.shift(); }
+    let acc = 0;
+    const short = [];
+    for (let i = 0; i < L.length; i++) {
+      if (i) acc += Math.hypot(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1]);
+      short.push(L[i]);
+      if (acc >= 5.2) break;
+    }
+    if (short.length < 2) { ribbon.geometry.setIndex([]); return; }
+    s = R.s || 0;
+    short.forEach((p, i) => {
+      const a = short[Math.max(0, i - 1)], b = short[Math.min(short.length - 1, i + 1)];
+      const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1;
+      if (i) s += Math.hypot(p[0] - short[i - 1][0], p[1] - short[i - 1][1]);
+      for (const e of [-1, 1]) {
+        const x = p[0] - (dz / l) * e * 0.36, z = p[1] + (dx / l) * e * 0.36;
+        P.push(x, W.height(x, z) + 0.08, z);
+        U.push(e < 0 ? 0 : 1, s / 2.2);
+      }
+      if (i) I.push(i * 2 - 2, i * 2 - 1, i * 2, i * 2, i * 2 - 1, i * 2 + 1);
+    });
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
+    g.setIndex(I);
+    ribbon.geometry.dispose();
+    ribbon.geometry = g;
+    R.drawn = R.s; R.shown = true; R.at0 = G.t;
+  }
+
+  function makeFallbackRoute(ox, oz, dest) {
+    const dist = Math.hypot(dest.x - ox, dest.z - oz);
+    const P = [[ox, oz], [dest.x, dest.z]], at = [0, dist];
+    return {
+      x: dest.x, z: dest.z, n: dest.n || 'điểm đến', r: dest.r || 14,
+      P, at, len: dist, s: 0, turns: [], fallback: true,
+      along: s => {
+        const t = dist > 0.01 ? clamp(s / dist, 0, 1) : 1;
+        return [ox + (dest.x - ox) * t, oz + (dest.z - oz) * t];
+      },
+    };
+  }
+
   function setRoute(p, auto = false) {
     if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.z)) return false;
-    G.route = { x: p.x, z: p.z, n: p.n || 'điểm đến', r: p.r || 16 };
+    const o = G.ride || (G.room || G.perch ? G.back || me : me);
+    let R = G.nav?.route?.(o.x, o.z, p.x, p.z, !!G.ride, G.ride?.a);
+    if (!R) R = makeFallbackRoute(o.x, o.z, p);
+    R.x = p.x; R.z = p.z; R.n = p.n || 'điểm đến'; R.r = p.r || 14; R.drive = !!G.ride;
+    G.route = R;
     G.auto = !!auto;
+    G.ne?.reset?.();
+    beacon.position.set(p.x, W.height(p.x, p.z), p.z);
+    guideT = 0;
     syncRouteHud(true);
-    toast(auto ? `Đang tự lái tới ${G.route.n}` : `Đang chỉ đường tới ${G.route.n}`);
+    toast(auto ? `Đang tự lái tới ${R.n}` : `Đang chỉ đường tới ${R.n}`);
     return true;
   }
   function stopRoute(silent = false) {
     const had = !!G.route;
     G.route = null;
     G.auto = false;
+    ribbon.visible = beacon.visible = false;
     if (routeEl) routeEl.hidden = true;
     if (autoBtn) autoBtn.textContent = 'Tự lái';
     if (had && !silent) toast('Đã dừng chỉ đường');
+  }
+  function closed(R) {
+    const q = G.ne?.blockedAt?.(), a = G.auto;
+    if (G.ne) G.ne.wall = 0;
+    if (!q || (R.closed = (G.shuts || 0)) > 40 || !G.nav?.close?.(q.x, q.z, R.drive)) return false;
+    G.shuts = R.closed + 1;
+    const ok = setRoute({ x: R.x, z: R.z, n: R.n }, true);
+    G.auto = ok && a;
+    return ok;
+  }
+  function stuck(dt, v, R) {
+    still = v < 0.5 ? still + dt : 0;
+    if (still < 9 || !R?.along) return;
+    still = 0;
+    const o = G.ride || me, p = R.along(Math.min(R.len, (R.s || 0) + 7)), q = R.along(Math.min(R.len, (R.s || 0) + 9));
+    o.x = p[0]; o.z = p[1]; o.a = Math.atan2(q[0] - p[0], q[1] - p[1]); o.v = 1;
+    if (G.ride) updateVehicleSlope(o, 0.016);
   }
   function syncRouteHud(force = false) {
     if (!routeEl) return;
     if (!G.route) { routeEl.hidden = true; return; }
     routeEl.hidden = false;
-    const dx = G.route.x - me.x, dz = G.route.z - me.z;
-    const dist = Math.hypot(dx, dz);
-    const refYaw = G.ride ? G.ride.a : cam.yaw;
-    const rel = wrap(Math.atan2(dx, dz) - refYaw);
-    if (routeTitle) routeTitle.textContent = G.route.n || 'Điểm đến';
-    if (routeSay) {
-      const road = W.nearestRoad(me.x, me.z);
-      const offRoad = road && road.d > 14;
-      routeSay.textContent = G.auto
-        ? (offRoad ? 'Đang ra đường lớn rồi tới đích…' : 'Đang tự động di chuyển…')
-        : 'Đi theo mũi tên';
+    const R = G.route, o = G.ride || me;
+    if (!R.fallback && G.nav?.follow && G.nav?.say) {
+      G.nav.follow(R, o.x, o.z);
+      const q = G.nav.say(R);
+      if (routeTitle) routeTitle.textContent = q.big || R.n || 'Điểm đến';
+      if (routeSay) routeSay.textContent = q.text || (G.auto ? 'Đang tự động di chuyển…' : 'Đi theo mũi tên');
+      if (routeSmall) routeSmall.textContent = `${R.n}, còn ${q.left}`;
+      if (routeArrow) routeArrow.style.transform = `rotate(${[0, 90, 180][Math.abs(q.dir || 0)] * ((q.dir || 0) < 0 ? -1 : 1)}deg)`;
+    } else {
+      const dx = R.x - me.x, dz = R.z - me.z, dist = Math.hypot(dx, dz);
+      const refYaw = G.ride ? G.ride.a : cam.yaw, rel = wrap(Math.atan2(dx, dz) - refYaw);
+      if (routeTitle) routeTitle.textContent = R.n || 'Điểm đến';
+      if (routeSay) routeSay.textContent = G.auto ? 'Đang tự động di chuyển…' : 'Đi theo mũi tên';
+      if (routeSmall) routeSmall.textContent = `Còn ${formatDist(dist)}`;
+      if (routeArrow) routeArrow.style.transform = `rotate(${Math.round(-rel * 180 / Math.PI)}deg)`;
     }
-    if (routeSmall) routeSmall.textContent = `Còn ${formatDist(dist)}`;
-    if (routeArrow) routeArrow.style.transform = `rotate(${Math.round(-rel * 180 / Math.PI)}deg)`;
-    if (autoBtn) autoBtn.textContent = G.auto ? 'Dừng tự lái' : 'Tự lái';
+    if (autoBtn) {
+      autoBtn.textContent = G.auto ? (G.ride ? 'Tự lái: bật' : 'Tự đi: bật') : (G.ride ? 'Tự lái' : 'Tự đi');
+      autoBtn.classList.toggle('on', G.auto);
+    }
     if (force && speedEl) speedEl.hidden = !G.ride;
+  }
+  function guide(dt) {
+    if (G.passer?.jam && !(G.auto && G.ride && G.route)) G.passer.off();
+    const R = G.route, on = !!R && !G.room && !G.perch;
+    ribbon.visible = beacon.visible = on;
+    if (!on) return;
+    if (ribbon.material.map) ribbon.material.map.offset.y = -((G.t * 0.65) % 1);
+    if ((guideT -= dt) > 0) return;
+    guideT = 0.14;
+    const o = G.ride || me;
+    if (R.drive !== !!G.ride && !G.auto) { setRoute({ x: R.x, z: R.z, n: R.n }, false); return; }
+    const off = !R.fallback && G.nav?.follow ? G.nav.follow(R, o.x, o.z) : 0;
+    const direct = Math.hypot(R.x - o.x, R.z - o.z);
+    if (G.ride ? (G.auto ? R.docked : direct < 9 || (R.len - (R.s || 0)) < 9) : (R.tail ? direct < 1.6 || R.done : direct < 3.2 || ((R.len - (R.s || 0)) < 2.5 && (R.tail === null || !G.auto)))) {
+      const far = direct > 25;
+      toast(far ? `Hết đường xe. ${R.n} ở ngay phía trước` : `Đã tới ${R.n}`);
+      sound.chime?.();
+      stopRoute(true);
+      return;
+    }
+    if (off > 32 && !R.tail && !R.fallback && G.t > (R.retry || 0)) {
+      const a = G.auto;
+      if (!setRoute({ x: R.x, z: R.z, n: R.n }, a)) R.retry = G.t + 4;
+      else R.retry = G.t + 4;
+      return;
+    }
+    if (!R.shown || Math.abs((R.s || 0) - (R.drawn || 0)) > 0.6 || G.t - (R.at0 || 0) > 0.22) drawRibbon(R);
+    syncRouteHud(false);
+  }
+  function pilot(dt) {
+    const R = G.route, v = G.ride, o = v || me;
+    if (!R) return null;
+    if (!v?.hired && (Math.hypot(input.mx || 0, input.my || 0) > 0.35 || input.brake)) {
+      G.auto = false; toast('Bạn cầm lái rồi nhé'); guideT = 0; syncRouteHud(true); return null;
+    }
+    if (!R.fallback && G.nav?.follow) G.nav.follow(R, o.x, o.z);
+    if (!v) {
+      if (R.fallback || !G.ne) {
+        const dx = R.x - me.x, dz = R.z - me.z;
+        return { a: Math.atan2(dx, dz), go: 1, pace: 5 };
+      }
+      const q = G.ne.walk(dt, R, me), p = q.p;
+      if (q.end) R.done = true;
+      if (q.closed && closed(R)) return null;
+      stuck(dt, G.ne.fails > 6 ? 0 : 9, R);
+      return { a: Math.atan2(p.x - me.x, p.z - me.z), go: 1, pace: 5 };
+    }
+    if (R.fallback || !G.ne || !G.passer) {
+      const wantA = Math.atan2(R.x - v.x, R.z - v.z), diff = wrap(wantA - v.a);
+      return { gas: Math.abs(diff) > 1.25 ? 0.38 : 0.72, turn: clamp(-diff * 1.8, -1, 1) };
+    }
+    const r = W.nearestRoad(v.x, v.z), base = r ? laneOf(r.r, v.kind) : 0, end = R.len - R.s < 60 ? pullIn(W, R, v) : R.len;
+    let want = v.cap || (v.kind === 'bike' ? 11.5 : 12.5);
+    if (v.lim) want = Math.min(want, (v.lim + EASY * 0.8) / KMH);
+    for (const t of R.turns || []) if (t.s > R.s - 2 && t.s < R.s + 60) want = Math.min(want, Math.max(3.6, (t.s - R.s) * 0.28 + 3.2));
+    want = Math.min(want, R.len - R.s < 60 ? Math.max(0, (end - R.s) * 0.42) + (end - R.s > 0.5 ? 0.5 : 0) : 99);
+    if (R.len - R.s < 60 && (end - R.s < 0.6 || (end - R.s < 7 && (R.idle = Math.abs(v.v) < 0.35 ? (R.idle || 0) + dt : 0) > 3))) {
+      if (Math.abs(v.v) < 0.4) R.docked = true;
+      return { gas: clamp(-v.v * 1.2, -1, 1), turn: 0, stop: 1 };
+    }
+    if (v.pause > 0) return { gas: clamp(-v.v * 1.2, -1, 1), turn: 0, stop: 1 };
+    if (v.halt) want = Math.min(want, v.rest > 0 ? 0 : Math.max(0.6, (v.halt - R.s - 1) * 0.42));
+    if (G.passer.v !== v) { G.passer.off(); G.passer.v = v; }
+    const all = solid(), P = G.passer.step(dt, v, R, r, base, want, all.filter(q => !q.red));
+    const N = G.ne.drive(dt, R, v, P.lane, [...all, ...(G.crowd?.list || [])], P.jam, want);
+    const da = wrap(Math.atan2(N.p.x - v.x, N.p.z - v.z) - v.a);
+    if (N.closed && closed(R)) return { gas: 0, turn: 0 };
+    want = Math.min(P.go ? want + 1.2 : want, P.max, N.max) * (1 - Math.min(0.65, Math.abs(da) * 0.8));
+    if (Math.abs(da) > 0.5) want = Math.min(want, 3);
+    const lit = W.lights?.limit?.(v) ?? 99, held = lit < 99 || G.ne.block?.red;
+    want = Math.min(want, lit);
+    const rest = v.rest > 0 || (v.halt && want < 0.3) || held;
+    if (v.hired && !R.faced && R.s < 4 && Math.abs(v.v) < 3) {
+      R.faced = true;
+      if (Math.abs(da) > 1.5) { const f = R.along(Math.min(R.len, R.s + 3)), e = R.along(R.s); v.a = Math.atan2(f[0] - e[0], f[1] - e[1]); v.v = 0; }
+    }
+    if (Math.hypot(v.x - (G.ne.ax ?? 1e9), v.z - (G.ne.az ?? 0)) > 2.5 || rest || (G.ne.block && G.ne.held < 25)) {
+      G.ne.ax = v.x; G.ne.az = v.z; G.ne.sat = 0;
+    } else if ((G.ne.sat += dt) > 8) {
+      G.ne.sat = 0; G.ne.back = 0; still = 99; stuck(dt, 0, R); return { gas: 0, turn: 0 };
+    }
+    if (G.ne.back > 0) { G.ne.back -= dt; return { gas: clamp((-2.2 - v.v) * 0.9, -1, 1), turn: clamp(da * 2.1, -1, 1) }; }
+    G.ne.jam = !rest && !G.ne.block && Math.abs(v.v) < 0.4 ? (G.ne.jam || 0) + dt : 0;
+    if (G.ne.jam > (Math.abs(da) > 0.9 ? 0.5 : 1.4)) { G.ne.jam = 0; G.ne.back = 1.6 + Math.random() * 1.2; G.ne.t = 2.9; }
+    return { gas: clamp((want - v.v) * 0.7, -1, 1), turn: clamp(-da * 2.1, -1, 1) };
   }
   if (autoBtn) autoBtn.onclick = () => {
     if (!G.route) return;
@@ -1261,7 +1664,7 @@ export async function runLocality(env, plugin) {
   if (moreBtn && drawerEl) moreBtn.onclick = () => { drawerEl.hidden = !drawerEl.hidden; };
   if (drawerEl) drawerEl.addEventListener('click', e => { if (e.target.closest('button')) drawerEl.hidden = true; });
   if (resumeBtn) resumeBtn.onclick = () => menu(false);
-  if (freeBtn) freeBtn.onclick = () => { menu(false); const r = W.nearestRoad(me.x, me.z); me.x = r.x; me.z = r.z; me.y = W.height(r.x, r.z); };
+  if (freeBtn) freeBtn.onclick = () => { menu(false); unstick(); };
   if (mapgoBtn) mapgoBtn.onclick = () => { menu(false); toggleMap(true); };
   if (bookgoBtn) bookgoBtn.onclick = () => { menu(false); passport?.open?.(); };
 
@@ -1301,6 +1704,8 @@ export async function runLocality(env, plugin) {
       return;
     } else if (e.code === 'KeyM' && (G.mode === 'play' || G.mode === 'map')) {
       toggleMap(G.mode !== 'map');
+    } else if (e.code === 'KeyR' && G.mode === 'play') {
+      unstick();
     } else if (e.code === 'KeyE' && G.mode === 'play') {
       if (activeOffer?.go) activeOffer.go();
       else if (G.ride) dismount();
@@ -1335,10 +1740,16 @@ export async function runLocality(env, plugin) {
 
     // Update synchronized time, weather, and temperature range continuously
     sky?.tick?.(dt);
+    if (G.set) {
+      G.set.play?.(dt);
+      input.clearFrame?.();
+      return;
+    }
     if ((streamT -= dt) <= 0) { streamT = 2.0; extStreamer?.stream?.(me.x, me.z, 880); }
 
-    // Core movement input (keyboard WASD/Arrows, touch joystick, pedals, sprint, jump)
+    // Core movement input (keyboard WASD/Arrows, touch joystick, pedals, sprint, jump, click-to-move)
     input.read?.();
+    if (G.mode === 'play' && !G.busy && input.click) clicked(input.click);
     const mx = input.mx || 0, my = input.my || 0;
     const lookK = input.touch ? 0.0062 : 0.0046;
     if (input.lookX || input.lookY) cam.manual = 0; else cam.manual += dt;
@@ -1352,9 +1763,15 @@ export async function runLocality(env, plugin) {
     }
 
     if (G.room) {
-      const speed = (input.run ? 5.2 : 3.4);
-      const vx = (fx * my + rx * mx) * speed;
-      const vz = (fz * my + rz * mx) * speed;
+      const hpMul = G.health?.pace ? G.health.pace(input.run) : 1;
+      const P = G.go && !G.trip && !me.hold ? stroll(dt) : null;
+      let vx = (fx * my + rx * mx) * (input.run ? 5.2 : 3.4) * hpMul;
+      let vz = (fz * my + rz * mx) * (input.run ? 5.2 : 3.4) * hpMul;
+      if (P) {
+        const spP = P.pace * hpMul * P.go;
+        vx = Math.sin(P.a) * spP;
+        vz = Math.cos(P.a) * spP;
+      }
       me.x += vx * dt; me.z += vz * dt;
       G.room.resolve(me, 0.45);
       me.v = Math.hypot(vx, vz);
@@ -1365,30 +1782,12 @@ export async function runLocality(env, plugin) {
       me.doll.update(dt, { v: me.v });
     } else if (G.ride) {
       const v = G.ride;
-      let gas = input.gas || my;
-      let steer = clamp(mx, -1, 1);
-      if (Math.abs(mx) > 0.15 || Math.abs(gas) > 0.15) {
+      const P = G.auto && G.route ? pilot(dt) : null;
+      let gas = P ? P.gas : (input.gas || my);
+      let steer = P ? clamp(-P.turn, -1, 1) : clamp(mx, -1, 1);
+      if (P) cam.yaw = wrap(cam.yaw + wrap(v.a - cam.yaw) * ease(2.2, dt));
+      else if (Math.abs(mx) > 0.15 || Math.abs(gas) > 0.15) {
         if (G.auto) { G.auto = false; syncRouteHud(true); toast('Đã tắt tự lái (bạn đang tự điều khiển)'); }
-      } else if (G.auto && G.route) {
-        const distDest = Math.hypot(G.route.x - v.x, G.route.z - v.z);
-        if (distDest < (G.route.r || 16)) {
-          const destName = G.route.n;
-          stopRoute(true);
-          v.v = 0;
-          toast(`Đã tới ${destName}!`);
-        } else {
-          // If off-road (> 14 m from any road), steer smoothly to nearest road first
-          const road = W.nearestRoad(v.x, v.z);
-          let tx = G.route.x, tz = G.route.z;
-          if (road && road.d > 14 && distDest > 28 && !W.inWater(road.x, road.z)) {
-            tx = road.x; tz = road.z;
-          }
-          const wantA = Math.atan2(tx - v.x, tz - v.z);
-          const diff = wrap(wantA - v.a);
-          steer = clamp(-diff * 1.8, -1, 1);
-          gas = Math.abs(diff) > 1.25 ? 0.38 : 0.72;
-          cam.yaw = wrap(cam.yaw + wrap(v.a - cam.yaw) * ease(2.2, dt));
-        }
       }
       v.steer = steer;
       const maxSp = v.spec.max || 16;
@@ -1424,24 +1823,21 @@ export async function runLocality(env, plugin) {
       if (kmhEl) kmhEl.textContent = String(Math.round(Math.abs(v.v) * 3.6));
       if (v.open && me.doll.root.visible) me.doll.update(dt, { v: 0, mode: 'bike' });
     } else {
-      let speed = (input.run ? 6.8 : 4.2) * (G.kit?.pep > 0 ? 1.25 : 1);
+      const wantRun = input.run || false;
+      const hpMul = G.health?.pace ? G.health.pace(wantRun) : 1;
+      let speed = (wantRun ? 6.8 : 4.2) * (G.kit?.pep > 0 ? 1.25 : 1) * hpMul;
       let vx = (fx * my + rx * mx) * speed;
       let vz = (fz * my + rz * mx) * speed;
       if (Math.abs(mx) > 0.15 || Math.abs(my) > 0.15) {
         if (G.auto) { G.auto = false; syncRouteHud(true); }
-      } else if (G.auto && G.route) {
-        const dx = G.route.x - me.x, dz = G.route.z - me.z;
-        const distDest = Math.hypot(dx, dz);
-        if (distDest < (G.route.r || 12)) {
-          const destName = G.route.n;
-          stopRoute(true);
-          toast(`Đã tới ${destName}!`);
-        } else {
-          const a = Math.atan2(dx, dz);
-          speed = 5.4;
-          vx = Math.sin(a) * speed;
-          vz = Math.cos(a) * speed;
-          cam.yaw = wrap(cam.yaw + wrap(a - cam.yaw) * ease(2.0, dt));
+        stopGo();
+      } else {
+        const P = G.auto && G.route ? pilot(dt) : (G.go && !G.trip && !me.hold ? stroll(dt) : null);
+        if (P) {
+          const pSpeed = P.pace * P.go * (G.kit?.pep > 0 ? 1.2 : 1) * (G.health?.pace ? G.health.pace(P.pace > 4.5) : 1);
+          vx = Math.sin(P.a) * pSpeed;
+          vz = Math.cos(P.a) * pSpeed;
+          if (G.auto) cam.yaw = wrap(cam.yaw + wrap(P.a - cam.yaw) * ease(2.0, dt));
         }
       }
       const nx = me.x + vx * dt, nz = me.z + vz * dt;
@@ -1580,6 +1976,8 @@ export async function runLocality(env, plugin) {
       promptBtn.hidden = true;
     }
 
+    guide(dt);
+    hover(dt);
     if ((routeT -= dt) <= 0 && G.route) {
       routeT = 0.12;
       syncRouteHud(false);
@@ -1594,6 +1992,11 @@ export async function runLocality(env, plugin) {
 
   function renderFrame() {
     if (G.mode === 'map') return;
+    if (G.set) {
+      if (!G.set.view?.(camera)) return;
+      renderer.render(G.set.scene, camera);
+      return;
+    }
     const S = G.room ? G.room.scene : scene;
     shield(G, me, camera, S);
     renderer.render(S, camera);

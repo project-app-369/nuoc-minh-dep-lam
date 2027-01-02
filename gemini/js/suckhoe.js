@@ -37,7 +37,7 @@ export class Health {
 
     const el = this.el = document.createElement('div');
     el.id = 'health';
-    el.title = 'Sức khỏe — Xuống dần đến 5% cuối ngày; chạy liên tục quá 20s sẽ giảm nhanh 1.5x; ăn uống hoặc ngủ để hồi sức';
+    el.title = 'Sức khỏe — Xuống dần theo thời gian; chạy nhanh, nhảy, bơi giảm nhanh hơn; ăn uống hoặc ngủ để hồi sức';
     el.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.5-9-9a5.4 5.4 0 0 1 9-5.8A5.4 5.4 0 0 1 21 12c-2 4.5-9 9-9 9z"/></svg><i><b></b></i><span>100%</span>';
     this.fill = el.querySelector('b');
     this.txt = el.querySelector('span');
@@ -99,16 +99,21 @@ export class Health {
     const late = hr >= 23 || hr < 5;
     const onFoot = !G.ride && !G.trip && !G.fall;
     const sprinting = onFoot && input.run && me.v > 3.0 && !this.tired;
+    const jumping = onFoot && (me.air || Math.abs(me.vy || 0) > 1.2);
+    const highIntensity = jumping || !!G.sea?.on || !!G.fall;
 
     let d = -BASE_DRAIN;
-    if (sprinting) {
-      this.runT = Math.min(60, this.runT + dt);
-      if (this.runT > SPRINT_GRACE) {
-        d = -BASE_DRAIN * SPRINT_MULT;
+    if (sprinting || highIntensity) {
+      this.runT = Math.min(60, this.runT + dt * (highIntensity ? 1.5 : 1));
+      if (highIntensity) d = Math.min(d, -BASE_DRAIN * 2.2);
+      else if (this.runT > SPRINT_GRACE) {
+        d = Math.min(d, -BASE_DRAIN * SPRINT_MULT);
         if (this.runWarn <= 0) {
           this.runWarn = 45;
           A.toast('Chạy liên tục quá 20 giây — thể lực đang giảm nhanh hơn!');
         }
+      } else {
+        d = Math.min(d, -BASE_DRAIN * 1.3);
       }
     } else {
       this.runT = Math.max(0, this.runT - dt * 2);

@@ -320,6 +320,21 @@ export class LocalityWorld {
     if (i >= 0) this.posts.splice(i, 1);
   }
   clear(p, rad = 0.6) {
+    if (rad && typeof rad === 'object') {
+      const dx = rad.x - p.x, dy = rad.y - p.y, dz = rad.z - p.z;
+      const len = Math.hypot(dx, dy, dz);
+      const n = Math.min(80, Math.max(4, Math.ceil(len / 1.5)));
+      for (let i = 1; i < n; i++) {
+        const t = i / n, x = p.x + dx * t, y = p.y + dy * t, z = p.z + dz * t;
+        const arr = this.bldGrid.get(this._keyOf(Math.floor(x / this.CELL), Math.floor(z / this.CELL)));
+        if (arr) {
+          for (const b of arr) {
+            if (x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1 && y <= b.top) return t;
+          }
+        }
+      }
+      return 1;
+    }
     return !this.inWater(p.x, p.z) && !this.inBuilding(p.x, p.z, rad);
   }
   resolve(p, rad = 0.65) {
