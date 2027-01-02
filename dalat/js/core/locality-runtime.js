@@ -28,6 +28,7 @@ import { LocalityWorld } from './locality-world.js';
 import { WideWorld } from './locality-wide.js';
 import { VietnameseEverydayLife, VietnameseStreetLife } from './vn-life.js';
 import { ConstructionManager } from './vn-construction.js';
+import { GraphicsPipeline } from './vn-graphics.js';
 import { VenueManager } from './vn-venues.js';
 import { ExpressionSystem } from './vn-expressions.js';
 import { CoreWeather } from './vn-weather.js';
@@ -852,6 +853,17 @@ export async function runLocality(env, plugin) {
     sites: lifeCfg.constructionSites || defaultSites,
     heightAt: (x, z) => W.height(x, z),
   });
+
+  const gfx = G.gfx = new GraphicsPipeline({ renderer, scene, camera, sun, cityId, waterY: 0.3 });
+  gfx.setQuality(typeof level === 'function' ? level() : 'mid');
+  if (W.waterMeshes?.length) {
+    for (const wm of W.waterMeshes) gfx.registerWater(wm);
+    if (W.waterMat?.uniforms) {
+      W.waterMat.uniforms.uReflMap.value = gfx.reflRT.texture;
+      W.waterMat.uniforms.uReflMatrix.value = gfx.reflMatrix;
+      W.waterMat.uniforms.uHasRefl.value = 1;
+    }
+  }
 
   // Locality-specific content (Passport, Stars, Quests, Audio, Specials)
   passport = plugin.createPassport ? plugin.createPassport(A, PLACES) : null;
@@ -2001,7 +2013,18 @@ export async function runLocality(env, plugin) {
     }
     const S = G.room ? G.room.scene : scene;
     shield(G, me, camera, S);
-    renderer.render(S, camera);
+    if (G.gfx) {
+      G.gfx.update({
+        time: G.t,
+        sunDir: sun.position.clone().sub(sun.target.position).normalize(),
+        night: sky?.night ?? 0,
+        dusk: sky?.dusk ?? 0,
+        cloud: sky?.cloud ?? 0,
+      });
+      G.gfx.render(S, !G.room);
+    } else {
+      renderer.render(S, camera);
+    }
     unshield();
   }
 

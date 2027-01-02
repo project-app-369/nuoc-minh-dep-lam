@@ -1,4 +1,4 @@
-// vungtau 02/01 15:20
+// vungtau 02/01 15:38
 const FILES = {
   "data/vt3d-manifest.json": "7dce4ca86b9eb194",
   "data/base.json": "0735464518361288",
@@ -61,8 +61,8 @@ const FILES = {
   "js/congdan.js": "b0dbdaa270ae469c",
   "js/congvien.js": "ff3d56524a50aa47",
   "js/contact.js": "ce84f41b7771d2cf",
-  "js/core/locality-runtime.js": "03c8f03aa3892a43",
-  "js/core/locality-world.js": "a9d3954fb656ad5a",
+  "js/core/locality-runtime.js": "ab90e5662d937580",
+  "js/core/locality-world.js": "343cbf3c203dacf4",
   "js/core/storage.js": "6f589465b1d792da",
   "js/core/vn-expressions.js": "d2b2509637e8bedf",
   "js/core/vn-items.js": "f34f6edcc9e73d45",
@@ -96,7 +96,7 @@ const FILES = {
   "js/facefit.js": "54a24c8caf2086f9",
   "js/feed.js": "1b43cb25d5543957",
   "js/fp.js": "d607524bc6dcc39d",
-  "js/game.js": "3b70bba652a768d5",
+  "js/game.js": "02dd35a635c9940e",
   "js/gan.js": "7fa534b364281a49",
   "js/gear.js": "028d74db77091d67",
   "js/geo.js": "ddb0f152b80f7a1d",
@@ -328,7 +328,7 @@ const FILES = {
   "js/vt3d/yardwall.js": "302752bc46ef2bb9",
   "js/vuot.js": "ec9bf12539521c9c",
   "js/weather.js": "66a421b14cd89f6d",
-  "js/world.js": "a2403943e85f2084",
+  "js/world.js": "06984c66c6f3e1c9",
   "js/xelon.js": "28a1198cab825332",
   "js/xepho.js": "b56192c436bcd551",
   "js/xeviet.js": "1b45da76cb6b5d90",
@@ -408,7 +408,7 @@ const FILES = {
   "vendor/face-api.js": "45c24e4982d31d1f",
   "vendor/face.json": "fa5e7fc81773d993",
   "vendor/firebase.js": "e7ceebb07b50b1d7",
-  "version.json": "570a9a7244a5243e",
+  "version.json": "3b124773d2b2ea66",
   "js/core/vn-events.js": "4c14abf4c198ff7a",
   "js/core/dev-panel.js": "73b4c44bd9f74b49",
   "js/core/vn-vault.js": "7ee1f0089ca0784a",
@@ -435,7 +435,8 @@ const FILES = {
   "js/core/lai.js": "3228f9a08f25b91f",
   "js/core/trencao.js": "461d4dbfbaaf145a",
   "js/core/vn-trees.js": "1f0610241a139103",
-  "js/core/vn-construction.js": "9faacad9ab6b103f"
+  "js/core/vn-construction.js": "9faacad9ab6b103f",
+  "js/core/vn-graphics.js": "312145c046e61d6e"
 };
 const CORE_SHELL = new Set(["index.html","manifest.webmanifest","pwa.css","pwa.js","version.json","js/cities.js","js/city-profile.js","js/air.js","js/gio.js","js/input.js","js/sound.js","js/core/storage.js"]);
 const later = p => !(CORE_SHELL.has(p) || p.startsWith('icons/') || p.startsWith('fonts/'));

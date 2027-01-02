@@ -56,6 +56,7 @@ import { Drone } from './drone.js';
 import { StreetLife } from './phovt.js';
 import { EverydayLife } from './doithuong.js';
 import { ConstructionManager } from './core/vn-construction.js';
+import { GraphicsPipeline } from './core/vn-graphics.js';
 import { AudioPlus } from './voice.js';
 import { Dealership } from './muaxe.js';
 import { Feed } from './feed.js';
@@ -125,7 +126,7 @@ canvas.addEventListener('webglcontextrestored', () => {
   try { setLevel('low'); resize(true); if (G.world) render(); } catch {}
 }, false);
 renderer.toneMapping = THREE.CustomToneMapping; renderer.toneMappingExposure = 1;
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene(); scene.fog = new THREE.FogExp2(HAZE, .00062);
 const camera = new THREE.PerspectiveCamera(62, 1, .55, 6000);
 const hemi = new THREE.HemisphereLight('#a9cfff', '#c99a63', 1.32); scene.add(hemi);
@@ -136,7 +137,7 @@ const sun = new THREE.DirectionalLight('#ffe4bd', 4.6); scene.add(sun, sun.targe
 THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fragment.replaceAll('interleavedGradientNoise( gl_FragCoord.xy ) * PI2', '.6'); // a fixed filter: the noise three.js uses per screen pixel shimmers along the edges when the camera moves
 const SH = device === 'phone' ? 44 : device === 'tablet' ? 54 : 60; Object.assign(sun.shadow.camera, { left: -SH, right: SH, top: SH, bottom: -SH, near: 10, far: 420 }); sun.shadow.bias = -.00035; sun.shadow.normalBias = .035;
 
-const G = { mode: 'title', t: 0, world: null, room: null, perch: null, vehicles: [], ride: null, route: null, auto: false, busy: false, visited: new Set(store.get('visited', [])), quality: store.get('quality', 'auto'), device, view: { far: 1200, near: 200, k: 1, labels: true }, peers: new Map() };
+const G = { mode: 'title', t: 0, world: null, room: null, perch: null, vehicles: [], ride: null, route: null, auto: false, busy: false, visited: new Set(store.get('visited', [])), quality: store.get('quality', 'auto'), device, view: { far: 1200, near: 200, k: 1, labels: true }, peers: new Map(), gfx: activeCity.id === 'vungtau' ? new GraphicsPipeline({ renderer, scene, camera, sun, cityId: activeCity.id, waterY: 0 }) : null };
 const input = new Input(canvas, $('#stick'), document.querySelectorAll('[data-key]'), $('#wheel'), document.querySelectorAll('[data-foot]')), sound = new Sound(); sound.on = store.get('sound', true);
 const mine = { id: store.get('id', null) || crypto.randomUUID().slice(0, 13), name: store.get('name', ''), look: cleanLook((o => o.m === 'nam1' && o.print === undefined && !o.topC && !o.botC && !o.skin && !o.hairC ? { ...o, ...HERO, scale: o.scale, build: o.build } : o)(store.get('look', HERO))), likes: store.get('likes', {}), veh: store.get('xe', null) }; { const v = mine.veh || {}, ok = (o, L, d) => ({ k: L.some(q => q.id === o?.k) ? o.k : d[0], c: PAINTS.includes(o?.c) ? o.c : d[1] }); mine.veh = { bike: ok(v.bike, BIKES, ['evo', '#c8232c']), car: ok(v.car, CARS, ['vf3', '#3f7f6b']) }; }
 if (!store.get('boquai', 0)) { // the starting backpack and shirt: the red straps and the tall collar looked like a scarf
@@ -156,7 +157,7 @@ setThin((G.quality === 'auto' ? autoLevel() : G.quality) === 'low'); // also for
 let level = autoLevel();
 function setLevel(l) {
   level = l; const q = LEVEL[l]; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, q.pr)); sun.castShadow = !!q.sh; if (q.sh && sun.shadow.mapSize.x !== q.sh) { sun.shadow.mapSize.set(q.sh, q.sh); sun.shadow.map?.dispose(); sun.shadow.map = null; }
-  Object.assign(G.view, { far: q.far, near: q.near, k: q.k, cam: camera }); if (G.crowd) { G.crowd.n = q.npc; G.crowd.cars = q.cars; } scene.fog.density = 1.12 / q.far; if (G.world?.sea?.material?.uniforms?.d) G.world.sea.material.uniforms.d.value = scene.fog.density; resize(true); G.muot?.apply(); /* the haze is thick enough where the light models begin and end */
+  Object.assign(G.view, { far: q.far, near: q.near, k: q.k, cam: camera }); if (G.crowd) { G.crowd.n = q.npc; G.crowd.cars = q.cars; } scene.fog.density = 1.12 / q.far; if (G.world?.sea?.material?.uniforms?.d) G.world.sea.material.uniforms.d.value = scene.fog.density; G.gfx?.setQuality(l); resize(true); G.muot?.apply(); /* the haze is thick enough where the light models begin and end */
 }
 let lastRW = 0, lastRH = 0, resizeT = 0;
 function resize(force = false) {
@@ -631,7 +632,7 @@ function step(dt) {
   if (G.sky) { G.sky.tick(S, camera); W.wet = G.sky.wet; }
   sound.skid(G.mode === 'play' && G.ride ? clamp((G.ride.slide - .13) * 3, 0, 1) * Math.min(1, Math.abs(G.ride.v) / 6) : 0); sound.update(G.mode === 'play' && G.ride && (G.ride.spec.quiet ? (/xichlo/.test(G.ride.type) ? null : 'dien') : G.ride.kind), Math.abs(G.ride?.v || 0), Math.abs(input.gas || (input.boost ? 1 : Math.max(0, input.my))), G.room ? 0 : G.mode === 'title' ? .4 : G.shore || 0, G.t); input.clearFrame();
 }
-const render = () => { alone(); if (G.mode === 'map') return; const S = G.set ? G.set.scene : G.room ? G.room.scene : scene; if (!G.set) shield(G, me, camera, S); renderer.render(S, camera); unshield(); };
+const render = () => { alone(); if (G.mode === 'map') return; const S = G.set ? G.set.scene : G.room ? G.room.scene : scene; if (!G.set) shield(G, me, camera, S); if (G.gfx) { const su = G.world?.sea?.material?.uniforms; G.gfx.update({ time: G.t, sunDir: LIT, night: su?.ni?.value ?? 0, dusk: su?.du?.value ?? 0, cloud: su?.cl?.value ?? 0 }); G.gfx.render(S, !G.set && !G.room); } else renderer.render(S, camera); unshield(); };
 
 // Watch the frame rate and pick a level the device can hold.
 let last = 0;
@@ -698,7 +699,7 @@ async function start(saved) {
     }
     show('Tải bản đồ Vũng Tàu', .03); const get = async (f) => { const r = await fetch('data/' + f); if (!r.ok) throw new Error(f + ' ' + r.status); return r.json(); }, early = saved?.x || (store.get('home', null)?.c && store.get('made', 0)) ? null : get('r11.json'), files = Promise.all([get('base.json'), get('roads.json'), get('vt3d-manifest.json').catch(() => [])]), light = fetch('data/low.json').then(r => r.ok ? r.json() : null).then(s => s && Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer).catch(() => null); early?.catch(() => { }); files.catch(() => { }); await Promise.race([document.fonts?.load('700 44px "Be Vietnam Pro"', 'Bãi Trước ợ'), wait(2500)]).catch(() => { });
     const [base, roads, vt3dManifest] = await files; show('Trải đường phố', .25); await wait(0);
-    const W = G.world = new World(base, roads, vt3dManifest); W.dung = new MatDung(() => [W.root], o => o === W.sea || o === W.dome); G.nav = new Nav(W); G.den = new Lights(W, G.nav); G.den.build(scene); await wait(0); show('Dựng núi, biển và tượng đài', .4); await wait(0); if (early) W.rows = new Map([['11', early]]); W.begin(coarse); if (W.readyVt3d) await W.readyVt3d; { const q = await light; if (q) try { W.lod.load(q); } catch (e) { console.warn('low', e); } } show('Vẽ bản đồ', .55); await wait(0); G.map = new CityMap(W); scene.add(W.root); setLevel(G.quality === 'auto' ? autoLevel() : G.quality);
+    const W = G.world = new World(base, roads, vt3dManifest); if (G.gfx && W.sea?.material?.uniforms) { G.gfx.registerWater(W.sea); W.sea.material.uniforms.uReflMap.value = G.gfx.reflRT.texture; W.sea.material.uniforms.uReflMatrix.value = G.gfx.reflMatrix; W.sea.material.uniforms.uHasRefl.value = 1; } W.dung = new MatDung(() => [W.root], o => o === W.sea || o === W.dome); G.nav = new Nav(W); G.den = new Lights(W, G.nav); G.den.build(scene); await wait(0); show('Dựng núi, biển và tượng đài', .4); await wait(0); if (early) W.rows = new Map([['11', early]]); W.begin(coarse); if (W.readyVt3d) await W.readyVt3d; { const q = await light; if (q) try { W.lod.load(q); } catch (e) { console.warn('low', e); } } show('Vẽ bản đồ', .55); await wait(0); G.map = new CityMap(W); scene.add(W.root); setLevel(G.quality === 'auto' ? autoLevel() : G.quality);
     const s = saved?.x ? saved : null, hm = (h => h?.c && Number.isFinite(h.x) && Number.isFinite(h.z) && W.within(h.x, h.z) && store.get('made', 0) ? h : null)(store.get('home', null)), X = s ? s.x : hm ? hm.x : 8, Z = s ? s.z : hm ? hm.z : 60; /* who has a home starts at its door */ let n = 0; show('Dựng nhà cửa', .62); const t0 = performance.now(); const first = { ...G.view, far: Math.min(G.view.far, 420), near: 110 }; while (!W.stream(X, Z, first, 40) && performance.now() - t0 < 25000) { show('Dựng nhà cửa', .62 + Math.min(.33, ++n * .006)); await wait(0); }
     const r = W.nearestRoad(8, 60), w = r.r.w / 2, sea = Math.cos(r.a) > 0 ? -1 : 1, off = d => [r.x - Math.cos(r.a) * d * sea, r.z + Math.sin(r.a) * d * sea]; [me.x, me.z] = off(w + 1.2); G.crowd = new Crowd(scene, W, G.nav, LEVEL[level].npc, LEVEL[level].cars, coarse, settle, SPEC); G.hooks = { parked: G.vehicles, board, lost: w => { if (G.follow === w) G.follow = null; }, scare: (w, near) => { bubble(w, voice(w, pick(T.SCARE))); G.life.scared(near); }, say: (w, s) => { if (G.mode === 'play') bubble(w, voice(w, s)); }, rev: v => { if (G.mode !== 'play' || v.spec.quiet || Math.hypot(v.x - me.x, v.z - me.z) > 32) return; [95, 130, 175].forEach((f, i) => sound.blip(f, i * .12, .2, 'sawtooth', .035)); }, horn: v => { if (G.mode !== 'play') return; sound.horn(v.kind); if (v.rider) bubble(v, pick(T.HORN)); } };
     if (Online.enabled) { const d = (Math.random() - .5) * 14; me.x += Math.sin(r.a) * d; me.z += Math.cos(r.a) * d; /* players who arrive together do not stand inside each other */ } W.resolve(me, .6); me.y = ground(me.x, me.z); cam.yaw = me.a = r.a; scene.add(me.doll.root);

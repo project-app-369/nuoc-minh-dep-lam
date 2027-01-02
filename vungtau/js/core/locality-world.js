@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { vt3dPlants } from '../vt3d-plants.js';
 import { pineGeometry, pineTrunk, cherryTrunk, cherryCrown } from '../cay.js';
 import { createWindFoliageMaterial, multiTierCanopyGeometry, layeredShrubGeometry } from './vn-trees.js';
+import { createLakeWaterMaterial } from './vn-graphics.js';
 import { medianBloomGeometry, flowerMaterial } from '../hoa.js';
 import { makeBike, makeCar } from '../vehicles.js';
 
@@ -180,12 +181,9 @@ export class LocalityWorld {
     this.texRoofTile = loadSharedTex('./tex/buildings/roof_tile.webp', 3, 2, 222);
     this.texRoadLine = this._makeRoadTex();
     this.texFacade = this._makeFacadeTex();
-    this.waterMat = new THREE.MeshStandardMaterial({
-      color: opts.waterColor || '#2f7c96',
-      roughness: 0.16,
-      metalness: 0.28,
-      transparent: true,
-      opacity: 0.9,
+    this.waterMeshes = [];
+    this.waterMat = createLakeWaterMaterial({
+      shallowColor: new THREE.Color(opts.waterColor || '#2f7c96'),
     });
 
     this.skyDome = createSkyDome();
@@ -500,6 +498,7 @@ export class LocalityWorld {
   sky(top, mid, bot) { this.skyDome.setColors(top, mid, bot); }
   stream() { /* optional chunk streamer updated in locality plugin */ return true; }
   update(t) {
+    if (this.waterMat?.uniforms?.t) this.waterMat.uniforms.t.value = t;
     for (const fn of this.anim) fn(t);
   }
 
@@ -658,6 +657,7 @@ export class LocalityWorld {
       mesh.position.y = wy;
       mesh.receiveShadow = true;
       mesh.userData.noOcclude = true;
+      this.waterMeshes.push(mesh);
       this.root.add(mesh);
     }
   }

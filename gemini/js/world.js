@@ -635,15 +635,17 @@ export class World {
       #include <colorspace_fragment>
       }` }));
     dome.renderOrder = -10; this.dome = dome; this.root.add(dome);
-    const sea = new THREE.Mesh(new THREE.PlaneGeometry(7600, 7600, 1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, uniforms: { t: { value: 0 }, s: { value: SUN }, f: { value: HAZE }, d: { value: .0006 }, ni: AIR.night, du: AIR.dusk, cl: AIR.cloud, wi: AIR.wind, m: AIR.moon, pa: AIR.pa, pb: AIR.pb, pc: AIR.pc, pg: AIR.pg, sh: AIR.show },
-      vertexShader: 'varying vec3 w;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}',
-      fragmentShader: `varying vec3 w;uniform float t,d,ni,du,cl,wi;uniform vec3 s,f,m,pa,pb,pc,pg,sh;
+    const sea = new THREE.Mesh(new THREE.PlaneGeometry(7600, 7600, 1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, uniforms: { t: { value: 0 }, s: { value: SUN }, f: { value: HAZE }, d: { value: .0006 }, ni: AIR.night, du: AIR.dusk, cl: AIR.cloud, wi: AIR.wind, m: AIR.moon, pa: AIR.pa, pb: AIR.pb, pc: AIR.pc, pg: AIR.pg, sh: AIR.show, uReflMap: { value: null }, uReflMatrix: { value: new THREE.Matrix4() }, uHasRefl: { value: 0 } },
+      vertexShader: 'uniform mat4 uReflMatrix;varying vec3 w;varying vec4 vReflUv;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;vReflUv=uReflMatrix*p;gl_Position=projectionMatrix*viewMatrix*p;}',
+      fragmentShader: `varying vec3 w;varying vec4 vReflUv;uniform float t,d,ni,du,cl,wi,uHasRefl;uniform vec3 s,f,m,pa,pb,pc,pg,sh;uniform sampler2D uReflMap;
       float h(vec2 p){return fract(sin(dot(p,vec2(12.98,78.23)))*43758.5);}
       float fp;vec2 g(vec2 p,vec2 d,float k,float v){float a=dot(p,d)*k+t*v;return d*cos(a)*(1.-smoothstep(.5,2.2,k*fp));}
       void main(){vec3 V=cameraPosition-w;float L=length(V);V/=L;vec2 p=w.xz;fp=length(fwidth(p));p+=vec2(sin(p.y*.05),cos(p.x*.045))*3.;
       vec2 q=g(p,vec2(.8,.6),.21,1.1)*.9+g(p,vec2(-.5,.86),.37,1.5)*.7+g(p,vec2(.96,-.28),.83,2.1)*.5+g(p,vec2(.2,.98),1.7,2.9)*.4+g(p,vec2(-.77,.64),3.1,3.6)*.3;
       q*=.8+wi*1.6;vec3 N=normalize(vec3(q.x*.075,1.,q.y*.075));float F=pow(1.-max(dot(N,V),0.),4.);
-      vec3 c=mix(vec3(.0,.22,.34),vec3(.02,.44,.50),N.x*2.+.5);c=mix(c,mix(vec3(.45,.74,.86),vec3(1.,.82,.55),pow(max(dot(-V,s),0.),3.)),clamp(F,0.,.8));
+      vec3 skyRefl=mix(vec3(.45,.74,.86),vec3(1.,.82,.55),pow(max(dot(-V,s),0.),3.));
+      if(uHasRefl>.5&&vReflUv.w>.001){vec2 ruv=vReflUv.xy/vReflUv.w+N.xz*.042;if(ruv.x>.002&&ruv.x<.998&&ruv.y>.002&&ruv.y<.998){skyRefl=mix(skyRefl,texture2D(uReflMap,ruv).rgb,.72*(1.-cl*.5));}}
+      vec3 c=mix(vec3(.0,.22,.34),vec3(.02,.44,.50),N.x*2.+.5);c=mix(c,skyRefl,clamp(F,.0,.85));
       c=mix(c,mix(vec3(.10,.17,.20),vec3(.40,.46,.50),clamp(F,0.,.8)),cl*cl*.8);if(du>.003){vec3 R=reflect(-V,N);float y=abs(R.y),k=max(dot(R,s),0.),g=dot(normalize(R.xz+1e-5),normalize(s.xz+1e-5))*.5+.5;vec3 E=mix(mix(mix(pb*.8+vec3(.16,.08,.10),pa,g*g),pb,smoothstep(0.,.2+.2*g*g,y)),pc,smoothstep(.16,.8,y))+pg*pow(k,6.)*.5;c=mix(c,mix(pc*.5+vec3(.0,.03,.05),E*.92,clamp(F*1.15+.12,0.,1.)),du*.9*(1.-cl*cl*.7));}c=mix(c,vec3(.006,.020,.042)+vec3(.03,.045,.08)*clamp(F,0.,1.),ni);
       c+=mix(.75,.12,ni)*smoothstep(.62,.95,wi)*smoothstep(.55,1.1,q.x*.35+g(p,vec2(.5,.86),.53,1.9).y*.5+.35);
       vec3 H=normalize(V+s);c+=vec3(1.,.74,.42)*pow(max(dot(N,H),0.),240.)*1.6*(1.-ni)*(1.-cl*cl);if(du>.003&&cl<.98){vec2 e=normalize(-V.xz),z=normalize(s.xz+1e-5);float az=e.x*z.y-e.y*z.x,fw=max(0.,dot(e,z)),wd=mix(.10,.028,smoothstep(20.,900.,L)),b=exp(-az*az/(wd*wd))*fw,b2=exp(-az*az/(wd*wd*9.))*fw; /* the road of light on the water */
