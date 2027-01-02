@@ -1,4 +1,4 @@
-// vungtau 02/01 10:49
+// vungtau 02/01 12:04
 const FILES = {
   "data/vt3d-manifest.json": "7dce4ca86b9eb194",
   "data/base.json": "0735464518361288",
@@ -33,7 +33,7 @@ const FILES = {
   "icons/512.png": "185771fbaa805e0f",
   "index.html": "a92fed68c4cf4e99",
   "js/air.js": "cb76444a2d40e804",
-  "js/avatar.js": "64e0e02b7692c7c4",
+  "js/avatar.js": "b2c3b11b9f98673a",
   "js/bacthem.js": "2bade6a4c0e92edd",
   "js/bag.js": "cfbd43b00be92d2f",
   "js/baibien.js": "4b8c1cfeadfb9e9c",
@@ -115,7 +115,7 @@ const FILES = {
   "js/huytgio.js": "4bfb0f8448a47ee7",
   "js/icons.js": "28c133e683dfb2a1",
   "js/input.js": "314425940a6d2730",
-  "js/joints.js": "48453f0bd4c6a135",
+  "js/joints.js": "610fc146750ab25f",
   "js/ke.js": "8adc2a2688e2461f",
   "js/ket.js": "a8387a17be05f082",
   "js/lach.js": "df1269009948435b",
@@ -408,7 +408,7 @@ const FILES = {
   "vendor/face-api.js": "45c24e4982d31d1f",
   "vendor/face.json": "fa5e7fc81773d993",
   "vendor/firebase.js": "e7ceebb07b50b1d7",
-  "version.json": "bc899955d91a002b",
+  "version.json": "60cd10bf7fcf0eb6",
   "js/core/vn-events.js": "5ac15556cdc234ee",
   "js/core/dev-panel.js": "f6685b2d5b543ba2",
   "js/core/vn-vault.js": "7ee1f0089ca0784a",

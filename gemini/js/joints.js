@@ -4,7 +4,8 @@ import * as THREE from 'three';
 // [joint, the bone it hangs on, how far along the bend]; numbered on from the 22 scanned bones
 export const HALF = [[5, 2, .333], [5, 2, .667], [8, 2, .333], [8, 2, .667], [6, 5, .5], [9, 8, .5], [11, 0, .5], [14, 0, .5], [12, 11, .5], [15, 14, .5]], FIRST = 22;
 const OF = {}; HALF.forEach(([j, p], i) => (OF[j] ||= [p]).push(FIRST + i));
-const key = (P, i) => `${Math.round(P.getX(i) * 4000)},${Math.round(P.getY(i) * 4000)},${Math.round(P.getZ(i) * 4000)}`;
+const SPLIT = Object.keys(OF).map(j => [+j, OF[j][0], OF[j].slice(1)]);
+const key = (P, i) => (Math.round(P.getX(i) * 4000) + 32768) * 4294967296 + (Math.round(P.getY(i) * 4000) + 32768) * 65536 + Math.round(P.getZ(i) * 4000) + 32768;
 const weld = P => { const M = new Map(), id = new Int32Array(P.count); for (let i = 0; i < P.count; i++) { const k = key(P, i); let g = M.get(k); if (g === undefined) M.set(k, g = M.size); id[i] = g; } return [id, M.size]; };
 
 export function soften(G) { // the pull of each bone runs out gently into the skin around a joint
@@ -28,7 +29,7 @@ function round(G, bulge = .85, maxD = .012) { // every triangle becomes four, an
 }
 const softly = G => { const P = G.attributes.position, N = G.attributes.normal, [id, n] = weld(P), S = new Float32Array(n * 3), o = new Float32Array(P.count * 3); for (let i = 0; i < P.count; i++) { const g = id[i] * 3; S[g] += N.getX(i); S[g + 1] += N.getY(i); S[g + 2] += N.getZ(i); } for (let i = 0; i < P.count; i++) { const g = id[i] * 3, l = Math.hypot(S[g], S[g + 1], S[g + 2]); if (l < .05) o.set([N.getX(i), N.getY(i), N.getZ(i)], i * 3); else o.set([S[g] / l, S[g + 1] / l, S[g + 2] / l], i * 3); } G.setAttribute('soft', new THREE.BufferAttribute(o, 3)); };
 export function rounder(G0, at, d = .009, long = 0) { // the same shape with more corners, curved, wherever at(i) holds: for clothes cut anew over a coarse scan
-  const G = G0.clone(), n = G.attributes.position.count, hot = new Uint8Array(n); for (let i = 0; i < n; i++) hot[i] = at(i) ? 1 : 0; softly(G); const R = roundFocus(G, hot, d, long); R.deleteAttribute('soft'); return R;
+  const G = G0.clone(), n = G.attributes.position.count, hot = new Uint8Array(n); for (let i = 0; i < n; i++) hot[i] = at(i) ? 1 : 0; if (!G.attributes.soft) softly(G); return roundFocus(G, hot, d, long); // 'soft' stays on for the next pass: the caller takes it off
 }
 // cuts away whatever lies beyond a line: of(i) says whether a corner belongs to the piece being cut, by(i) how far beyond the line it is
 export function trim(G, of, by) {
@@ -72,7 +73,7 @@ function roundFocus(G, given = null, most = .006, long = 0) { // T-junction-free
 function finish(G0, fine) {
   let G = G0.clone(); softly(G);
   if (fine) { G = round(G); G = roundFocus(G); } const I = G.attributes.skinIndex, W = G.attributes.skinWeight, si = new Uint8Array(I.count * 4), sw = new Float32Array(I.count * 4), w = new Float32Array(FIRST + HALF.length), w0 = new Float32Array(w.length);
-  for (let i = 0; i < I.count; i++) { w.fill(0); for (let j = 0; j < 4; j++) w[I.getComponent(i, j)] += W.getComponent(i, j); w0.set(w); for (const j in OF) { const jn = +j, [p, ...H] = OF[j]; if ((jn === 6 || jn === 9) && w0[2] > .02) continue; if ((jn === 12 || jn === 15) && w0[0] > .02) continue; const c = w[jn], q = w[p], t0 = c + q; if (c < .01 || q < .01) continue; const t = c / t0, L = [p, ...H, jn], u = t * (L.length - 1), k = Math.min(L.length - 2, u | 0), f = u - k; w[jn] = w[p] = 0; w[L[k]] += t0 * (1 - f); w[L[k + 1]] += t0 * f; } let o = []; for (let b = 0; b < w.length; b++) if (w[b] > .003) o.push([b, w[b]]); o.sort((a, b) => b[1] - a[1]); o = o.slice(0, 4); const s = o.reduce((q, v) => q + v[1], 0) || 1; o.forEach(([b, v], j) => { si[i * 4 + j] = b; sw[i * 4 + j] = v / s; }); }
+  for (let i = 0; i < I.count; i++) { w.fill(0); for (let j = 0; j < 4; j++) w[I.getComponent(i, j)] += W.getComponent(i, j); w0.set(w); for (const [jn, p, H] of SPLIT) { if (w[jn] < .01 || w[p] < .01) continue; if ((jn === 6 || jn === 9) && w0[2] > .02) continue; if ((jn === 12 || jn === 15) && w0[0] > .02) continue; const c = w[jn], q = w[p], t0 = c + q; if (c < .01 || q < .01) continue; const t = c / t0, L = [p, ...H, jn], u = t * (L.length - 1), k = Math.min(L.length - 2, u | 0), f = u - k; w[jn] = w[p] = 0; w[L[k]] += t0 * (1 - f); w[L[k + 1]] += t0 * f; } let o = []; for (let b = 0; b < w.length; b++) if (w[b] > .003) o.push([b, w[b]]); o.sort((a, b) => b[1] - a[1]); o = o.slice(0, 4); const s = o.reduce((q, v) => q + v[1], 0) || 1; o.forEach(([b, v], j) => { si[i * 4 + j] = b; sw[i * 4 + j] = v / s; }); }
   G.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); G.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4)); return G;
 }
 const done = [new WeakMap(), new WeakMap()];
