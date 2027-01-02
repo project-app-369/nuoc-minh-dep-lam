@@ -56,7 +56,7 @@ function look(C, v, me, ride, want, party) {
 // ---------- turning round ----------
 const room = (C, v, half) => { const s = Math.sin(v.a), c = Math.cos(v.a), w = half * 2; return !C.traffic.some(o => { if (o === v || !o.hl) return false; const ex = o.x - v.x, ez = o.z - v.z, f = ex * s + ez * c, q = -ex * c + ez * s, u = Math.abs(o.v || 0) * 2.2; return q < v.hw + .3 && q > -w - 1 && f > -4.5 - u && f < 5.5 + u && (Math.abs(f) > v.hl + o.hl || q < -v.hw); }); }; // nobody in the half circle to the left, nor about to be there
 function about(C, v, bike) { // the other way on the same street, in one sweep to the left, when it is free
-  const p = v.path, r = p.e[2]; if (r.o || v.spec.long || r.w < (bike ? 3.5 : 5) || !room(C, v, r.w / 2) || !p.about()) return false; v.on = p.e; v.lat = v.goal = C.lane(p.e, bike, v.hug); v.hold = v.hold0 = v.push = v.back = 0; v.kept = 0; v.turn = { t: 0, w: r.w }; C.turned = (C.turned || 0) + 1; return true;
+  const p = v.path, r = p.e[2]; if (r.o || v.spec.long || r.w < (bike ? 2.8 : 5) || !room(C, v, r.w / 2) || !p.about()) return false; v.on = p.e; v.lat = v.goal = C.lane(p.e, bike, v.hug); v.hold = v.hold0 = v.push = v.back = 0; v.kept = 0; v.turn = { t: 0, w: r.w }; C.turned = (C.turned || 0) + 1; return true;
 }
 
 // ---------- every frame ----------
@@ -80,7 +80,7 @@ export function drive(C, v, dt, d, want, me, ride) {
   v.sig = v.turn ? 1 : !bike && Math.abs(v.vl) > .3 ? v.vl > 0 ? -1 : 1 : 0; if (v.shock > 0 || v.down) { v.push = v.hold = v.back = 0; }
   if (blocked && d < 30 && !(v.shock > 0) && v.hold > 2.5 && !(v.honk > 0) && !lead?.red) { v.honk = 14; C.hooks?.horn?.(v); } v.honk = (v.honk || 0) - dt;
   if (v.v > 2.5) v.backed = 0; const think = 3 + v.nerve * 2; // seconds of thinking it over
-  if (blocked && !v.turn && !v.picks && !(v.shock > 0) && !C.party && v.hold > think && (!lead || !C.traffic.includes(lead) || lead.down || lead.argue || v.hold > 15 + v.nerve * 10)) { if (!about(C, v, bike)) v.hold -= 1.5; }
+  if (blocked && !v.turn && !v.picks && !(v.shock > 0) && !C.party && v.hold > think && (!lead || !C.traffic.includes(lead) || lead.down || lead.argue || v.hold > (p.e[2].w < 4.5 ? 4 + v.nerve * 4 : 15 + v.nerve * 10))) { if (!about(C, v, bike)) v.hold -= 1.5; }
   if (!v.back && !v.backed && blocked && v.hold > 1.6 && v.lgap < (bike ? .7 : 2) && Math.abs(v.goal - v.lat) + Math.abs(v.lat - p.beside(v.x, v.z)) > .35 && !behind(C, v)) { v.back = bike ? .8 : 1.9; v.backed = 1; } // a little back to swing out: once, not again and again
   if (v.back) { v.back = behind(C, v) ? 0 : Math.max(0, v.back - dt); }
   let acc = follow(v, K, Math.max(.05, want), dt); if (v.back) acc = clamp((-1.1 - v.v) * 3, -2, 2); else if (want < .06) acc = Math.min(acc, -v.v * 5); if (v.turn) acc = Math.min(acc, clamp((2.1 - v.v) * 2, -3, 2)); v.acc = (v.acc || 0) + (acc - (v.acc || 0)) * (1 - Math.exp(-(acc < (v.acc || 0) ? 14 : 6) * dt)); v.v += v.acc * dt; if (!v.back && v.v < 0) v.v = Math.min(0, v.v + 4 * dt); if (want < .06 && Math.abs(v.v) < .08) v.v = 0;

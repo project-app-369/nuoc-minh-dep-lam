@@ -1144,7 +1144,7 @@ export async function runLocality(env, plugin) {
   function setRoute(p, auto = false) {
     if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.z)) return false;
     const o = G.ride || (G.room || G.perch ? G.back || me : me);
-    let R = G.nav?.route?.(o.x, o.z, p.x, p.z, !!G.ride, G.ride?.a);
+    let R = G.nav?.route?.(o.x, o.z, p.x, p.z, G.ride ? G.ride.kind : false, G.ride?.a);
     if (!R) R = makeFallbackRoute(o.x, o.z, p);
     R.x = p.x; R.z = p.z; R.n = p.n || 'điểm đến'; R.r = p.r || 14; R.drive = !!G.ride;
     G.route = R;

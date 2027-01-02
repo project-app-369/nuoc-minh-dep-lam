@@ -341,7 +341,7 @@ function drawRibbon(R) {
 }
 function setRoute(dest, quiet) { // dest: { x, z, n }
   if (dest.at) dest = { x: dest.at[6], z: dest.at[7], n: dest.n };
-  const o = G.ride || (G.room || G.perch ? G.back || me : me), R = G.nav.route(o.x, o.z, dest.x, dest.z, !!G.ride, G.ride?.a); if (!R) { toast('Chưa tìm được đường tới đó'); return false; } R.n = dest.n || 'điểm đã chọn'; R.drive = !!G.ride; G.route = R; ne.reset(); beacon.position.set(dest.x, G.world.height(dest.x, dest.z), dest.z); if (!quiet) toast(`Chỉ đường tới ${R.n}`); $('#route').hidden = false; guideT = 0; return true;
+  const o = G.ride || (G.room || G.perch ? G.back || me : me), R = G.nav.route(o.x, o.z, dest.x, dest.z, G.ride ? G.ride.kind : false, G.ride?.a); if (!R) { toast('Chưa tìm được đường tới đó'); return false; } R.n = dest.n || 'điểm đã chọn'; R.drive = !!G.ride; G.route = R; ne.reset(); beacon.position.set(dest.x, G.world.height(dest.x, dest.z), dest.z); if (!quiet) toast(`Chỉ đường tới ${R.n}`); $('#route').hidden = false; guideT = 0; return true;
 }
 function stopRoute() { G.route = null; G.auto = false; ribbon.visible = beacon.visible = false; $('#route').hidden = true; }
 let guideT = 0;
