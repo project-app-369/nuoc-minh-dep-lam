@@ -1,5 +1,6 @@
 // Things from the shop: hair, hats, glasses, clothes, wings and things to hold. One worn thing for each slot, any mix allowed.
 // Each figure part is drawn here in code; avatar.js hangs it on the right bone. look.gear is a list of ids.
+import { ITEM } from './dodem.js';
 import * as THREE from 'three';
 import { Geo, at, rgb } from './geo.js';
 import { GEAR, torsoFit } from './avatar.js';
@@ -97,7 +98,7 @@ const B = (id, slot, n, p, set, o) => ({ id, slot, n, p, set, ...o }), PLAIN = {
 export const plain = s => !!PLAIN[s];
 STOCK.push(
   ...CUTS.map(c => B('cut-' + c.id, 'cut', c.n, c.f ? 60000 : 50000, { toc: c.id }, { f: c.f })),
-  ...[['bolo', 'Ba lỗ, quần đùi', 60000], ['sot', 'Áo phông, quần sọt', 90000], ['jean', 'Áo thun, jean', 140000], ['somi', 'Sơ mi, quần tây', 160000], ['hiphop', 'Hoodie hip hop', 190000], ['hocsinh', 'Đồng phục', 120000], ['lung', 'Áo phông, quần lửng', 100000], ['bo', 'Đồ bộ', 80000], ['aodai', 'Áo dài', 280000], ['baba', 'Bà ba', 130000], ['codo', 'Áo cờ đỏ', 90000]].map(([id, n, p]) => B('ao-' + id, 'ao', n, p, { ao: id })),
+  ...[['bolo', 'Ba lỗ, quần đùi', 60000], ['sot', 'Áo phông, quần sọt', 90000], ['jean', 'Áo thun, jean', 140000], ['somi', 'Sơ mi, quần tây', 160000], ['hiphop', 'Hoodie hip hop', 190000], ['hocsinh', 'Đồng phục', 120000], ['lung', 'Áo phông, quần lửng', 100000], ['bo', 'Đồ bộ', 80000], ['aodai', 'Áo dài', 280000], ['baba', 'Bà ba', 130000], ['codo', 'Áo cờ đỏ', 90000], ...ITEM].map(([id, n, p, f]) => B('ao-' + id, 'ao', n, p, { ao: id }, f ? { f } : {})),
   ...[['#0b8f9c', 'Xanh ngọc'], ['#e8442e', 'Đỏ cam'], ['#1685c9', 'Xanh trời'], ['#f7b118', 'Vàng nghệ'], ['#1f9d63', 'Xanh lá'], ['#fff3da', 'Kem'], ['#9447a8', 'Tím'], ['#f0567d', 'Hồng'], ['#25399a', 'Xanh đậm'], ['#262a33', 'Đen']].map(([c, n], i) => B('mau-' + i, 'mau', 'Áo ' + n.toLowerCase(), 40000, { topC: c })),
   ...[['#f0dfbd', 'Kem'], ['#2b5c9c', 'Xanh jean'], ['#262a33', 'Đen'], ['#8a6a45', 'Nâu'], ['#4f7040', 'Rêu'], ['#8b95a3', 'Xám'], ['#c4543a', 'Gạch']].map(([c, n], i) => B('quan-' + i, 'quan', 'Quần ' + n.toLowerCase(), 40000, { botC: c })),
   ...[['song', 'Sóng biển'], ['hoa', 'Hoa'], ['soc', 'Sọc'], ['caro', 'Ca rô'], ['bi', 'Chấm bi']].map(([k, n]) => B('in-' + k, 'in', 'In ' + n.toLowerCase(), 30000, { print: k })),

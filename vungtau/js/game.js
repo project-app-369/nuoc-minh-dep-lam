@@ -42,6 +42,8 @@ import { Duo } from './duo.js'; import { FaceFit } from './facefit.js';
 import { Quote } from './quote.js';
 import { Clip } from './clip.js';
 import { Watch } from './ngamtroi.js';
+import { toi, theoGio } from './dodem.js';
+import { gameTime } from './gio.js';
 import { Night } from './ngu.js';
 import { VaultSystem } from './core/vn-vault.js';
 import { Eye } from './fp.js';
@@ -289,7 +291,7 @@ function travel(id) {
 }
 function enter(id, from) {
   return fade(ROOMS[id], async () => {
-    if (G.ride) dismount(true); G.auto = false; if (from) G.back = from; const R = getRoom(id, G.world); if (!R.folk) R.folk = R.people.map(q => { const look = q.look ? { mark: '', bag: '', hatC: '#2f6f8f', ...q.look } : { ...randomLook(Math.random, q.seller ? pick(['lon', 'gia']) : null), ...(q.seller ? { hat: Math.random() < .5 ? 'nonla' : '' } : {}) }, p = new Person(look, coarse); p.setMood(q.mood || 'thuong'); R.scene.add(p.root); return { ...q, npc: true, p, look, name: q.name || nameOf(look), y: 0, v: 0, a0: q.a, t: Math.random() * 8, i: 0, like: 0 }; });
+    if (G.ride) dismount(true); G.auto = false; if (from) G.back = from; const R = getRoom(id, G.world); const h = gameTime().h; if (R.folk && R.dem !== toi(h)) { for (const f of R.folk) f.p.dispose(); R.folk = null; } R.dem = toi(h); if (!R.folk) R.folk = R.people.map(q => { const look = q.look ? { mark: '', bag: '', hatC: '#2f6f8f', ...q.look } : { ...randomLook(Math.random, q.seller ? pick(['lon', 'gia']) : null), ...(q.seller ? { hat: Math.random() < .5 ? 'nonla' : '' } : {}) }, wear = q.look?.top === 'aodai' ? look : theoGio(look, h, true), p = new Person(wear, coarse); p.setMood(q.mood || 'thuong'); R.scene.add(p.root); return { ...q, npc: true, p, look: wear, name: q.name || nameOf(look), y: 0, v: 0, a0: q.a, t: Math.random() * 8, i: 0, like: 0 }; });
     G.folk = R.folk; for (const w of G.folk) w.p.root.visible = true; G.room = R; R.scene.add(me.doll.root); Object.assign(me, { x: R.start.x, z: R.start.z, y: 0, a: R.start.a, v: 0, air: false }); cam.yaw = me.a; cam.pitch = R.tight ? .12 : .1; cam.zoom = 1; renderer.compile(R.scene, camera); $('#mini').classList.add('off'); stick(R.name); await wait(30);
   }).then(() => { const h = G.room?.spots.find(s => s.hint); if (h) toast(h.hint); });
 }

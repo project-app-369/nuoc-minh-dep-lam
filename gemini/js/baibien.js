@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { Geo, at, rgb } from './geo.js';
 import { Person, randomLook } from './person.js';
 import { vnd } from './bag.js';
+import { theoGio } from './dodem.js';
+import { gameTime } from './gio.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ease = (k, dt) => 1 - Math.exp(-k * dt), pick = a => a[Math.random() * a.length | 0], rnd = (a, b) => a + Math.random() * (b - a), near = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 const FIRST = .4, LATER = .22, EVERY = 75; // chance on reaching a beach, chance at each later roll, seconds between rolls
@@ -40,7 +42,7 @@ export class Bai {
   // ---------- building blocks ----------
   P(s, du, v) { const S = this.A.G.sea, u = s.u + du; return S.at(s.q, u, S.line(s.q, u) + v); } // du along the beach, v out to sea from the water's edge
   yaw(s, du, dv) { return s.q.a + Math.atan2(du, dv); }
-  who(s, look, name, x, z, a, o = {}) { const [age, f] = look.of || ['lon', 0], L = { ...randomLook(Math.random, age, f), bag: '', gear: [], hat: '', glasses: 0, ...look }; delete L.of; const p = new Person(L, true), w = { npc: true, p, look: L, name, x, z, y: this.A.G.world.top(x, z), a, fa: a, v: 0, sp: 1.2, ...o }; p.setMood(o.mood || 'vui'); s.o.add(p.root); s.w.push(w); return w; }
+  who(s, look, name, x, z, a, o = {}) { const [age, f] = look.of || ['lon', 0]; let L = { ...randomLook(Math.random, age, f), bag: '', gear: [], hat: '', glasses: 0, ...look }; delete L.of; if (look.ao !== 'aodai') L = theoGio(L, gameTime().h, true); const p = new Person(L, true), w = { npc: true, p, look: L, name, x, z, y: this.A.G.world.top(x, z), a, fa: a, v: 0, sp: 1.2, ...o }; p.setMood(o.mood || 'vui'); s.o.add(p.root); s.w.push(w); return w; }
   mesh(s, G, x = 0, y = 0, z = 0, a = 0) { const m = new THREE.Mesh(G.build(), this.A.G.world.mat); m.castShadow = true; m.receiveShadow = true; m.position.set(x, y, z); m.rotation.y = a; s.o.add(m); return m; }
   say(w, L, emo = 'noi', mood) { const A = this.A; if (Math.hypot(w.x - A.me.x, w.z - A.me.z) < 26) A.bubble(w, Array.isArray(L) ? pick(L) : L); if (emo) w.p.emote(emo, mood); else if (mood) w.p.setMood(mood); }
   tube(s, a, b, r, m, col = '#d9c9a0') { // a straight piece of rope from a to b

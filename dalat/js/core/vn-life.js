@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { Geo, at, rgb } from '../geo.js';
 import { Person } from '../person.js';
 import { gameTime } from '../gio.js';
+import { theoGio } from '../dodem.js';
 import { studentLook } from '../people.js';
 
 const pick = a => a[Math.random() * a.length | 0];
@@ -221,6 +222,7 @@ export class VietnameseEverydayLife {
   addPerson(s, look, name, u, v, fa, dy = 0) {
     const [x, z] = this.put(s, u, v);
     const y = this.groundY(x, z) + dy;
+    if (look.ao !== 'aodai') look = theoGio(look, gameTime().h, true); // no sun hats after dusk
     const p = new Person(look, true);
     p.root.position.set(x, y, z);
     p.root.rotation.y = fa;

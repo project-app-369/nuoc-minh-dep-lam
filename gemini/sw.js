@@ -1,4 +1,4 @@
-// gemini 02/01 09:59
+// gemini 02/01 10:07
 const FILES = {
   "data/vt3d-manifest.json": "7dce4ca86b9eb194",
   "data/base.json": "0735464518361288",
@@ -34,10 +34,10 @@ const FILES = {
   "icons/512.png": "185771fbaa805e0f",
   "index.html": "a92fed68c4cf4e99",
   "js/air.js": "cb76444a2d40e804",
-  "js/avatar.js": "2f57f8d2a63fd6a0",
+  "js/avatar.js": "5d670d94e3ce8153",
   "js/bacthem.js": "2bade6a4c0e92edd",
   "js/bag.js": "cfbd43b00be92d2f",
-  "js/baibien.js": "7100b43b803fee67",
+  "js/baibien.js": "4b8c1cfeadfb9e9c",
   "js/ban.js": "2a8c9f207dc29963",
   "js/bantay.js": "7c1221b18ae38997",
   "js/baotang.js": "7d868c228d6fab13",
@@ -67,7 +67,7 @@ const FILES = {
   "js/core/storage.js": "6f589465b1d792da",
   "js/core/vn-expressions.js": "d2b2509637e8bedf",
   "js/core/vn-items.js": "f34f6edcc9e73d45",
-  "js/core/vn-life.js": "3c8f38fdd399a508",
+  "js/core/vn-life.js": "688aa75c49d6758b",
   "js/core/vn-passport.js": "202cf142d201cdf1",
   "js/core/vn-venues.js": "456dcbd0c1071f99",
   "js/core/vn-raingear.js": "310c03842a4a4823",
@@ -97,9 +97,9 @@ const FILES = {
   "js/facefit.js": "54a24c8caf2086f9",
   "js/feed.js": "1b43cb25d5543957",
   "js/fp.js": "a72046aad37b5000",
-  "js/game.js": "01b3aa37ef4a079e",
+  "js/game.js": "ee088d47ff11a12e",
   "js/gan.js": "7fa534b364281a49",
-  "js/gear.js": "ff5d9547c73758bb",
+  "js/gear.js": "becb78808e30b451",
   "js/geo.js": "ddb0f152b80f7a1d",
   "js/gio.js": "3ff59ef734335380",
   "js/gioithieu.js": "5466579cfc7acbfc",
@@ -146,8 +146,8 @@ const FILES = {
   "js/online.js": "c9114620f73b205c",
   "js/osm.js": "fa51b6ca2862ff68",
   "js/out.js": "0b9d0b370a454ea2",
-  "js/people.js": "95c45e64068c052d",
-  "js/person.js": "951cf2f0888c15b7",
+  "js/people.js": "775cecafbd660a21",
+  "js/person.js": "a57c7ed1f64ded33",
   "js/phaohoa.js": "00682d1101d2e6f5",
   "js/phovt.js": "550358f4593d786a",
   "js/phuong.js": "f761ed333becdb45",
@@ -409,7 +409,7 @@ const FILES = {
   "vendor/face-api.js": "45c24e4982d31d1f",
   "vendor/face.json": "fa5e7fc81773d993",
   "vendor/firebase.js": "e7ceebb07b50b1d7",
-  "version.json": "95654129777b25df",
+  "version.json": "c7bb72ac2db545b8",
   "js/core/vn-events.js": "5ac15556cdc234ee",
   "js/core/dev-panel.js": "f6685b2d5b543ba2",
   "js/core/vn-vault.js": "7ee1f0089ca0784a",
@@ -419,7 +419,8 @@ const FILES = {
   "js/nhoon.js": "8c450290eeb10fda",
   "js/otopho.js": "59a814826039fe94",
   "js/xemaypho.js": "205e3be67bff4a07",
-  "js/dong.js": "102e50b5ac2567db"
+  "js/dong.js": "102e50b5ac2567db",
+  "js/dodem.js": "80d5ac1517f001a5"
 };
 const CORE_SHELL = new Set(["index.html","manifest.webmanifest","pwa.css","pwa.js","version.json","js/cities.js","js/city-profile.js","js/air.js","js/gio.js","js/input.js","js/sound.js","js/core/storage.js"]);
 const later = p => !(CORE_SHELL.has(p) || p.startsWith('icons/') || p.startsWith('fonts/'));
