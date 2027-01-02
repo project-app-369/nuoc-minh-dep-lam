@@ -8,16 +8,28 @@ export class Input {
     const drop = (el, pid) => { try { if (el.hasPointerCapture?.(pid)) el.releasePointerCapture(pid); } catch {} };
     addEventListener('keydown', e => { if (!this.on || isField(e)) return; if (/^(Arrow|Space)/.test(e.code)) e.preventDefault(); if (e.code === 'Space' && e.target.tagName === 'BUTTON') e.target.blur(); if (!e.repeat) this.tap.add(e.code); this.keys.add(e.code); });
     addEventListener('keyup', e => this.keys.delete(e.code));
-    const looks = new Map(); let pinch = 0, down = null, lastUp = 0; // a short press without dragging is a click; dragging turns the view
-    const freeCanvas = () => { for (const pid of looks.keys()) drop(canvas, pid); looks.clear(); down = null; pinch = 0; };
+    const looks = new Map(); let pinch = 0, down = null, lastUp = 0, hoverLast = null; // a short press without dragging is a click; moving/dragging turns the view
+    const freeCanvas = () => { for (const pid of looks.keys()) drop(canvas, pid); looks.clear(); down = null; pinch = 0; hoverLast = null; };
     const end = e => { looks.delete(e.pointerId); pinch = 0; if (!looks.size) down = null; };
-    canvas.addEventListener('pointerdown', e => { if (!this.on) return; capture(canvas, e.pointerId); looks.set(e.pointerId, [e.clientX, e.clientY]); down = looks.size === 1 && e.button === 0 ? { x: e.clientX, y: e.clientY, t: e.timeStamp, m: 0 } : null; if (e.pointerType === 'touch') this.showTouch(); });
+    canvas.addEventListener('pointerdown', e => { if (!this.on) return; capture(canvas, e.pointerId); hoverLast = null; looks.set(e.pointerId, [e.clientX, e.clientY]); down = looks.size === 1 && e.button === 0 ? { x: e.clientX, y: e.clientY, t: e.timeStamp, m: 0 } : null; if (e.pointerType === 'touch') this.showTouch(); });
     canvas.addEventListener('pointermove', e => {
-      if (e.pointerType === 'mouse') this.hover = [e.clientX, e.clientY]; const p = looks.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; p[0] = e.clientX; p[1] = e.clientY;
+      if (e.pointerType === 'mouse') this.hover = [e.clientX, e.clientY];
+      const p = looks.get(e.pointerId);
+      if (!p) {
+        if (this.on && e.pointerType === 'mouse' && !looks.size) {
+          if (hoverLast) {
+            const dx = e.clientX - hoverLast[0], dy = e.clientY - hoverLast[1];
+            if (Math.hypot(dx, dy) < 80) { this.lookX += dx * 0.55; this.lookY += dy * 0.35; }
+          }
+          hoverLast = [e.clientX, e.clientY];
+        }
+        return;
+      }
+      const dx = e.clientX - p[0], dy = e.clientY - p[1]; p[0] = e.clientX; p[1] = e.clientY;
       if (looks.size === 2) { const [a, b] = [...looks.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) this.zoom += (pinch - d) * .02; pinch = d; } else { if (down) { down.m += Math.hypot(dx, dy); if (down.m < 6) return; if (!down.drag) { down.drag = true; this.lookX += e.clientX - down.x; this.lookY += e.clientY - down.y; return; } } this.lookX += dx; this.lookY += dy; }
     });
     canvas.addEventListener('pointerup', e => { if (down && this.on && looks.size === 1 && !down.drag && e.timeStamp - down.t < 450) { this.click = { x: e.clientX, y: e.clientY, run: e.timeStamp - lastUp < 380, touch: e.pointerType === 'touch' }; lastUp = e.timeStamp; } down = null; end(e); drop(canvas, e.pointerId); });
-    canvas.addEventListener('pointerleave', () => this.hover = null);
+    canvas.addEventListener('pointerleave', () => { this.hover = null; hoverLast = null; });
     canvas.addEventListener('pointercancel', e => { end(e); down = null; });
     canvas.addEventListener('lostpointercapture', e => { end(e); down = null; });
     canvas.addEventListener('wheel', e => { if (this.on) { e.preventDefault(); this.zoom += Math.sign(e.deltaY) * .6; } }, { passive: false }); canvas.addEventListener('contextmenu', e => e.preventDefault());

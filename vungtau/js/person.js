@@ -178,7 +178,7 @@ export class Person {
       } if (v > .6 && !['vay', 'noi'].includes(e.id)) e.t = 99; if (e.t > e.d) { const b = e.back; this.em = null; this.setMood(b); }
     }
     if (!this.em && !this.fg && !s.air && !body && !s.back && this.mood !== 'buon') { G[4][0] += (.07 - G[0][0] - G[1][0] - G[2][0] - G[3][0] - G[4][0] + (s.look?.[1] || 0)) * .85; if (!s.mode) G[4][2] *= .5; } // eyes level, chin in
-    if (this.umb && !this.em && !s.mode && !s.air) { set('aR', -.62, 0, .06); set('fR', -1.75, 0, .12); set('hR', 0); } else if (this.holds && !this.em && !s.mode && !s.air) { set('aR', -.42, 0, -.12); set('fR', -1.05, 0, .06); set('hR', 0); }
+    if (this.umb && !this.em && !s.mode && !s.air) { const sw = Math.sin(this.ph) * .08 * Math.min(1, v); set('aR', -.62 + sw, 0, .06); set('fR', -1.75 - sw * .6, 0, .12); set('hR', sw * .45); } else if (this.holds && !this.em && !s.mode && !s.air) { set('aR', -.42, 0, -.12); set('fR', -1.05, 0, .06); set('hR', 0); }
     if (s.arm === 'do' && !this.em) { const w = Math.sin(t * 1.5); set('chest', .04, w * .3); set('aR', -.6, 0, .05); set('fR', -.35); set('aL', -.05, 0, .12); set('head', .28, w * .2); } // sweeping a detector over the sand
     if (s.arm === 'giu' && !this.em) { set('aL', -1.05, 0, -.05); set('aR', -1.05, 0, .05); set('fL', -.55, 0, .2); set('fR', -.55, 0, -.2); } // holding a board up in front
     if (this.out && !body && s.mode !== 'bike' && s.mode !== 'swim' && !s.back) { const k = this.out, down = q => Math.max(0, Math.min(1, 1 + q[0] * .8)); G[5][2] += k * down(G[5]) * (G[5][2] > .5 ? .4 : 1); G[8][2] -= k * down(G[8]) * (G[8][2] < -.5 ? .4 : 1); } // round people carry their arms away from the body

@@ -8,6 +8,7 @@ import { AIR } from '../air.js';
 import { now as serverNow, gameTime, skyAt, until, minutes, MINUTES } from '../gio.js';
 import { getCityProfile, tempAt, mountAirChip } from '../city-profile.js';
 import { icon } from '../icons.js';
+import { RainGear } from './vn-raingear.js';
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const smooth = (a, b, v) => { v = clamp((v - a) / (b - a)); return v * v * (3 - 2 * v); };
@@ -141,6 +142,7 @@ export class CoreWeather {
     };
 
     this.airChip = mountAirChip(() => this.open());
+    this.rainGear = this.scene && this.A ? new RainGear(this.scene, this.A) : null;
     this.applyLighting();
     this._syncChip();
   }
@@ -267,6 +269,7 @@ export class CoreWeather {
     this.wet = clamp(this.wet + (this.now.rain > 0.12 ? dt * this.now.rain / 14 : -dt / 60));
 
     this.applyLighting();
+    this.rainGear?.update(this.now.rain, (this.set || this.kind) === 'bao' ? 1 : 0);
     this._syncChip();
   }
 

@@ -6,6 +6,7 @@ import { icon } from './icons.js';
 import { shine } from './denxe.js';
 import { now as time, gameTime, skyAt, until, minutes, MINUTES } from './gio.js';
 import { getCityProfile, tempAt, mountAirChip } from './city-profile.js';
+import { RainGear } from './core/vn-raingear.js';
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), smooth = (a, b, v) => { v = clamp((v - a) / (b - a)); return v * v * (3 - 2 * v); }, mix = (a, b, k) => a + (b - a) * k;
 const DEFAULT_PROFILE = getCityProfile('vungtau');
@@ -37,7 +38,7 @@ export class Weather extends Out {
     this.own = 0; this.slip = 0; this.set = ''; this.stay = false; this.left = 9; this.month = new Date(time() + 252e5).getUTCMonth(); const q = gameTime(); this._h = q.h; this.day = q.day; this.kind = skyAt(time(), months[this.month][2]); this.bolt = 8; this.fl = 0;
     this.now = { ...KIND[this.kind] }; this.wet = this.now.rain; this.calm = matchMedia('(prefers-reduced-motion: reduce)').matches; this.noFlash = !!A.store?.get('noflash', false); this.x = new THREE.Vector3(); this.y = new THREE.Vector3(); this.z = new THREE.Vector3(); this.old = new THREE.Vector3();
     this.lights = Array.from({ length: coarse ? 1 : 2 }, () => { const l = new THREE.PointLight('#ffcf87', 0, 22, 1.4); scene.add(l); return l; });
-    this.pools(); this.drops(); this.lightning(); this.gear(); this.chip(); this.light(true);
+    this.pools(); this.drops(); this.lightning(); this.rainGear = new RainGear(scene, A); this.chip(); this.light(true);
   }
   setNoFlash(v) { this.noFlash = !!v; if (v) { this.fl = 0; if (this.streak) this.streak.visible = false; } }
   // The hour is everybody's (gio.js). Whoever writes to `h` (a bench at sunrise, a show, a photo at noon) gets a private scene: only this player's sky changes, and it goes back by itself.
@@ -130,27 +131,8 @@ export class Weather extends Out {
   }
 
   // ---------- umbrellas and rain capes ----------
-  gear() {
-    const g = [], q = new THREE.ConeGeometry(.62, .24, 10, 1, true).translate(0, .1, 0), inst = (geo, n, o) => { const m = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, ...o }), n); m.setColorAt(0, T1.set('#fff')); m.count = 0; m.frustumCulled = false; m.castShadow = true; this.scene.add(m); return m; };
-    this.umb = inst(q, 48, {}); this.pole = inst(new THREE.CylinderGeometry(.011, .011, .95, 5).translate(0, -.3, 0), 48, { color: '#3b4148' });
-    // rain capes are lofted from the neck down, ring by ring: [drop, half width, reach forward, reach back]
-    const loft = (R, hem) => { const N = 28, P = [], I = []; R.forEach(([y, w, f, b], q) => { const k = q / (R.length - 1); for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2, s = Math.sin(a), c = Math.cos(a), e = 1 + .06 * k * k * Math.sin(a * 8), p = v => Math.sign(v) * Math.abs(v) ** .78; P.push(p(s) * w * e, -y - (q === R.length - 1 ? hem(c) : 0), p(c) * (c > 0 ? f : b) * e); if (q && i < N) { const o = q * (N + 1) + i, u = o - N - 1; I.push(u, o, u + 1, u + 1, o, o + 1); } } }); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); return g; };
-    this.cape = inst(loft([[-.06, .1, .1, .11], [0, .16, .14, .16], [.05, .25, .18, .2], [.12, .34, .31, .23], [.21, .41, .46, .26], [.34, .45, .54, .3], [.55, .47, .55, .37], [.76, .48, .55, .46]], c => c > 0 ? 0 : -c * .06 + .0), 44, {}); // over the arms and the handlebar of a motorbike
-    this.coat = inst(loft([[-.06, .1, .1, .11], [0, .16, .14, .16], [.05, .25, .17, .19], [.13, .33, .21, .22], [.38, .44, .26, .26], [.62, .5, .31, .31], [.98, .52, .37, .36]], () => 0), 44, {}); // for someone on foot or sitting behind
-    { // the hood: closed over the crown, the ears and the nape, open only at the face
-      const N = 26, M = 13, P = [], I = []; for (let j = 0; j <= M; j++) { const t = j / M, y = -.13 + t * .425, face = Math.max(0, Math.sin(clamp((t - .2) / .52) * Math.PI)) ** .6 * .98, up = clamp((y - .13) / .165), w = t < .3 ? mix(.15, .134, t / .3) : .134 * Math.sqrt(Math.max(0, 1 - up * up)) + .002; for (let i = 0; i <= N; i++) { const a = face + (Math.PI * 2 - 2 * face) * i / N, c = Math.cos(a), lip = i === 0 || i === N ? 1.05 : 1; P.push(Math.sin(a) * w * lip, y, c * w * 1.2 * lip + (c > 0 ? .012 : -.012)); if (j && i < N) { const o = j * (N + 1) + i, u = o - N - 1; I.push(u, u + 1, o, u + 1, o + 1, o); } } }
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); this.hood = inst(g, 88, {}); }
-  }
   dress() {
-    const G = this.A.G, me = this.A.me, wet = this.now.rain > .2 && !G.room, TONE = ['#d8342b', '#1c5fa8', '#ffc23d', '#23794a', '#7b4a9e', '#f0567d', '#103a4a', '#f2692b'], CAPE = ['#8fd3e8', '#f3b3c8', '#bfe3a8', '#ffe08a', '#c9b6ea', '#9fc0e8']; let n = 0, k = 0; this.id ??= new WeakMap(); const id = o => { let v = this.id.get(o); if (v === undefined) this.id.set(o, v = Math.random()); return v; };
-    const hold = (o, doll) => { const has = wet && doll.root.visible && !doll.em && !o.leap && o.state !== 'follow' && !(o === me && (G.ride || G.fall || G.sea?.on)) && (o === me ? this.storm < .5 && me.v < 3.6 : id(o) < (this.storm > .5 ? .3 : .72)); doll.umb = has; if (!has || n >= 48 || (o.d || 0) > 90) return; const s = Math.sin(o.a), c = Math.cos(o.a), H = doll.h || 1.65, x = o.x + s * .2 - c * .13, z = o.z + c * .2 + s * .13, y = o.y + H + .13; M4.makeRotationFromEuler(E1.set(.12 * c, 0, -.12 * s)).setPosition(x, y, z); this.umb.setMatrixAt(n, M4); this.umb.setColorAt(n, T1.set(TONE[(o === me ? 0 : id(o) * 97) % TONE.length | 0])); this.pole.setMatrixAt(n++, M4); };
-    if (me.doll.root) hold(me, me.doll); for (const w of G.crowd.list) if (w.p?.root) hold(w, w.p); this.umb.count = this.pole.count = n;
-    let c = 0, hd = 0; if (wet) { // capes: riders always, people on foot when they have no umbrella and it storms or they run
-      const wrap = (doll, frame, own, bike) => { const B = doll?.bones?.[4]; if (!B || !doll.mesh || !doll.root.visible || (bike ? k : c) >= 44 || hd >= 88) return; frame.updateWorldMatrix(true, false); B.updateWorldMatrix(true, false); const K = doll.k || 1, tone = T1.set(CAPE[own * 97 % CAPE.length | 0]); P1.setFromMatrixPosition(B.matrixWorld).applyMatrix4(M5.copy(frame.matrixWorld).invert()); const fs = E2.setFromMatrixScale(frame.matrixWorld).x || 1; M4.makeScale(K / fs, K / fs, K / fs).setPosition(P1).premultiply(frame.matrixWorld); const m = bike ? this.cape : this.coat, i = bike ? k++ : c++; m.setMatrixAt(i, M4); m.setColorAt(i, tone); if (doll.look?.hat === 'nonla') return; this.hood.setMatrixAt(hd, B.matrixWorld); this.hood.setColorAt(hd++, tone); };
-      const B = v => v.kind === 'bike' && !/bagac|xichlo/.test(v.type); for (const v of G.crowd.traffic) if (v.rider?.root && B(v) && v.root.visible && Math.hypot(v.x - me.x, v.z - me.z) < 90 && id(v) < .9) { wrap(v.rider, v.lean || v.root, id(v), 1); if (v.rider2) wrap(v.rider2, v.lean || v.root, id(v) * .7, 0); } if (G.ride && B(G.ride) && !G.ride.hired) wrap(me.doll, G.ride.lean, .01, 1); if (G.pass && B(G.pass.v)) wrap(G.pass.w.p, G.pass.v.lean, id(G.pass.w), 0);
-      if (!G.ride && !G.fall && !me.doll.umb && !G.trip && !G.sea?.on) wrap(me.doll, me.doll.root, .01, 0); if (this.storm > .5) for (const w of G.crowd.list) if (w.p?.root && !w.p.umb && (w.d || 0) < 60 && id(w) < .92) wrap(w.p, w.p.root, id(w), 0);
-    } this.cape.count = k; this.coat.count = c; this.hood.count = hd;
-    for (const m of [this.umb, this.pole, this.cape, this.coat, this.hood]) { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+    this.rainGear?.update(this.now.rain, this.storm);
   }
 
   // ---------- every frame ----------
