@@ -91,13 +91,15 @@ export class World {
     if (!this._tid) { this._tid = new Map(); this.tall.forEach(([x, z], i) => { for (const { box, ring, id: k } of this._vtGrid.get(Math.floor(x / 64) * 100003 + Math.floor(z / 64)) || []) if (x >= box[0] && x <= box[1] && z >= box[2] && z <= box[3] && inside(ring, x, z)) this._tid.has(k) ? this._tid.get(k).push(i) : this._tid.set(k, [i]); }); }
     const L = this._tid.get(id); if (!L) return; for (const i of L) for (let q = i * n; q < (i + 1) * n; q++) A.array[q * 3 + 1] = near ? -60 : Y[q * 3 + 1]; A.needsUpdate = true;
   }
-  vt3dTaken(x, z) {
+  vt3dTaken(x, z, pad = 0) {
     if (this.bare?.some(c => Math.hypot(c[0] - x, c[1] - z) < c[2])) return true; // gardens where no ordinary house may stand
     if (!this._vtGrid.size) return false;
     const arr = this._vtGrid.get(Math.floor(x / 64) * 100003 + Math.floor(z / 64));
     if (!arr) return false;
     for (const { box, ring } of arr) {
-      if (x >= box[0] && x <= box[1] && z >= box[2] && z <= box[3] && inside(ring, x, z)) return true;
+      if (x >= box[0] - pad && x <= box[1] + pad && z >= box[2] - pad && z <= box[3] + pad) {
+        if (pad > 0 || inside(ring, x, z)) return true;
+      }
     }
     return false;
   }
@@ -285,7 +287,7 @@ export class World {
 
   // ---------- houses ----------
   house(ch, x, z, w, d, a, code, full, part) { // a real footprint; wide ones in the dense streets are rows of narrow town houses
-    if (!part && this.vt3dTaken(x, z)) return;
+    if (!part && this.vt3dTaken(x, z, Math.min(1.6, Math.min(w, d) * 0.35))) return;
     if (!part) {
       const nr = this.nearestRoad(x, z, true);
       if (nr && nr.d < nr.r.w / 2 + d / 2 + 8) {

@@ -52,25 +52,25 @@ export function roadMaterial() {
       if(L==2.||L==3.){
         float big=vn(q*.11),mid=vn(q*.6+7.);k=.86+.18*big+.08*mid;
         float tx=dot(texture2D(uAsphalt,q*.16).rgb,vec3(.3,.55,.15));
-        k*=mix(1.,clamp(tx*1.32,.58,1.26),seen(px,.68));
-        k*=1.+(vn(q*9.)-.5)*.14*seen(px,.22);
+        k*=mix(1.,clamp(tx*1.36,.54,1.28),seen(px,1.35));
+        k*=1.+(vn(q*9.)-.5)*.14*seen(px,.28);
         vec2 c=floor(q/7.3),o=q/7.3-c;float r=h21(c+3.);
         if(r<(L==2.?.2:.09)){vec2 e=abs(o-.5-(vec2(h21(c),h21(c+9.))-.5)*.4)-vec2(.1+.12*h21(c+5.),.08+.12*h21(c+6.));k*=mix(1.,.72+.12*h21(c+2.),smoothstep(.012,-.004,max(e.x,e.y))*seen(px,1.5));}
         float w=abs(vn(q*.55+vn(q*1.7)*.9)-.5);k*=1.-.3*smoothstep(.012,.0,w)*step(.55,vn(q*.05+40.))*seen(px,.12);
       }else if(L==6.||L==4.){
         vec2 b=q/.42;b.x+=.5*mod(floor(b.y),2.);vec2 f=abs(fract(b)-.5);float g=smoothstep(.44,.49,max(f.x,f.y));
         float tx=dot(texture2D(uPaver,q*.48).rgb,vec3(.3,.55,.15));
-        k=(.92+.1*vn(q*.35))*mix(1.,clamp(tx*1.18,.58,1.26),seen(px,1.0))*(1.-.22*g*seen(px,.25))*(1.+(h21(floor(b))-.5)*.12*seen(px,.4));
+        k=(.92+.1*vn(q*.35))*mix(1.,clamp(tx*1.22,.56,1.28),seen(px,1.45))*(1.-.22*g*seen(px,.32))*(1.+(h21(floor(b))-.5)*.12*seen(px,.5));
       }else if(L==1.){
         float tx=dot(texture2D(uFoot,q*.32).rgb,vec3(.3,.55,.15));
-        k=(.89+.14*vn(q*.5))*mix(1.,clamp(tx*1.22,.64,1.24),seen(px,.72));
+        k=(.89+.14*vn(q*.5))*mix(1.,clamp(tx*1.24,.60,1.26),seen(px,1.25));
       }else if(L==7.){
         float tx=dot(texture2D(uKerb,q*.42).rgb,vec3(.3,.55,.15));
-        k=(.9+.12*vn(q*.7))*mix(1.,clamp(tx*1.2,.64,1.22),seen(px,.62));
+        k=(.9+.12*vn(q*.7))*mix(1.,clamp(tx*1.22,.62,1.24),seen(px,1.15));
       }else if(L==5.){k=.84+.22*vn(q*3.)*seen(px,.6)+.08;}
       else{
         float tv=dot(texture2D(uGravel,q*.32).rgb,vec3(.3,.55,.15));
-        k=(.84+.16*vn(q*.5))*mix(1.,clamp(tv*1.28,.6,1.26),seen(px,.8));
+        k=(.84+.16*vn(q*.5))*mix(1.,clamp(tv*1.28,.6,1.26),seen(px,1.15));
       }
       diffuseColor.rgb*=k;`); wetten(s, '(rL>7.5||rL<.5?.35:1.)');
   };
@@ -110,7 +110,7 @@ export function leafMaterial() {
     s.vertexShader = s.vertexShader.replace('wP=(modelMatrix*vec4(transformed,1.)).xyz;', '#ifdef USE_INSTANCING\nwP=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;\n#else\nwP=(modelMatrix*vec4(transformed,1.)).xyz;\n#endif');
     s.uniforms.wind = AIR.wind; s.uniforms.airT = AIR.t; s.vertexShader = 'uniform float wind,airT;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       #ifdef USE_INSTANCING
-      { float hy=max(0.,position.y-1.2),q=airT*1.7+instanceMatrix[3].x*.21+instanceMatrix[3].z*.17;transformed.xz+=(vec2(-.8,.45)*wind*wind*.5+vec2(sin(q),cos(q*.83))*(.12+.9*wind)*.12+sin(q*3.1+position.xz*2.)*wind*.05)*min(hy*.22,1.6); }
+      { float hy=max(0.,position.y-.15),q=airT*1.7+instanceMatrix[3].x*.21+instanceMatrix[3].z*.17;transformed.xz+=(vec2(-.8,.45)*wind*wind*.55+vec2(sin(q),cos(q*.83))*(.14+1.05*wind)*.12+sin(q*3.1+position.xz*2.)*wind*.05)*min(hy*.24,1.75); }
       #endif`);
     s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
       float px=length(fwidth(wP)),leafy=step(diffuseColor.r,diffuseColor.g*1.02);vec3 j=vec3(vn(wP.xz*5.+wP.y*3.),vn(wP.zy*5.+9.),vn(wP.xy*5.+wP.z*3.+4.))-.5;normal=normalize(normal+j*1.5*leafy*seen(px,.4));

@@ -270,12 +270,12 @@ export async function initVt3dLandmarks(W) {
     modBuild: null,
   }));
 
-  const maxActive = small ? 48 : 96;
+  const maxActive = small ? 64 : 128;
   // Pictures are what fills the memory: each is held twice, as canvas and on the graphics card (with smaller copies). A budget in megabytes keeps the nearest.
   const cost = s => { if (s.mb) return s.mb; const q = small ? (s.hi ? 1024 : s.r < 32 ? 256 : 512) : (s.hi ? 2048 : s.r < 32 ? 512 : 1024); return q * q * 4 * 2.33 / 1048576 * .5; }; // half: what a sheet needs on average before it is known
-  const maxMB = small ? 110 : coarse ? 260 : 480;
+  const maxMB = small ? 120 : coarse ? 280 : 520;
   const hiR = small ? 1050 : 1850;
-  const stdR = small ? 520 : 880;
+  const stdR = small ? 680 : 1120;
   let lastX = 1e9, lastZ = 1e9;
   let inflight = 0;
 
@@ -306,8 +306,8 @@ export async function initVt3dLandmarks(W) {
   };
 
   let rest = false; // everything that fits is there already
-  const tick = (px, pz, maxPerTick = 2) => {
-    if (rest && Math.hypot(px - lastX, pz - lastZ) < 12 && inflight === 0 && maxPerTick <= 2) return;
+  const tick = (px, pz, maxPerTick = 3) => {
+    if (rest && Math.hypot(px - lastX, pz - lastZ) < 12 && inflight === 0 && maxPerTick <= 3) return;
     lastX = px;
     lastZ = pz;
 
@@ -329,7 +329,7 @@ export async function initVt3dLandmarks(W) {
       else { s.want = false; if (s.built) disposeSite(s); continue; }
       if (s.built || s.loading || !s.want) continue;
       todo++;
-      if (inflight < 4 && maxPerTick-- > 0) loadAndBuild(s);
+      if (inflight < 5 && maxPerTick-- > 0) loadAndBuild(s);
     }
     rest = !todo;
     W.vtMB = Math.round(mb);
@@ -337,12 +337,12 @@ export async function initVt3dLandmarks(W) {
 
   W.vt3dTick = tick;
 
-  // Preload immediate spawn neighborhood (~500m around Bãi Trước / start point)
+  // Preload immediate spawn neighborhood (~650m around Bãi Trước / start point)
   const pre = states
     .map(s => ({ s, d: Math.hypot(s.x - 8, s.z - 60) }))
-    .filter(x => x.d < (small ? 420 : 620) || (x.s.hi && x.d < 1200))
+    .filter(x => x.d < (small ? 480 : 680) || (x.s.hi && x.d < 1200))
     .sort((a, b) => a.d - b.d)
-    .slice(0, small ? 18 : 28);
+    .slice(0, small ? 24 : 38);
   for (const { s } of pre) s.want = true;
   await Promise.all(pre.map(({ s }) => loadAndBuild(s)));
 }

@@ -1,4 +1,4 @@
-// vungtau 02/01 14:55
+// vungtau 02/01 15:08
 const FILES = {
   "data/vt3d-manifest.json": "7dce4ca86b9eb194",
   "data/base.json": "0735464518361288",
@@ -83,7 +83,7 @@ const FILES = {
   "js/den-at.js": "843e80ce0d19246c",
   "js/den.js": "ed9782ce921aa308",
   "js/denxe.js": "a103d9afd6e4748d",
-  "js/detail.js": "1d0ac9a29eb453b3",
+  "js/detail.js": "3c6ee238f736c24f",
   "js/dip.js": "dfc242ebce238158",
   "js/doan.js": "17be5c7bb9c533c3",
   "js/doithuong.js": "b08eaba08a7555ca",
@@ -190,7 +190,7 @@ const FILES = {
   "js/vacham.js": "5de164f1dcd165c7",
   "js/vehicles.js": "08dc4ac96e5430a1",
   "js/voice.js": "34ad88ad07e601c9",
-  "js/vt3d-bridge.js": "31ce772062f8923a",
+  "js/vt3d-bridge.js": "3718a785ff114c72",
   "js/vt3d-plants.js": "b127f84ca982010d",
   "js/vt3d-vehicles.js": "38f97feae967e9f9",
   "js/vt3d/acbhht/build.js": "9349415580564ad7",
@@ -328,7 +328,7 @@ const FILES = {
   "js/vt3d/yardwall.js": "302752bc46ef2bb9",
   "js/vuot.js": "ec9bf12539521c9c",
   "js/weather.js": "66a421b14cd89f6d",
-  "js/world.js": "3a6328af4ed23845",
+  "js/world.js": "a2403943e85f2084",
   "js/xelon.js": "28a1198cab825332",
   "js/xepho.js": "b56192c436bcd551",
   "js/xeviet.js": "1b45da76cb6b5d90",
@@ -408,7 +408,7 @@ const FILES = {
   "vendor/face-api.js": "45c24e4982d31d1f",
   "vendor/face.json": "fa5e7fc81773d993",
   "vendor/firebase.js": "e7ceebb07b50b1d7",
-  "version.json": "044f772aeb94d537",
+  "version.json": "bf4b601526b3289a",
   "js/core/vn-events.js": "4c14abf4c198ff7a",
   "js/core/dev-panel.js": "73b4c44bd9f74b49",
   "js/core/vn-vault.js": "7ee1f0089ca0784a",
