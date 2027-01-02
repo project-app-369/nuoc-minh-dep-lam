@@ -30,9 +30,9 @@ export class Lod {
   }
   near(e) { return e.low ? Math.min(e.reach, (55 + Math.min(e.r, 60) * 2.1) * Math.max(.75, this.k)) : e.r < 7 ? Math.min(e.reach, 160) : e.reach; } // from here on the full model is shown
   build(x, z, left) { // draws what is near and still missing, nearest first; false when the time ran out
-    let L = null; for (const e of this.items) if (!e.full) { const d = Math.hypot(e.x - x, e.z - z); if (d < this.near(e) + 40) (L ??= []).push([d, e]); } if (!L) return true; L.sort((a, b) => a[0] - b[0]); let n = 0; for (const [, e] of L) { if (n && !left()) return false; this.draw(e); n++; } return true;
+    let L = null; for (const e of this.items) if (!e.full && !(e.twin && e.low)) { const d = Math.hypot(e.x - x, e.z - z); if (d < this.near(e) + 40) (L ??= []).push([d, e]); } if (!L) return true; L.sort((a, b) => a[0] - b[0]); let n = 0; for (const [, e] of L) { if (n && !left()) return false; this.draw(e); n++; } return true;
   }
   update(c, k) {
-    this.k = k; for (const e of this.items) { const d = Math.hypot(e.x - c.x, e.z - c.z), f = e.full, on = !!f && d < this.near(e) + (f.visible ? 15 : 0); if (f) { f.visible = on; if (!e.kept && d > this.near(e) + 320) { f.removeFromParent(); f.geometry.dispose(); e.full = null; } } if (e.low) e.low.visible = !on && d < Math.max(e.reach, e.r > 14 ? 3000 : 0) + (e.low.visible ? 15 : 0); }
+    this.k = k; const seen = this.W.vtBuilt; for (const e of this.items) { if (e.twin === undefined) e.twin = this.W.twin?.(e.x, e.z) || null; if (e.twin && seen?.has(e.twin)) { if (e.full) e.full.visible = false; if (e.low) e.low.visible = false; continue; } const d = Math.hypot(e.x - c.x, e.z - c.z), f = e.full, on = !!f && d < this.near(e) + (f.visible ? 15 : 0); if (f) { f.visible = on; if (!e.kept && d > this.near(e) + 320) { f.removeFromParent(); f.geometry.dispose(); e.full = null; } } if (e.low) e.low.visible = !on && d < Math.max(e.reach, e.r > 14 ? 3000 : 0) + (e.low.visible ? 15 : 0); }
   }
 }

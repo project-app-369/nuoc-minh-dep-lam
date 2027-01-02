@@ -21,7 +21,7 @@ function withNightGlow(mat) {
   return mat;
 }
 
-function buildSiteMesh(W, state, site, build, small) {
+async function buildSiteMesh(W, state, site, build, small) {
   const { id, hi, kr: keepRoad } = state;
   const [vx, vz] = site.at;
   const X = vx + VT3D_DX;
@@ -109,7 +109,7 @@ function buildSiteMesh(W, state, site, build, small) {
     wall(ring) { boxes.push(ring.map((val, i) => val + (i & 1 ? Z : X))); },
   };
 
-  const root = build(kit);
+  const root = await build(kit); // some places build in steps
   if (!root) return null;
   root.updateMatrixWorld(true);
 
@@ -233,6 +233,7 @@ function disposeSite(state) {
   }
   state.built.tex.dispose();
   state.built = null;
+  state.seen?.delete(state.id);
 }
 
 export async function initVt3dLandmarks(W) {
@@ -240,9 +241,10 @@ export async function initVt3dLandmarks(W) {
   const isIPad = /iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
   const small = coarse && !isIPad && Math.min(screen.width || innerWidth, screen.height || innerHeight) < 600;
 
-  const list = W.vt3dManifest || [];
+  const list = W.vt3dManifest || [], seen = W.vtBuilt = new Set(); // what stands there now
   const states = list.map(s => ({
     ...s,
+    seen,
     loading: false,
     built: null,
     collided: false,
@@ -271,7 +273,8 @@ export async function initVt3dLandmarks(W) {
         s.modBuild = b.default;
       }
       if (!s.built && s.want) {
-        s.built = buildSiteMesh(W, s, s.modPlan, s.modBuild, small);
+        s.built = await buildSiteMesh(W, s, s.modPlan, s.modBuild, small);
+        if (s.built) seen.add(s.id);
       }
     } catch (e) {
       console.warn('[vt3d] failed to stream:', s.id, e);

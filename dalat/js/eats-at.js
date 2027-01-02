@@ -1,7 +1,7 @@
 // Footprints of the cafés and restaurants: [x, z, facing, width, depth, middle of the plain block it replaces]. Made by tools/eats.mjs.
 export const EAT = {
   'soho': [173.1,1551.6,-0.49,8,9,173.1,1551.6],
-  'mi-amor': [-1472.7,-1977,1.44,11,10,-1472.7,-1977],
+  'mi-amor': [-1475.3,-1977.3,1.44,11,10,-1472.7,-1977],
   'beach-stop': [-1453.9,-2057.5,1.55,9,10.4,-1453.9,-2057.5],
   'lightroom': [-282.4,852.1,1.68,11.7,7,-282.4,852.1],
   'the-view': [-53.4,502.5,-2.83,12.8,15.8,-53.4,502.5],

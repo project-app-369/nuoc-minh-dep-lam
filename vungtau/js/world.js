@@ -44,6 +44,7 @@ export const inside = (P, x, z) => { let c = false; for (let i = 0, j = P.length
 const AREA = { beach: '#e6c78e', sand: '#e6c78e', park: '#7f9d4c', garden: '#7f9d4c', wood: '#6b8f42', grass: '#86a452', grassland: '#8ea656', scrub: '#7c9549', heath: '#8ea656', field: '#93a85a', golf_course: '#7fae55', playground: '#c9a56b', pitch: '#5f9a57', stadium: '#c0694a', wetland: '#5f8a5c', cemetery: '#9aa57a', industrial: '#b7afa2', military: '#a9a487', sandlot: '#c9ad84', pier: '#a9a196', breakwater: '#8f887c', water: '#4d8d92', swimming_pool: '#54b8c9' }, AREAS = Object.keys(AREA);
 
 const TRADE = [['Thời trang', 'Nhà thuốc', 'Hoa tươi', 'Sửa xe', 'Giặt ủi', 'Điện thoại', 'Văn phòng phẩm', 'May đo', 'Quà lưu niệm', 'Mắt kính', 'Điện máy', 'Tiệm vàng'], ['Cà phê', 'Cơm gia đình', 'Hải sản tươi', 'Bún, phở', 'Trà sữa', 'Ốc đêm', 'Bánh mì', 'Kem, chè', 'Lẩu, nướng', 'Nước mía', 'Quán nhậu', 'Cơm tấm'], ['Dịch vụ'], ['Nhà nghỉ', 'Khách sạn', 'Phòng cho thuê', 'Homestay', 'Nhà nghỉ gia đình']];
+const TWINS = new Set('baotang baidau nietban nhathovungtau dailietsi dentholietsi tuongtranhungdao tuong-dai-dau-khi nhathobenda phodason bacugoc chovungtau dinhthangtam linhsoncotu thichca soho trungvuong utmuoi banhkhot14 duongsach lottemart xomluoi'.split(' '));
 export class World {
   constructor(base, roads, vt3dManifest = []) {
     const g = this.g = base[0]; this.x0 = g.x; this.z0 = g.z; this.x1 = g.x + g.nrx * g.r; this.z1 = g.z + g.nrz * g.r;
@@ -62,9 +63,10 @@ export class World {
     for (const s of this.vt3dManifest) {
       const rings = s.rings || [], boxes = s.boxes || [];
       for (let i = 0; i < rings.length; i++) {
-        const ring = rings[i], box = boxes[i];
-        if (!ring || !box) continue;
-        const entry = { box, ring };
+        const flat = rings[i], box = boxes[i];
+        if (!flat || !box) continue;
+        const ring = typeof flat[0] === 'number' ? pairs(flat.map(v => v * 10), 0) : flat; // the list holds x, z, x, z...; inside() wants points
+        const entry = { box, ring, id: s.id };
         const gx0 = Math.floor(box[0] / 64), gx1 = Math.floor(box[1] / 64);
         const gz0 = Math.floor(box[2] / 64), gz1 = Math.floor(box[3] / 64);
         for (let gx = gx0; gx <= gx1; gx++) for (let gz = gz0; gz <= gz1; gz++) {
@@ -76,7 +78,13 @@ export class World {
       }
     }
   }
+  // The places that js/vt3d draws again, more closely: our own model there is only the picture from afar, while theirs is not loaded (see lod.js).
+  twin(x, z) {
+    for (const { box, ring, id } of this._vtGrid.get(Math.floor(x / 64) * 100003 + Math.floor(z / 64)) || []) if (TWINS.has(id) && x >= box[0] && x <= box[1] && z >= box[2] && z <= box[3] && inside(ring, x, z)) return id;
+    return null;
+  }
   vt3dTaken(x, z) {
+    if (this.bare?.some(c => Math.hypot(c[0] - x, c[1] - z) < c[2])) return true; // gardens where no ordinary house may stand
     if (!this._vtGrid.size) return false;
     const arr = this._vtGrid.get(Math.floor(x / 64) * 100003 + Math.floor(z / 64));
     if (!arr) return false;
