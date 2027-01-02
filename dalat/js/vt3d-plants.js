@@ -32,11 +32,13 @@ const WIND_DECL = `
 attribute vec4 aMove;
 uniform float uVtTime, uVtWind;
 vec3 vtSway(vec3 p, vec3 at){
-  float g = .55 + .45 * sin(uVtTime * .45 + at.x * .021 + at.z * .017);
-  float a = uVtTime * 1.15 + at.x * .13 + at.z * .11;
-  p.xz += uVtWind * aMove.x * .22 * g * vec2(sin(a) * .55 + .45, cos(a * .83) * .5);
-  float f = uVtTime * (2.8 + aMove.w * 1.8) + aMove.w * 40. + dot(p, vec3(.7));
-  return p + uVtWind * aMove.y * (.35 + .65 * g) * .038 * vec3(sin(f), sin(f * 1.31) * .7, cos(f * .87));
+  float w = max(0.08, uVtWind);
+  float strong = w + max(0.0, w - 0.55) * 1.45;
+  float g = .55 + .45 * sin(uVtTime * .48 + at.x * .021 + at.z * .017);
+  float a = uVtTime * (1.15 + w * 0.55) + at.x * .13 + at.z * .11;
+  p.xz += strong * aMove.x * .26 * g * vec2(sin(a) * .58 + .42, cos(a * .83) * .54);
+  float f = uVtTime * (2.8 + w * 1.2 + aMove.w * 1.8) + aMove.w * 40. + dot(p, vec3(.7));
+  return p + strong * aMove.y * (.35 + .65 * g) * .044 * vec3(sin(f), sin(f * 1.31) * .7, cos(f * .87));
 }
 `;
 

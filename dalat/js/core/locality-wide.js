@@ -6,6 +6,7 @@ import { houseFronts, signMaterial } from './nha-mat-tien.js';
 import { pineGeometry as pineGeometry2, pineTrunk, cherryCrown, cherryTrunk } from '../cay.js';
 import * as THREE from 'three';
 import { LocalityWorld } from './locality-world.js';
+import { attachWindSway, multiTierCanopyGeometry, layeredShrubGeometry } from './vn-trees.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const hash = (a, b, c = 0) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul(c | 0, 1274126177); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
@@ -111,6 +112,37 @@ export class WideWorld extends LocalityWorld {
       let low = 1e9, high = -1e9; for (const u of [-1, 1]) for (const v of [-1, 1]) { const y = this.raw(x + c * w * u - s * d * v, z + s * w * u + c * d * v); low = Math.min(low, y); high = Math.max(high, y); }
       const b = { x, z, c, s, w, d, x0: x - ex, x1: x + ex, z0: z - ez, z1: z + ez, low: low - .5, floor: q >> 7 ? Math.min((low + high) / 2, low + 2.5) : Math.max(low, high - 1.4), h: q >> 7 ? Math.min(4.5, (q & 127) / 4) : (q & 127) / 4, glass: q >> 7, n: k * 977 + n, style: st & 3, gap: (st >> 2) / 4 }; b.top = b.floor + b.h; L.push(b); this._insertBox(this.bldGrid, b);
     }
+    if (L.length < 24 && i >= 0 && j >= 0) {
+      const xMin = X, xMax = X + N.tile, zMin = Z, zMax = Z + N.tile;
+      for (let ri = 0; ri < this.roads.length && L.length < 40; ri++) {
+        const r = this.roads[ri];
+        if (!r.p || r.p.length < 4 || !/^(secondary|tertiary|residential|unclassified|living_street)$/.test(r.k || '')) continue;
+        const step = 28, off = (r.w || 6) * 0.5 + 5.8;
+        for (let pi = 0; pi < r.p.length - 2 && L.length < 40; pi += 2) {
+          const ax = r.p[pi], az = r.p[pi + 1], bx = r.p[pi + 2], bz = r.p[pi + 3];
+          if (Math.max(ax, bx) < xMin || Math.min(ax, bx) > xMax || Math.max(az, bz) < zMin || Math.min(az, bz) > zMax) continue;
+          const dx = bx - ax, dz = bz - az, len = Math.hypot(dx, dz);
+          if (len < 16) continue;
+          const ux = dx / len, uz = dz / len, a = Math.atan2(uz, ux);
+          const count = Math.min(4, Math.floor(len / step));
+          for (let s = 0; s < count && L.length < 40; s++) {
+            const t = (s + 0.5) / count, side = (ri + pi + s) % 2 ? 1 : -1;
+            const hx = ax + dx * t - uz * side * off, hz = az + dz * t + ux * side * off;
+            if (hx < xMin + 4 || hx >= xMax - 4 || hz < zMin + 4 || hz >= zMax - 4) continue;
+            if (this.inWater(hx, hz) || this.isCleared(hx, hz) || this.nearRoad(hx, hz, 4.6) || this.slope(hx, hz) > 0.44) continue;
+            const hw = 2.4 + hash(hx, hz, 1) * 1.4, hd = 2.6 + hash(hx, hz, 2) * 1.3;
+            const c = Math.cos(a), sn = Math.sin(a);
+            if (this._taken(hx, hz, c, sn, hw, hd) || this.inBuilding(hx, hz, 2.2)) continue;
+            let low = 1e9, high = -1e9;
+            for (const u of [-1, 1]) for (const v of [-1, 1]) { const y = this.raw(hx + c * hw * u - sn * hd * v, hz + sn * hw * u + c * hd * v); low = Math.min(low, y); high = Math.max(high, y); }
+            const ex = Math.abs(c) * hw + Math.abs(sn) * hd, ez = Math.abs(sn) * hw + Math.abs(c) * hd;
+            const h = 4.2 + hash(hx, hz, 3) * 4.5, floor = Math.max(low, high - 1.2);
+            const b = { x: hx, z: hz, c, s: sn, w: hw, d: hd, x0: hx - ex, x1: hx + ex, z0: hz - ez, z1: hz + ez, low: low - 0.5, floor, h, top: floor + h, glass: 0, n: k * 977 + L.length + 500, style: (ri + s) & 3, gap: 0.75 };
+            L.push(b); this._insertBox(this.bldGrid, b);
+          }
+        }
+      }
+    }
     return L;
   }
   _need(x, z) { const N = this.nha, T = N.tile, a = Math.floor((x - 70 - N.x0) / T), b = Math.floor((x + 70 - N.x0) / T), c = Math.floor((z - 70 - N.z0) / T), d = Math.floor((z + 70 - N.z0) / T); for (let i = a; i <= b; i++) for (let j = c; j <= d; j++) if (!N.done.has(i * 1000 + j)) this._houses(i, j); }
@@ -215,11 +247,15 @@ export class WideWorld extends LocalityWorld {
     const X = this.x0 + i * 100, Z = this.z0 + j * 100, H = this._houses(i >> 2, j >> 2).filter(b => !b.glass && b.x >= X && b.x < X + 100 && b.z >= Z && b.z < Z + 100); if (!H.length) return [];
     const W = this._wallC, q = houseFronts(H, hash, (x, z) => this.raw(x, z), b => W ? W[hash(b.n, 1) * W.length | 0] : new THREE.Color('#f4e4c4')), out = [this._mesh(q.P, null, q.U, q.K, q.I, this.houseMat)]; if (q.SI.length) out.push(this._mesh(q.SP, null, q.SU, null, q.SI, this.signMat ||= signMaterial())); return out;
   }
-  _nearWood(i, j) { // the same trees as the far ones of this square, with boughs and blossom
-    const far = this.built.get('c' + i + ',' + j); if (!far?.trees) return null; const out = [], M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3(), c = new THREE.Color(), Y = new THREE.Vector3(0, 1, 0), T = this._cay ||= { pine: [pineGeometry2(0), pineGeometry2(1)], pt: pineTrunk(), ch: [cherryCrown(0, true), cherryCrown(1, true)], ct: cherryTrunk(true), leaf: lift(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })), bark: lift(new THREE.MeshLambertMaterial({ vertexColors: true })) };
+  _nearWood(i, j) { // the same trees as the far ones of this square, with boughs, shrubs and wind sway
+    const far = this.built.get('c' + i + ',' + j); if (!far?.trees) return null; const out = [], M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3(), c = new THREE.Color(), Y = new THREE.Vector3(0, 1, 0), T = this._cay ||= { pine: [pineGeometry2(0), pineGeometry2(1)], pt: pineTrunk(), ch: [cherryCrown(0, true), cherryCrown(1, true)], ct: cherryTrunk(true), canopy: multiTierCanopyGeometry(0, true), shrub: layeredShrubGeometry(0, true), leaf: attachWindSway(lift(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })), { height: 9.0, bend: 0.34, flutter: 0.055 }), bark: attachWindSway(lift(new THREE.MeshLambertMaterial({ vertexColors: true })), { height: 9.0, bend: 0.22, flutter: 0.01 }), shrubMat: attachWindSway(lift(new THREE.MeshLambertMaterial({ vertexColors: true })), { height: 1.4, bend: 0.16, flutter: 0.045 }) };
     const put = (L, geo, mat, cols, k0) => { if (!L.length) return; const m = new THREE.InstancedMesh(geo, mat, L.length); L.forEach(([x, z, k], n) => { m.setMatrixAt(n, M.compose(V.set(x, this.raw(x, z) - .1, z), Q.setFromAxisAngle(Y, hash(x, z, 2) * 6.28), S.set(k * k0, k * k0 * (.85 + hash(x, z, 3) * .35), k * k0))); m.setColorAt(n, c.set(cols[hash(x, z, 5) * cols.length | 0])); }); m.computeBoundingSphere(); m.userData.noOcclude = true; m.castShadow = false; this.root.add(m); out.push(m); };
     for (const e of [0, 1]) { put(far.pines.filter(t => (hash(t[0], t[1], 8) < .5) == e), T.pine[e], T.leaf, ['#2a5f41', '#336c48', '#3d7a4d'], 1.45); put(far.cherries.filter(t => (hash(t[0], t[1], 8) < .5) == e), T.ch[e], T.leaf, ['#ee93b2', '#f4aec4', '#e67fa4'], 1.1); }
-    put(far.pines, T.pt, T.bark, ['#6a4a37'], 1.45); put(far.cherries, T.ct, T.bark, ['#5a3d31'], 1.1); for (const m of far) m.visible = false; out.back = () => { for (const m of far) m.visible = true; }; return out;
+    put(far.pines, T.pt, T.bark, ['#6a4a37'], 1.45); put(far.cherries, T.ct, T.bark, ['#5a3d31'], 1.1);
+    const canopies = far.pines.filter((_, idx) => idx % 8 === 0), shrubs = far.trees.filter((_, idx) => idx % 3 === 0).map(([x, z, k]) => [x + (hash(x, z, 11) - .5) * 3.8, z + (hash(x, z, 12) - .5) * 3.8, k * .85]).filter(([x, z]) => !this.nearRoad(x, z, 1.5) && !this.inWater(x, z) && !this.inBuilding(x, z, 0.9));
+    put(canopies, T.canopy, T.leaf, ['#3d7a42', '#4c8b48', '#5c984e'], 1.15);
+    put(shrubs, T.shrub, T.shrubMat, ['#3b7537', '#4b8742', '#5e9b4a'], 0.95);
+    for (const m of far) m.visible = false; out.back = () => { for (const m of far) m.visible = true; }; return out;
   }
   _buildFlora() {} // see _woodTile
   _woodTile(i, j) {

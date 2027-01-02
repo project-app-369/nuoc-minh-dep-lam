@@ -41,14 +41,29 @@ export function buildMore(W) {
     letters(m, 'ĐÀ LẠT', -2, -25, PI, 3, '#d8434e');
   });
 
-  // Cho Da Lat on its real outline, three storeys with sun breakers, front to the roundabout
-  mk('cho', -905, -165, 90, 0, m => {
+  // Cho Da Lat on its real outline, three storeys with sun breakers, front to the roundabout, grand Hoa Binh stairs & outdoor stalls
+  mk('cho', -905, -165, 95, 0, m => {
     const L = [[-888, -157], [-892, -163], [-880, -168], [-835, -202], [-851, -222], [-896, -186], [-902, -175], [-970, -127], [-961, -115], [-945, -124], [-920, -122], [-916, -136]].map(p => [p[0] + 905, p[1] + 165]), big = (k, q = 0) => { const n = L.length; return L.map((p, i) => { const a = L[(i + n - 1) % n], b = L[(i + 1) % n]; let x = -(b[1] - a[1]), z = b[0] - a[0]; const l = Math.hypot(x, z) || 1; return [p[0] + x / l * k, p[1] + z / l * k]; }); };
     const s0 = (() => { let A = 0; L.forEach((a, i) => { const b = L[(i + 1) % L.length]; A += a[0] * b[1] - b[0] * a[1]; }); return A > 0 ? -1 : 1; })();
     m.prism(L, -3, 3.3, '#a89f90');
     for (let f = 0; f < 3; f++) { m.prism(L, .3 + f * 4.3, 3.7, f ? '#f2e2bd' : '#e8d6b0').prism(big(1.3 * s0), 4 + f * 4.3, .6, '#fbf3de', f === 2 ? '#b9b1a2' : '#fbf3de'); }
     for (let i = 0; i < L.length; i++) { const a = L[i], b = L[(i + 1) % L.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 9) continue; const nx = -(b[1] - a[1]) / l * s0, nz = (b[0] - a[0]) / l * s0, ry = Math.atan2(nx, nz), n = Math.floor(l / 2.2); for (let k = 0; k < n; k++) { const t = (k + .5) / n, x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t; for (const f of [1, 2]) m.box(x + nx * .5, .4 + f * 4.3, z + nz * .5, .22, 3.6, .9, '#fff8e6', ry); if (k % 2) { m.box(x + nx * .1, 1, z + nz * .1, 1.7, 2.4, .1, k % 4 === 1 ? '#3f5a6b' : '#6f7f84', ry, 0, 0, k % 4 === 1 ? 'g' : 'm'); m.box(x + nx * 1.3, 3.1, z + nz * 1.3, 3.6, .12, 2.4, ['#c8473a', '#3f7f6a', '#e0a33a', '#3f6fa0'][k % 4], ry, .22); } } }
     m.roof(-4, 13.3, -6, 62, 15, 3.6, '#a5482f', 5, .77); const fx = -46, fz = 47.5; m.box(fx, 9.2, fz, 24, 3.2, .7, '#b23a2e', -.62 + PI / 2 - .9); m.sign('CHỢ ĐÀ LẠT', fx - .3, 9.5, fz + .6, 21, 2.6, '#b23a2e', '#fff3cf', .05);
+    // Grand Hoa Binh stone staircase descending from the west hill down to the market forecourt
+    const sx = -72, sz = 16, sy = m.gy(sx, sz);
+    for (let s = 0; s < 14; s++) { m.box(sx + s * 0.65, sy - 0.1 - s * 0.24, sz + s * 0.42, 7.6, 0.28, 0.72, s % 2 ? '#cec5b2' : '#c0b6a2', 0.56); }
+    for (const e of [-1, 1]) { m.box(sx + e * 3.2 + 4.2, sy - 1.6, sz + 2.7, 0.22, 1.1, 11.5, '#f0e8d6', 0.56); }
+    // Outdoor market stalls (hoa tươi, dâu tây, đồ len, mứt Đà Lạt) along the forecourt
+    const stalls = [[-58, 48, 'ĐẶC SẢN ĐÀ LẠT', '#d9483b'], [-42, 54, 'HOA TƯƠI', '#2f8a5b'], [-26, 56, 'ĐỒ LEN', '#2b6cb0'], [-10, 52, 'DÂU TÂY', '#c96a2b'], [8, 46, 'TRÀ ATISÔ', '#6b4e8d']];
+    for (const [ux, uz, lbl, col] of stalls) {
+      const uy = m.gy(ux, uz);
+      m.box(ux, uy - 0.1, uz, 3.2, 0.9, 1.4, '#8a5e3c', 0.2).box(ux, uy + 0.85, uz, 3.4, 0.08, 1.6, '#f6efe0', 0.2);
+      m.cyl(ux, uy + 0.9, uz, 0.05, 0.05, 1.9, '#ddd4c4', 6).cone(ux, uy + 2.8, uz, 2.0, 0.65, col, 8);
+      m.sign(lbl, ux, uy + 0.48, uz + 0.75, 2.8, 0.45, col, '#fff8e8', 0.2);
+      for (let b = -1; b <= 1; b++) m.cyl(ux + b * 0.85, uy + 0.95, uz + 0.25, 0.28, 0.24, 0.22, ['#e8587a', '#f2b718', '#5fa852'][(b + 3) % 3], 8);
+      m.solid(ux, uz, 3.3, 1.6, 0.2, 3);
+    }
+    for (const [lx, lz] of [[-64, 34], [-48, 44], [-30, 48], [-12, 44], [6, 38]]) m.lamp(lx, lz, 4.2);
     for (const t of [-52, -38, -20, -2, 20, 42]) { const a = .64, x = t * Math.cos(a) * 1, z = -t * Math.sin(a); m.solid(x - 2, z, 20, 30, a, 15); }
   });
   mk('vong-cho', -937, -88, 24, 0, m => { const y = m.gy(0, 0); m.cyl(0, y - 1.5, 0, 15, 15, 1.9, '#b6ab97', 28).cyl(0, y + .4, 0, 14.4, 14.4, .08, '#6f9a52', 28); for (let r = 0; r < 3; r++) m.blooms(0, 0, 13.5 - r * 4, 70 - r * 16, [FLOWERS[r], FLOWERS[r + 3]], .3, y + .45); m.cyl(0, y + .4, 0, 2.6, 2.2, 1.6, '#cbbfa8', 12); for (const [x, h] of [[-.7, 3.1], [.7, 2.8]]) m.cyl(x, y + 2, 0, .5, .28, h, '#efe9dc', 8).ball(x, y + 2.3 + h, 0, .38, '#efe9dc').ball(x, y + 2.9 + h * .5, .5, .55, '#e7588a', 1, .8, .8, 1); m.post(0, 0, 14.8); }); // flower sellers' statue

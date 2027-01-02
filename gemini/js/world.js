@@ -286,6 +286,21 @@ export class World {
   // ---------- houses ----------
   house(ch, x, z, w, d, a, code, full, part) { // a real footprint; wide ones in the dense streets are rows of narrow town houses
     if (!part && this.vt3dTaken(x, z)) return;
+    if (!part) {
+      const nr = this.nearestRoad(x, z, true);
+      if (nr && nr.d < nr.r.w / 2 + d / 2 + 8) {
+        const dot = (nr.x - x) * Math.sin(a) + (nr.z - z) * Math.cos(a);
+        if (dot < -0.35 * Math.hypot(nr.x - x, nr.z - z)) a += Math.PI;
+      }
+      const sfx = Math.sin(a), sfz = Math.cos(a);
+      for (let step = 0; step < 3; step++) {
+        const fx0 = x + sfx * (d / 2 + 0.35), fz0 = z + sfz * (d / 2 + 0.35);
+        if (!this.lane(fx0, fz0, 0.55)) break;
+        const bx0 = x - sfx * (d / 2 + 0.65), bz0 = z - sfz * (d / 2 + 0.65);
+        if (this.lane(bx0, bz0, 0.3)) break;
+        x -= sfx * 0.65; z -= sfz * 0.65;
+      }
+    }
     let n = code & 15; if (this.cable && z < -770) n = this.cable.under(n, x, z, this.height(x, z), Math.max(w, d) / 2); const roofC = code >> 4, R = rng((x * 73 | 0) ^ (z * 179 | 0)), pick = q => q[R() * q.length | 0], fx = Math.sin(a), fz = Math.cos(a), rx = fz, rz = -fx, P = (u, y, v) => [x + rx * u + fx * v, y, z + rz * u + fz * v], W = w / 2, D = d / 2;
     if (full && !part && w > 7.6 && d > 6 && n < 7 && this.coverAt(x, z)[0] === 0) { const k = Math.min(9, Math.round(w / (4.3 + R() * 1.4))), u = w / k; for (let i = 0; i < k; i++) { const o = -W + u * (i + .5), m = n + (R() < .16 ? 1 : 0); this.house(ch, x + rx * o, z + rz * o, u - .02, d, a, m + (roofC << 4), true, true); } return; }
     const q0 = P(-W, 0, D), q1 = P(W, 0, -D), gd = (u, v) => { const q = P(u, 0, v); return this.height(q[0], q[2]); }, hs = [-1, -.5, 0, .5, 1].map(e => { const q = P(e * W, 0, D + .5); return Math.max(gd(e * W, D + .1), gd(e * W, D + 1.3), gd(e * W, D + .5) + this.up(q[0], q[2])); }), h0 = Math.max(...hs), h1 = Math.max(gd(-W, -D), gd(W, -D)), up = this.hill(x + fx * D, z + fz * D), hi = Math.max(h0, up ? Math.min(h1, h0 + .9) : h0, h1 - n * 3.4 + 2.6) + (up ? .34 : this.sill(x + fx * (D + .4), z + fz * (D + .4))), y0 = Math.min(...hs, gd(-W, -D), gd(W, -D)) - .5, fh = 3.4, /* the floor lies above the street all along the front, so on a hill the house stands on a plinth and the door is never buried */ top = hi + n * fh, col = pick(WALL), bare = pick(FLAT).map(v => Math.min(1, v * 1.2)), side = R() < .55 ? col : bare, bays = Math.max(1, Math.round(w / 3.1)), front = pick(['door', 'window', 'iron', 'door', 'glass', 'shutter']), T = R(), S = full ? ch.far : ch.lod, V = k => new View(S, LAYER[k]), G = V('plain'), deep = Math.max(1, Math.round(d / 4.5));

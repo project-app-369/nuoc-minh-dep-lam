@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { vt3dPlants } from '../vt3d-plants.js';
 import { pineGeometry, pineTrunk, cherryTrunk, cherryCrown } from '../cay.js';
+import { createWindFoliageMaterial, multiTierCanopyGeometry, layeredShrubGeometry } from './vn-trees.js';
 import { medianBloomGeometry, flowerMaterial } from '../hoa.js';
 import { makeBike, makeCar } from '../vehicles.js';
 
@@ -892,27 +893,42 @@ export class LocalityWorld {
       }
     }
 
+    const canopySpots = [];
+    const shrubSpots = [];
+    for (let i = 0; i < pineSpots.length; i++) {
+      const s = pineSpots[i];
+      if (i % 7 === 0) canopySpots.push([s[0], s[1], s[2] * 0.9]);
+      if (i % 4 === 0) shrubSpots.push([s[0] + (seed(idx++) - 0.5) * 4.5, s[1] + (seed(idx++) - 0.5) * 4.5, 0.75 + seed(idx++) * 0.55]);
+    }
+    const cleanShrubs = shrubSpots.filter(([sx, sz]) => !this.inWater(sx, sz) && !this.nearRoad(sx, sz, 1.4) && !this.inBuilding(sx, sz, 0.9) && !this.isCleared(sx, sz));
+
     const dummy = new THREE.Object3D();
     const cTmp = new THREE.Color();
-    const wood = (geo, spots, cols, colour, tilt) => { // one shape of tree, in blocks of 600 m so that what is behind the camera is not drawn
-      const mat = new THREE.MeshLambertMaterial(colour ? { color: colour } : { vertexColors: true }), blocks = new Map();
+    const wood = (geo, spots, cols, colour, tilt, swayOpts) => { // one shape of tree, in blocks of 600 m so that what is behind the camera is not drawn
+      if (!spots.length) return;
+      const mat = swayOpts
+        ? createWindFoliageMaterial({ color: colour, ...swayOpts })
+        : new THREE.MeshLambertMaterial(colour ? { color: colour } : { vertexColors: true });
+      const blocks = new Map();
       spots.forEach((q, i) => { const k = Math.floor(q[0] / 600) + ',' + Math.floor(q[1] / 600); (blocks.get(k) || blocks.set(k, []).get(k)).push([...q, i]); });
       for (const list of blocks.values()) {
         const m = new THREE.InstancedMesh(geo, mat, list.length);
         list.forEach(([x, z, sc, i], n) => {
           dummy.position.set(x, this.raw(x, z) - .05, z); dummy.rotation.set(0, i * tilt, 0); dummy.scale.set(sc, sc * (.94 + (i % 5) * .03), sc); dummy.updateMatrix();
           m.setMatrixAt(n, dummy.matrix);
-          if (!colour) m.setColorAt(n, cTmp.set(cols[i % cols.length]));
+          if (!colour && cols) m.setColorAt(n, cTmp.set(cols[i % cols.length]));
         });
         if (m.instanceColor) m.instanceColor.needsUpdate = true;
         m.computeBoundingSphere();
         this.root.add(m);
       }
     };
-    wood(pineTrunk(), pineSpots, null, '#6a4a37', .7);
-    for (const k of [0, 1]) wood(pineGeometry(k), pineSpots.filter((q, i) => i % 2 === k), ['#2a5f41', '#336c48', '#3d7a4d', '#2f6443'], null, .7);
-    wood(cherryTrunk(), cherrySpots, null, '#5a3d31', 1.3);
-    for (const k of [0, 1]) wood(cherryCrown(k), cherrySpots.filter((q, i) => i % 2 === k), ['#e4608f', '#ee7fa8', '#d94d80', '#f090b2'], null, 1.3);
+    wood(pineTrunk(), pineSpots, null, '#6a4a37', .7, { height: 9.5, bend: 0.24, flutter: 0.01 });
+    for (const k of [0, 1]) wood(pineGeometry(k), pineSpots.filter((q, i) => i % 2 === k), ['#2a5f41', '#336c48', '#3d7a4d', '#2f6443'], null, .7, { height: 9.5, bend: 0.34, flutter: 0.055 });
+    wood(cherryTrunk(), cherrySpots, null, '#5a3d31', 1.3, { height: 5.5, bend: 0.2, flutter: 0.01 });
+    for (const k of [0, 1]) wood(cherryCrown(k), cherrySpots.filter((q, i) => i % 2 === k), ['#e4608f', '#ee7fa8', '#d94d80', '#f090b2'], null, 1.3, { height: 5.5, bend: 0.3, flutter: 0.065 });
+    wood(multiTierCanopyGeometry(0, false), canopySpots, ['#3d7a42', '#4c8b48', '#5c984e', '#356c3a'], null, 1.1, { height: 7.2, bend: 0.32, flutter: 0.06 });
+    wood(layeredShrubGeometry(0, false), cleanShrubs, ['#3b7537', '#4b8742', '#5e9b4a', '#2f632e'], null, 1.7, { height: 1.4, bend: 0.16, flutter: 0.045 });
   }
 
   _buildFlowerBeds(beds = []) {

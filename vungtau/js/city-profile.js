@@ -83,6 +83,9 @@ export const CITY_PROFILES = {
       { id: 'langbiang', n: 'Chân núi LangBiang', sub: 'Quảng trường chân núi & tuyến xe Jeep lên đỉnh Radar', x: -2296, z: -8600, r: 86, a: 0, c: 'canh', d: 'tay-bac', band: 3 },
       // Scenic Viewpoint — Săn mây xa (1 địa danh)
       { id: 'doi-che-cau-dat', n: 'Đồi chè Cầu Đất', sub: 'Đồi chè bậc thang, tuabin điện gió & biển mây 05:00', x: 12560, z: 7000, r: 90, a: -2.3, c: 'canh', d: 'cau-dat', band: 'scenic' },
+      { id: 'khu-hoa-binh', n: 'Khu Hòa Bình', sub: 'Trung tâm bậc thang phố núi & rạp Hòa Bình cổ', x: -1010, z: -210, r: 44, a: 0.5, c: 'an', d: 'cho-hoa-binh', band: 1 },
+      { id: 'thac-cam-ly', n: 'Thác Cam Ly', sub: 'Dòng thác đá hoa cương ngay phía tây thành phố', x: -2450, z: 210, r: 58, a: 1.3, c: 'canh', d: 'doi-tay', band: 2 },
+      { id: 'ho-than-tho', n: 'Hồ Than Thở & Đồi Thông Hai Mộ', sub: 'Mặt hồ tĩnh lặng giữa rừng thông phía đông', x: 3120, z: -2050, r: 70, a: -1.1, c: 'canh', d: 'dong-ho', band: 2 },
     ],
     skySpots: [
       { id: 'san-may-da-phu', n: 'Đồi Đa Phú', kind: 'cloudHunt', desc: 'Biển mây trắng xóa phía tây bắc lúc 05:00' },

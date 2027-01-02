@@ -69,8 +69,8 @@ export const LOW = `if ((uAo == 13 || uAo == 22 || uAo == 23) && vay) c = mix(c,
 export const toi = h => h >= 18.25 || h < 4.75;
 const pick = a => a[Math.random() * a.length | 0], GO = {
   dahoi: ['#7d1238', '#15543f', '#232a5c', '#5b2a7a', '#b8862f', '#26242b'], tiec: ['#1f2f6e', '#a3164a', '#26242b', '#0f6f74', '#8a5cc7', '#c9a24a'], vest: ['#232a3f', '#3a3532', '#5b2132', '#38506b', '#d8cdb8'], khoacda: ['#2b2523', '#5a3322', '#35383f'], lua: ['#1d6b62', '#7a1f3d', '#26282d', '#27407d', '#b3562a'], bomber: ['#3b2a6b', '#262a33', '#8c1f4b', '#14545c', '#3f5233'] };
-const INK = ['#57e6c8', '#ffd23f', '#ff6fae', '#f4f1e8'], PLAIN = { 1: ['jean', 'sot', 'lung', 'bo', 'somi'], 0: ['jean', 'somi', 'sot', 'lung', 'hiphop'] }, DAY = new Set(['aodai', 'baba', 'hocsinh']), SUN = new Set(['nonla', 'coi', 'taibeo']), seen = new WeakMap();
-export const lac = (L, h) => toi(h) ? ngay(L) : !!CUT[L.ao]; // dressed for the other half of the day
+const INK = ['#57e6c8', '#ffd23f', '#ff6fae', '#f4f1e8'], PLAIN = { 1: ['jean', 'sot', 'lung', 'bo', 'somi'], 0: ['jean', 'somi', 'sot', 'lung', 'hiphop'] }, DAY = new Set(['aodai', 'baba', 'hocsinh']), SUN = new Set(['nonla', 'coi', 'taibeo']), NIGHT_ONLY = new Set(['dahoi', 'tiec', 'vest', 'khoacda', 'lua', 'bomber']), seen = new WeakMap();
+export const lac = (L, h) => toi(h) ? ngay(L) : NIGHT_ONLY.has(L.ao); // dressed for the other half of the day
 export const ngay = L => DAY.has(L.ao) || DAY.has(L.top) || SUN.has(L.hat); // dressed for the day
 export function party(L, of = null) { // the same person, dressed up
   const ao = of || (L.age === 'thieu' ? pick(['bomber', 'bomber', 'lua']) : L.f ? pick(['dahoi', 'tiec', 'tiec', 'tiec', 'khoacda', 'bomber', 'vest']) : pick(['vest', 'khoacda', 'khoacda', 'lua', 'lua', 'bomber', 'bomber'])), N = { ...L, ao, topC: pick(GO[ao]), botC: '', print: '', printC: ao === 'bomber' ? pick(INK) : '', hat: '', bag: '', quan: '', giay: '' }; if (ao === 'dahoi' || ao === 'tiec') N.botC = N.topC; if (ao === 'vest') N.botC = N.topC; return N;

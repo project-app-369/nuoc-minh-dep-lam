@@ -2009,7 +2009,9 @@ export async function runLocality(env, plugin) {
   document.getElementById('boot').hidden = true;
   window.__bootSplash?.done?.();
   onlineSetup?.();
-  document.getElementById('go')?.focus({ preventScroll: true });
+  const hasName = !!(store.get('named', 0) || (mine.name && mine.name !== 'Khách'));
+  if (!hasName && !window.__manual) { G.wantLook = true; begin(); }
+  else document.getElementById('go')?.focus({ preventScroll: true });
 
   window.__game = {
     G, me, mine, cam, input, step, render: renderFrame,

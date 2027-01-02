@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { Geo, rgb, at } from './geo.js';
 import { leafMaterial } from './detail.js';
+import { multiTierCanopyGeometry, layeredShrubGeometry } from './core/vn-trees.js';
 
 const Cy = (a, b, h, s = 10) => new THREE.CylinderGeometry(a, b, h, s);
 const Bx = (x, y, z) => new THREE.BoxGeometry(x, y, z);
@@ -44,12 +45,9 @@ export function palmGeometry() {
 const blob = (r, x, y, z, sy, detail = 2) => { // a lumpy crown with smooth shading
   const g = new THREE.IcosahedronGeometry(r, detail), p = g.attributes.position, n = g.attributes.normal, f = (X, Y, Z) => 1 + .2 * Math.sin(X * 2.9 / r + Y * 2.1 / r + x) * Math.sin(Z * 3.3 / r + y) + .1 * Math.sin(X * 6.1 / r + 1) * Math.sin(Y * 5.7 / r + Z * 6.3 / r);
   for (let i = 0; i < p.count; i++) { const X = p.getX(i), Y = p.getY(i), Z = p.getZ(i), k = f(X, Y, Z); p.setXYZ(i, X * k, Y * k * sy, Z * k); const l = Math.hypot(X, Y * 1.3, Z) || 1; n.setXYZ(i, X / l, Y * 1.3 / l, Z / l); } g.translate(x, y, z); return g; };
-export function treeGeometry() { // a spreading street tree: bàng, sao or phượng
-  const b = rgb('#75695a'), g = new Geo().add(Cy(.12, .21, 3, 8), at(0, 1.5, 0), b); for (const [a, l, t] of [[.4, 1.7, .7], [2.4, 1.6, .8], [4.4, 1.8, .65]]) g.add(Cy(.045, .1, l, 5), at(Math.sin(a) * l * .3, 3 + l * .36, Math.cos(a) * l * .3, Math.cos(a) * t, 0, -Math.sin(a) * t), b);
-  return g.add(blob(1.55, 0, 4.7, 0, .66), null, rgb('#56823c')).add(blob(1.15, 1.25, 4.1, .55, .62, 1), null, rgb('#648f44')).add(blob(1.1, -1.0, 4.2, -.85, .64, 1), null, rgb('#4d7836')).add(blob(1.0, -.5, 4.15, 1.2, .6, 1), null, rgb('#5d8a40')).build();
-}
-export function bushFarGeometry() { return new Geo().add(Cy(.16, .22, 2.2, 3), at(0, 1.1, 0), rgb('#8a7a68')).add(blob(2.35, .3, 3.2, .1, .78, 0), null, rgb('#f2f2f2')).build(); }
-export function bushGeometry() { return new Geo().add(Cy(.14, .24, 2.4, 5), at(0, 1.1, 0), rgb('#8a7a68')).add(blob(2.2, 0, 3.3, 0, .74, 1), null, rgb('#ffffff')).add(blob(1.5, 1.3, 2.5, .6, .74, 1), null, rgb('#e6e6e6')).build(); }
+export function treeGeometry() { return multiTierCanopyGeometry(0, false); }
+export function bushFarGeometry() { return layeredShrubGeometry(0, true); }
+export function bushGeometry() { return layeredShrubGeometry(0, false); }
 import { medianBloomGeometry as _medianBloom } from './hoa.js';
 export function shrubGeometry() { return _medianBloom(); }
 export function stallGeometry() { // a pavement food cart with its parasol and low plastic stools

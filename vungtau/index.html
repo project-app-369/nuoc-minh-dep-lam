@@ -2,14 +2,14 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<title>Nước mình đẹp lắm (gemini)</title>
+<title>Nước mình đẹp lắm — Vũng Tàu</title>
 <script>addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.__bip = e; dispatchEvent(new Event('bip')); });</script>
 <meta name="description" content="Dạo quanh Việt Nam 3D: Vũng Tàu, Đà Lạt và nhiều thành phố khác.">
 <meta name="theme-color" content="#0f5c52">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/192.png"><link rel="apple-touch-icon" href="icons/180.png">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Gemini"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Vũng Tàu"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="pwa.css">
@@ -206,19 +206,25 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;align-items
   <div id="dest" hidden><b></b><small></small><p></p><div><button type="button" class="go" id="go2">Chỉ đường</button><button type="button" class="alt" id="go3">Tự đi tới</button><button type="button" class="alt" id="go4">Gọi xe</button><button type="button" class="alt" id="jump">Đến ngay</button><button type="button" class="go" id="goask">Chọn</button></div></div><div id="asktop" hidden><b></b><span></span></div></div>
 
 <style>
-#splash{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:24px;background:radial-gradient(circle at 50% 28%,#21596e 0%,#0f3240 68%,#081c26 100%);color:#fff6df;transition:opacity .35s ease,visibility .35s ease}
-#splash.dl{background:radial-gradient(circle at 50% 28%,#2f5b58 0%,#18393b 68%,#0c2023 100%)}
+@keyframes spFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+#splash{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:24px;background:radial-gradient(circle at 50% 24%,#236278 0%,#0f3240 66%,#071821 100%);color:#fff6df;transition:opacity .38s ease,visibility .38s ease}
+#splash.dl{background:radial-gradient(circle at 50% 24%,#32615d 0%,#18393b 66%,#0b1e21 100%)}
 #splash.done{opacity:0;visibility:hidden;pointer-events:none}
-#splash .card{width:min(420px,100%);text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px}
-#splash .emblem{width:76px;height:76px;border-radius:20px;background:rgba(255,246,223,.1);border:1.5px solid rgba(255,246,223,.28);display:grid;place-items:center;box-shadow:0 12px 32px rgba(0,0,0,.35)}
-#splash .emblem svg{width:46px;height:46px}
+#splash .card{width:min(430px,100%);padding:26px 22px;border-radius:24px;background:rgba(8,26,34,.42);border:1px solid rgba(255,246,223,.16);backdrop-filter:blur(10px);box-shadow:0 20px 54px rgba(0,0,0,.45);text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px}
+#splash .emblem{width:80px;height:80px;border-radius:22px;background:rgba(255,246,223,.1);border:1.5px solid rgba(255,246,223,.28);display:grid;place-items:center;box-shadow:0 12px 32px rgba(0,0,0,.35);animation:spFloat 3.2s ease-in-out infinite}
+#splash .emblem svg{width:48px;height:48px}
 #splash .tag{display:inline-flex;align-items:center;padding:4px 12px;border-radius:999px;background:rgba(255,214,122,.18);border:1px solid rgba(255,214,122,.45);color:#ffe49c;font:700 12.5px/1.2 "Be Vietnam Pro",system-ui,sans-serif;letter-spacing:.02em}
 #splash h2{margin:0;font:400 clamp(24px,6vw,32px)/1.15 "Dela Gothic One",system-ui,sans-serif;color:#fff7e6;text-shadow:0 2px 12px rgba(0,0,0,.35)}
 #splash .pwrap{width:100%;display:flex;flex-direction:column;gap:6px;margin-top:4px}
 #splash .prow{display:flex;justify-content:space-between;align-items:center;font:600 13px/1.3 "Be Vietnam Pro",system-ui,sans-serif;color:#e7f2f5}
 #splash .ptrack{width:100%;height:10px;border-radius:999px;background:rgba(255,255,255,.16);overflow:hidden}
-#splash .pfill{display:block;height:100%;width:4%;border-radius:999px;background:linear-gradient(90deg,#f5b942,#ffd978);transition:width .2s ease}
-#splash .tip{margin:6px 0 0;font:500 12.5px/1.45 "Be Vietnam Pro",system-ui,sans-serif;color:rgba(255,246,223,.76);max-width:340px}
+#splash .pfill{display:block;height:100%;width:4%;border-radius:999px;background:linear-gradient(90deg,#f5b942,#ffd978);transition:width .22s ease}
+#splash .tip{margin:6px 0 0;font:500 12.5px/1.45 "Be Vietnam Pro",system-ui,sans-serif;color:rgba(255,246,223,.78);max-width:340px}
+#profile-card{display:flex;align-items:center;gap:12px;width:100%;padding:10px 14px;border-radius:14px;background:rgba(255,246,223,.16);border:1.5px solid rgba(255,246,223,.32);backdrop-filter:blur(6px)}
+#profile-card[hidden]{display:none}
+#hipic{width:52px;height:52px;border-radius:50%;background:rgba(16,58,74,.45);border:2px solid var(--cream);flex:none}
+#hiwho{margin:0;font-size:16px;font-weight:700;color:var(--cream);line-height:1.3}
+#hiwho small{display:block;font-size:12.5px;font-weight:500;opacity:.86}
 </style>
 <div id="splash" role="status" aria-live="polite" aria-label="Đang tải thành phố">
   <div class="card">
@@ -237,11 +243,11 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;align-items
   const sp = document.getElementById('splash'), cityEl = document.getElementById('sp-city'), msgEl = document.getElementById('sp-msg'), pctEl = document.getElementById('sp-pct'), barEl = document.getElementById('sp-bar'), tipEl = document.getElementById('sp-tip');
   let cid = new URLSearchParams(location.search).get('city') || '';
   if (!cid) { try { cid = JSON.parse(localStorage.getItem('baitruoc-dalat.city') || localStorage.getItem('baitruoc-vungtau.city') || localStorage.getItem('baitruoc-gemini.city') || localStorage.getItem('baitruoc.city') || '""') || ''; } catch {} }
-  const isDL = cid === 'dalat';
+  const isDL = false;
   if (isDL) sp.classList.add('dl');
   cityEl.textContent = isDL ? 'Thành phố Đà Lạt' : 'Thành phố Vũng Tàu';
   const tips = isDL
-    ? ['Mở Bản đồ (M) để tìm 32 địa danh · Bấm 1/2 gọi xe · U bay Drone VR.', 'Bấm vào mục Săn mây 05:00 hoặc đạp vịt trên Hồ Xuân Hương để trải nghiệm phố núi.']
+    ? ['Mở Bản đồ (M) để tìm các địa danh · Bấm 1/2 gọi xe · U bay Drone VR.', 'Bấm vào mục Săn mây 05:00 hoặc đạp vịt trên Hồ Xuân Hương để trải nghiệm phố núi.']
     : ['Mở Bản đồ (M) để khám phá Vũng Tàu · Bấm 1/2 gọi xe · U bay Drone VR.', 'Mỗi thành phố chỉ tải dữ liệu riêng khi bạn chọn đến đó.'];
   tipEl.textContent = tips[Math.floor(Date.now() / 5000) % tips.length];
   let closed = false;
@@ -276,7 +282,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;align-items
     <label for="email">Email<input type="email" id="email" required autocomplete="email" maxlength="120"></label><label for="pass">Mật khẩu<input type="password" id="pass" required minlength="8" maxlength="72" autocomplete="current-password"></label>
     <p id="signerr" role="alert"></p><div class="row"><button class="go" id="signgo">Đăng nhập</button><button type="button" id="google">Tiếp tục với Google</button><button type="button" id="forgot">Quên mật khẩu</button><button type="button" id="guest">Quay lại</button></div></form>
   <p id="signed" hidden><span></span> <button type="button" id="signout">Đăng xuất</button></p>
-  <form id="ready" hidden><p id="hiwho" hidden style="margin:0 0 8px;font-weight:700;color:#103a4a;width:100%"></p><label for="who0">Tên của bạn<input type="text" id="who0" maxlength="18" autocomplete="name" placeholder="Khách"></label><button id="go">Bắt đầu chơi</button><button type="button" id="remake" hidden>Đổi nhân vật</button><button type="button" id="town" hidden>Thành phố: <b></b></button><button type="button" id="signin" hidden>Đăng nhập để lưu nhân vật</button></form>
+  <form id="ready" hidden><div id="profile-card" hidden><canvas id="hipic" width="96" height="96"></canvas><p id="hiwho"></p></div><label for="who0">Tên của bạn<input type="text" id="who0" maxlength="18" autocomplete="name" placeholder="Khách"></label><button id="go">Bắt đầu chơi</button><button type="button" id="remake" hidden>Đổi nhân vật</button><button type="button" id="town" hidden>Địa điểm: <b></b></button><button type="button" id="signin" hidden>Đăng nhập để lưu nhân vật</button></form>
 </div></div>
 <div id="fade" aria-hidden="true"><b></b></div>
 <div id="credit">Bản đồ © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · <a href="quyen-rieng-tu.html" target="_blank" rel="noopener">Quyền riêng tư</a></div>
